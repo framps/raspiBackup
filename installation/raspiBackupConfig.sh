@@ -1394,6 +1394,13 @@ MSG_FI[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Päivitetään pakettihake
 MSG_FR[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Mise à jour de l'index des paquets..."
 MSG_ZH[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: 正在更新软件包索引..."
 
+MSG_PACKAGE_VERSIONS_DETERMINING=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: Determining the available versions of %1..."
+MSG_DE[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: Die verfügbaren Versionen von %1 werden ermittelt..."
+MSG_FI[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: Selvitetään kohteen %1 saatavilla olevia versioita..."
+MSG_FR[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: Détermination des versions disponibles de %1..."
+MSG_ZH[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: 正在确定 %1 的可用版本..."
+
 MSG_PACKAGE_HOLD_FAILED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold of package %1 failed."
 MSG_DE[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold des Pakets %1 fehlgeschlagen."
@@ -2554,6 +2561,9 @@ function package_index_refresh() { # [all] - apt-get update of the raspiBackup r
 		logExit 1
 		return 1
 	fi
+	# apt rebuilds its cache of all repositories with the first apt-cache call after an update, that takes
+	# seconds on a Raspberry. Do it here, the menu shows the progress bar, and not when the versions are read
+	executeApt apt-cache gencaches
 
 	PACKAGE_INDEX_REFRESHED=1
 
@@ -5351,6 +5361,8 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	# shellcheck disable=SC2034 # used by name in progressbar_do
 	INDEX_DESCRIPTION=("Updating $PACKAGE_NAME package index ...")
 	progressbar_do "INDEX_DESCRIPTION" "Updating package index" package_index_update_execute
+	# no empty screen until the menu shows up
+	whiptail --infobox "$(getMessageText $MSG_PACKAGE_VERSIONS_DETERMINING "$RASPIBACKUP_NAME")" 10 70
 	parsePackageVersions
 
 	# same versions as options -U, -R, -b and -S
