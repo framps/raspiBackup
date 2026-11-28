@@ -5084,7 +5084,24 @@ $desc
 XXX
 EOF
 			if ((idx < num_todo)); then
-				e="$(${todo[$idx]})"
+				# A step can take seconds, e.g. apt-get update. It runs in the background and the bar moves meanwhile
+				# towards the start of the next step, slower the closer it gets. A number without XXX only moves the
+				# bar, the text stays. stdout of the step is its error as before, stdin is kept.
+				local out pid shown=$counter target=$(( counter + step - 1 ))
+				(( target > 99 )) && target=99	# the final step "finished" runs at 100%
+				out="$(mktemp)"
+				${todo[$idx]} > "$out" <&0 &
+				pid=$!
+				while kill -0 "$pid" 2>/dev/null; do
+					sleep 0.3
+					if (( shown < target )); then
+						(( shown += (target - shown + 7) / 8 ))
+						echo "$shown"
+					fi
+				done
+				wait "$pid"
+				e="$(<"$out")"
+				rm -f "$out"
 				if [[ -n "$e" ]]; then
 					logItem "Progressbar detected error $e"
 					echo "$e" > $ERROR_FILE
