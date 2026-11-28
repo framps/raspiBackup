@@ -42,8 +42,8 @@ and raspiBackupConfig -U/-R/-b/-S/-F that
        to other users. The tester installs it with raspiBackupConfig -F, it's held, a newer try
        replaces it, a fix with a wrong signature is rejected, -R reverts it to the release and
        -U installs the release with the fix, never a beta
-    5. updates and downgrades skip or step over several versions, a beta is reverted
-       to an older hotfix
+    5. updates and downgrades skip or step over several versions, raspiBackupConfig -V
+       installs a chosen version, a beta is reverted to an older hotfix
     6. raspiBackup reports new versions, minor fixes (DEB_REVISION) and deprecated versions
        according to DEPRECATED of build.conf (field Deprecated in the signed package index),
        raspiBackupConfig doesn't offer them
@@ -683,6 +683,7 @@ rbcPurpose() { # options - what raspiBackupConfig does with these options
         *" -b "*) echo "install or update the latest beta" ;;
         *" -S "*) echo "revert the beta to the release" ;;
         *" -F "*) echo "install the newest fix of the branch and hold it" ;;
+        *" -V "*) echo "install this version, hold it unless it's the latest release or beta" ;;
         *" -m "*) echo "merge the configuration" ;;
         *" -u "*) echo "uninstall" ;;
         *" -i "*) echo "install" ;;
@@ -969,7 +970,7 @@ assertInstalled "$V_REL3"
 #######################################################################################################################
 
 CURRENT_SECTION="version to version"
-section "5. Version to version updates and downgrades" "Updates skip several versions, downgrades step back over several versions, a beta is reverted to an older hotfix."
+section "5. Version to version updates and downgrades" "Updates skip several versions, downgrades step back release by release (-R) or go directly to a chosen version (-V), a beta is reverted to an older hotfix."
 
 publish "$V_REL4"
 publish "$V_REL5"
@@ -985,12 +986,20 @@ assertInstalled "$V_REL3" held
 assertRc 0 "revert to previous hotfix confirmed" rbcYes -R
 assertInstalled "$V_FIX2" held
 
-step "downgrade over several versions with apt"
-run apt-mark unhold "$PACKAGE_NAME"
-run apt-get install -y --allow-downgrades "$PACKAGE_NAME=$V_OLD" && run apt-mark hold "$PACKAGE_NAME" \
-    || fail "apt-get install --allow-downgrades $PACKAGE_NAME=$V_OLD"
+# raspiBackupConfig -V installs any version of the repository, like the update menu P5
+assertRc 0 "another version of a held release without terminal is refused" rbc -V "$V_OLD"
+assertInstalled "$V_FIX2" held
+assertRc 0 "downgrade over several versions confirmed" rbcYes -V "$V_OLD"
+assertInstalled "$V_OLD" held
+assertRc 1 "version which isn't in the repository" rbc -V "0.8.0"
+assertInstalled "$V_OLD" held
+assertRc 0 "version which is already installed" rbc -V "$V_OLD"
 assertInstalled "$V_OLD" held
 assertRc 0 "update of held release over several versions confirmed" rbcYes -U
+assertInstalled "$V_REL5"
+assertRc 0 "older version" rbc -V "$V_REL4"
+assertInstalled "$V_REL4" held
+assertRc 0 "latest release confirmed, it isn't held" rbcYes -V "$V_REL5"
 assertInstalled "$V_REL5"
 
 step "downgrade with apt without hold"
@@ -1009,6 +1018,10 @@ assertInstalled "$D_BETA6"
 assertRc 0 "beta isn't replaced by an older hotfix" rbc -U
 assertInstalled "$D_BETA6"
 assertRc 0 "revert beta to hotfix" rbc -S
+assertInstalled "$V_FIX5"
+assertRc 0 "latest beta by its VERSION ($V_BETA6), it isn't held" rbc -V "$V_BETA6"
+assertInstalled "$D_BETA6"
+assertRc 0 "revert beta to hotfix again" rbc -S
 assertInstalled "$V_FIX5"
 
 #######################################################################################################################
@@ -1071,6 +1084,8 @@ if [[ "$actual" == "P1 $V_REL7 P2 $V_REL6 "* ]]; then
 else
     fail "raspiBackupConfig offers '$actual' instead of P1 $V_REL7 P2 $V_REL6 (deprecated $V_REL8)"
 fi
+assertRc 1 "a deprecated version isn't installed with -V" rbc -V "$V_REL8"
+assertInstalled "$D_MINOR6"
 assertRc 0 "update installs the newest release which isn't deprecated" rbc -U
 assertInstalled "$V_REL7"
 assertRc 0 "downgrade to $D_MINOR6" apt-get install -y --allow-downgrades "$PACKAGE_NAME=$D_MINOR6"

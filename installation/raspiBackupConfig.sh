@@ -1401,6 +1401,34 @@ MSG_FI[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: Selvitetään kohtee
 MSG_FR[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: Détermination des versions disponibles de %1..."
 MSG_ZH[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: 正在确定 %1 的可用版本..."
 
+MSG_PACKAGE_VERSION_UNKNOWN=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: Version %1 of $RASPIBACKUP_NAME isn't available. Available versions: %2"
+MSG_DE[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: Version %1 von $RASPIBACKUP_NAME ist nicht verfügbar. Verfügbare Versionen: %2"
+MSG_FI[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: Kohteen $RASPIBACKUP_NAME versiota %1 ei ole saatavilla. Saatavilla olevat versiot: %2"
+MSG_FR[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: La version %1 de $RASPIBACKUP_NAME n'est pas disponible. Versions disponibles : %2"
+MSG_ZH[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: $RASPIBACKUP_NAME 的版本 %1 不可用. 可用版本: %2"
+
+MSG_PACKAGE_VERSION_DEPRECATED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: Version %1 of $RASPIBACKUP_NAME has a severe bug and isn't installed."
+MSG_DE[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: Version %1 von $RASPIBACKUP_NAME hat einen gravierenden Fehler und wird nicht installiert."
+MSG_FI[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: Kohteen $RASPIBACKUP_NAME versiossa %1 on vakava bugi, eikä sitä asenneta."
+MSG_FR[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: La version %1 de $RASPIBACKUP_NAME a un bogue grave et n'est pas installée."
+MSG_ZH[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: $RASPIBACKUP_NAME 的版本 %1 有严重错误, 不会被安装."
+
+MSG_PACKAGE_VERSION_INSTALLED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 is already installed."
+MSG_DE[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 ist bereits installiert."
+MSG_FI[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 on jo asennettu."
+MSG_FR[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 est déjà installé."
+MSG_ZH[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 已经安装."
+
+MSG_PACKAGE_VERSION_KEPT=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 was installed and is kept at this version. Use the update menu or option -U of $MYSELF to update it."
+MSG_DE[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 wurde installiert und bleibt auf dieser Version. Aktualisiere es mit dem Update Menü oder der Option -U von $MYSELF."
+MSG_FI[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 asennettiin ja pidetään tässä versiossa. Päivitä se päivitysvalikolla tai komennon $MYSELF valinnalla -U."
+MSG_FR[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 a été installé et reste à cette version. Mettez-le à jour avec le menu de mise à jour ou l'option -U de $MYSELF."
+MSG_ZH[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 已安装并保持在此版本. 使用更新菜单或 $MYSELF 的选项 -U 进行更新."
+
 MSG_PACKAGE_HOLD_FAILED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold of package %1 failed."
 MSG_DE[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold des Pakets %1 fehlgeschlagen."
@@ -2019,14 +2047,21 @@ MENU_ZH[$MENU_PACKAGE_BETA]='"P3" "安装或更新测试版"'
 
 MENU_PACKAGE_REVERT_BETA=$((MCNT++))
 MENU_EN[$MENU_PACKAGE_REVERT_BETA]='"P4" "Revert from beta to current release"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
 MENU_DE[$MENU_PACKAGE_REVERT_BETA]='"P4" "Von Beta zurück zum aktuellen Release"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
 MENU_FI[$MENU_PACKAGE_REVERT_BETA]='"P4" "Palaa betasta nykyiseen julkaisuun"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
 MENU_FR[$MENU_PACKAGE_REVERT_BETA]='"P4" "Revenir de la bêta à la version actuelle"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
 MENU_ZH[$MENU_PACKAGE_REVERT_BETA]='"P4" "从测试版回退到当前版本"'
+
+MENU_PACKAGE_OTHER=$((MCNT++))
+MENU_EN[$MENU_PACKAGE_OTHER]='"P5" "Install another version"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_DE[$MENU_PACKAGE_OTHER]='"P5" "Andere Version installieren"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_FI[$MENU_PACKAGE_OTHER]='"P5" "Asenna toinen versio"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_FR[$MENU_PACKAGE_OTHER]='"P5" "Installer une autre version"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ZH[$MENU_PACKAGE_OTHER]='"P5" "安装其他版本"'
 
 declare -A MSG_HEADER=(['I']="---" ['W']="!!!" ['E']="???")
 
@@ -2706,6 +2741,119 @@ function package_revert_execute() { # installs the previous release and holds it
 
 	package_change_execute "$PACKAGE_VERSION_PREVIOUS" 1 $MSG_PACKAGE_HELD_REVERT
 	writeToConsole $MSG_PACKAGE_HELD "$PACKAGE_TARGET_VERSION"
+
+	logExit
+
+}
+
+function packageDebianVersion() { # version - VERSION of raspiBackup or Debian version -> Debian version: 0.7.5-beta1 -> 0.7.5~beta1
+	sed -E -e 's/_/-/g' -e 's/-(alpha|beta|rc)/~\L\1/I' <<< "$1"
+}
+
+function sortedVersions() { # versions read from stdin, newest first
+	local v i
+	local -a sorted=()
+	while read -r v; do
+		[[ -z "$v" ]] && continue
+		for (( i = 0; i < ${#sorted[@]}; i++ )); do
+			dpkg --compare-versions "$v" gt "${sorted[$i]}" && break
+		done
+		sorted=( "${sorted[@]:0:$i}" "$v" "${sorted[@]:$i}" )
+	done
+	(( ${#sorted[@]} )) && printf '%s\n' "${sorted[@]}"
+}
+
+function packageOtherVersions() { # versions which can be installed instead of the installed one, newest first, see parsePackageVersions
+	{ packageVersions "$REPO_SUITE"; packageVersions "$REPO_BETA_SUITE"; } | withoutDeprecatedVersions \
+		| grep -vxF -- "$PACKAGE_VERSION_INSTALLED" | sortedVersions
+}
+
+function packageHoldFor() { # version - 1 if the version has to be held, see parsePackageVersions
+	# the latest release and the latest beta aren't held, like -U, -b and -S, any other version is held like -R
+	if [[ "$1" == "$PACKAGE_VERSION_STABLE" || "$1" == "$PACKAGE_VERSION_BETA" ]]; then
+		echo 0
+	else
+		echo 1
+	fi
+}
+
+function package_version_option_execute() { # version - installs a version of the repository, used by option -V like update menu P5
+
+	logEntry "$1"
+
+	package_index_update_execute
+	parsePackageVersions
+
+	local version installed="$PACKAGE_VERSION_INSTALLED" hold question=$MSG_PACKAGE_HELD_UPDATE
+	version="$(packageDebianVersion "$1")"
+
+	if [[ "$version" == "$installed" ]]; then
+		writeToConsole $MSG_PACKAGE_VERSION_INSTALLED "$version"
+		logExit
+		exit 0
+	fi
+	if ! { packageVersions "$REPO_SUITE"; packageVersions "$REPO_BETA_SUITE"; } | grep -qxF -- "$version"; then
+		writeToConsole $MSG_PACKAGE_VERSION_UNKNOWN "$1" "$(packageOtherVersions | paste -sd ' ')"
+		logExit
+		exit 1
+	fi
+	if isPackageVersionDeprecated "$version"; then
+		writeToConsole $MSG_PACKAGE_VERSION_DEPRECATED "$version"
+		logExit
+		exit 1
+	fi
+
+	hold="$(packageHoldFor "$version")"
+	dpkg --compare-versions "$version" lt "$installed" && question=$MSG_PACKAGE_HELD_REVERT
+	package_change_execute "$version" "$hold" $question
+	if (( hold )); then
+		writeToConsole $MSG_PACKAGE_VERSION_KEPT "$version"
+	else
+		writeToConsole $MSG_PACKAGE_UPGRADED "$installed" "$version"
+	fi
+
+	logExit
+
+}
+
+function package_other_version_menu() { # update menu P5: select a version of the repository and install it
+
+	logEntry
+
+	local -a versions=() items=()
+	local v note
+	mapfile -t versions < <(packageOtherVersions)
+	if (( ${#versions[@]} == 0 )); then
+		logExit
+		return
+	fi
+	for v in "${versions[@]}"; do
+		if [[ "$v" == "$PACKAGE_VERSION_STABLE" ]]; then
+			note="latest release"
+		elif [[ "$v" == "$PACKAGE_VERSION_BETA" ]]; then
+			note="latest pre-release"
+		elif [[ "$v" =~ ~(alpha|beta|rc) ]]; then
+			note="${BASH_REMATCH[1]}"
+		elif [[ "$v" =~ -m[0-9]+$ ]]; then
+			note="hotfix"
+		elif [[ "$v" =~ -[0-9]+$ ]]; then
+			note="minor fix"
+		else
+			note="release"
+		fi
+		dpkg --compare-versions "$v" lt "$PACKAGE_VERSION_INSTALLED" && note="$note, older"
+		items+=("$v" "$note")
+	done
+
+	getMenuText $MENU_PACKAGE_OTHER tt
+	local b1; b1=$(getMessageText $BUTTON_BACK)
+	local o1; o1=$(getMessageText $BUTTON_SELECT)
+	local selected
+	selected=$(whiptail --title "${tt[1]}" --menu "$PACKAGE_VERSION_INSTALLED" $WT_HEIGHT $WT_WIDTH $WT_MENU_HEIGHT --cancel-button "$b1" --ok-button "$o1" \
+		"${items[@]}" 3>&1 1>&2 2>&3)
+	if (( $? == 0 )) && [[ -n "$selected" ]]; then
+		package_version_do "$selected" "$(packageHoldFor "$selected")"
+	fi
 
 	logExit
 
@@ -5397,23 +5545,28 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	getMenuText $MENU_PACKAGE_PREVIOUS m2
 	getMenuText $MENU_PACKAGE_BETA m3
 	getMenuText $MENU_PACKAGE_REVERT_BETA m4
+	getMenuText $MENU_PACKAGE_OTHER m5
 	getMenuText $MENU_UPDATE tt
 
 	local s1="${m1[0]}"
 	local s2="${m2[0]}"
 	local s3="${m3[0]}"
 	local s4="${m4[0]}"
+	local s5="${m5[0]}"
 
 	packageMenuItem m1 "$update"
 	packageMenuItem m2 "$previous"
 	packageMenuItem m3 "$beta"
 	packageMenuItem m4 "$revertBeta"
+	local others; others="$(packageOtherVersions)"
+	[[ -z "$others" ]] && m5[1]="${m5[1]} $(getMessageText $MSG_PACKAGE_NOT_AVAILABLE)"
 
 	FUN=$(whiptail --title "${tt[1]}" --menu "" $WT_HEIGHT $WT_WIDTH $WT_MENU_HEIGHT --cancel-button "$b1" --ok-button "$o1" \
 		"${m1[@]}" \
 		"${m2[@]}" \
 		"${m3[@]}" \
 		"${m4[@]}" \
+		"${m5[@]}" \
 		3>&1 1>&2 2>&3)
 	RET=$?
 	if [ $RET -eq 0 ]; then
@@ -5423,6 +5576,7 @@ function package_update_menu() { # update, revert, install or revert a beta with
 			"$s2") [[ -n "$previous" ]] && package_version_do "$previous" 1 ;;
 			"$s3") [[ -n "$beta" ]] && package_version_do "$beta" 0 ;;
 			"$s4") [[ -n "$revertBeta" ]] && package_version_do "$revertBeta" 0 ;;
+			"$s5") [[ -n "$others" ]] && package_other_version_menu ;;
 			*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
 		esac
 	fi
@@ -5444,14 +5598,15 @@ function package_version_do() { # version hold
 
 	logEntry "$@"
 
-	local m
-	if isPackageHeld; then	# same question as options -U, -R, -b and -S
-		if (( $2 )); then
+	local m older=0
+	dpkg --compare-versions "$1" lt "$PACKAGE_VERSION_INSTALLED" && older=1
+	if isPackageHeld; then	# same question as options -U, -R, -b, -S and -V
+		if (( $2 && older )); then
 			m="$(getMessageText $MSG_PACKAGE_HELD_REVERT "$PACKAGE_VERSION_INSTALLED" "$1")"
 		else
 			m="$(getMessageText $MSG_PACKAGE_HELD_UPDATE "$PACKAGE_VERSION_INSTALLED" "$1")"
 		fi
-	elif (( $2 )); then
+	elif (( $2 && older )); then
 		m="$(getMessageText $MSG_PACKAGE_CONFIRM_PREVIOUS "$PACKAGE_VERSION_INSTALLED" "$1")"
 	else
 		m="$(getMessageText $MSG_PACKAGE_CONFIRM_VERSION "$PACKAGE_VERSION_INSTALLED" "$1")"
@@ -6254,17 +6409,20 @@ function unattendedInstall() {
 		check4InternetAvailable
 		package_fix_execute "$FIX_BRANCH"
 		config_merge_package_execute
-	elif (( MODE_REVERT || MODE_BETA || MODE_REVERT_BETA )); then
+	elif (( MODE_REVERT || MODE_BETA || MODE_REVERT_BETA || MODE_VERSION )); then
 		if (( ! PACKAGE_MODE )); then
 			local option="-R"
 			(( MODE_BETA )) && option="-b"
 			(( MODE_REVERT_BETA )) && option="-S"
+			(( MODE_VERSION )) && option="-V"
 			writeToConsole $MSG_LEVEL_MINIMAL $MSG_PACKAGE_REQUIRED "$option"
 			exit 1
 		fi
 		check4InternetAvailable
 		if (( MODE_REVERT )); then
 			package_revert_execute
+		elif (( MODE_VERSION )); then
+			package_version_option_execute "$VERSION_TARGET"
 		elif (( MODE_BETA )); then
 			package_beta_execute
 		else
@@ -6329,7 +6487,7 @@ function first_steps() {
 
 function show_help() {
 	echo $GIT_CODEVERSION
-	echo "$MYSELF [-f] [-y] ( -b | -i | -m | -R | -S | -u | -U | -t [crond|systemd] )"
+	echo "$MYSELF [-f] [-y] ( -b | -F <branch> | -i | -m | -R | -S | -u | -U | -V <version> | -t [crond|systemd] )"
 	echo "-b: unattended install or update of the latest beta (alpha, beta or rc) of $RASPIBACKUP_NAME with apt. Asks before changing a held release"
 	echo "-f: ignored, the package index of the $RASPIBACKUP_NAME repository is updated on every call"
 	echo "-F <branch>: unattended install of the newest fix of a fix branch for testing, e.g. -F m_972. It's held until it's reverted to the release with -R or updated to the release with the fix with -U"
@@ -6339,6 +6497,7 @@ function show_help() {
 	echo "-R: unattended revert of $RASPIBACKUP_NAME with apt to the previous release, which is held until it's updated with -U or the update menu. Asks before reverting a held release again"
 	echo "-S: unattended revert of a beta (alpha, beta or rc) of $RASPIBACKUP_NAME with apt to the current release. Asks before changing a held release"
 	echo "-U: unattended update of $RASPIBACKUP_NAME with apt, migrates an installation without apt to the Debian package $PACKAGE_NAME. Asks before updating a held release"
+	echo "-V <version>: unattended install of version <version> of $RASPIBACKUP_NAME with apt, e.g. -V 0.7.4 or -V 0.7.5-beta1. It's held unless it's the latest release or beta, -U updates it. The update menu M3 (P5) lists the versions"
 	echo "    $RASPIBACKUP_NAME installed without apt is migrated to Debian package $PACKAGE_NAME, its configuration, extensions and timer are kept"
 	echo "-u: uninstall of $RASPIBACKUP_NAME with apt. Lists the files deleted in addition to the package, e.g. own extensions, and asks before"
 	echo "-y: answer the questions of the options with yes, e.g. for -u in scripts. Without -y and without a terminal they are answered with no"
@@ -6380,6 +6539,8 @@ MODE_UNINSTALL=0
 MODE_INSTALL=0
 MODE_UPDATE=0 # force install
 MODE_REVERT=0 # revert the package to the previous release and hold it
+MODE_VERSION=0 # install a version of the repository, held unless it's the latest release or beta
+VERSION_TARGET="" # version of option -V
 MODE_BETA=0 # install or update the latest beta of the package
 MODE_REVERT_BETA=0 # revert a beta of the package to the current release
 MODE_FIX=0 # install the newest fix of a branch for testing and hold it
@@ -6412,7 +6573,7 @@ fi
 
 ASSUME_YES=0 # -y answers questions of the options with yes
 
-while getopts "t:h?bfmusSUiRyF:" opt; do
+while getopts "t:h?bfmusSUiRyF:V:" opt; do
     case "$opt" in
 	 h|\?)
        show_help
@@ -6437,6 +6598,10 @@ while getopts "t:h?bfmusSUiRyF:" opt; do
 		 ;;
     F) MODE_FIX=1
 		 FIX_BRANCH="$OPTARG"
+		 MODE_UNATTENDED=1
+		 ;;
+    V) MODE_VERSION=1
+		 VERSION_TARGET="$OPTARG"
 		 MODE_UNATTENDED=1
 		 ;;
     m) MODE_MERGE=1

@@ -413,6 +413,7 @@ the apt commands described below:
 | `P2` Revert to previous release | `apt-get install --allow-downgrades raspibackup=<previous>` and `apt-mark hold` | a release is installed and an older one exists |
 | `P3` Install or update beta | `apt-get install raspibackup=<latest beta>` | a newer beta exists |
 | `P4` Revert from beta to current release | `apt-get install --allow-downgrades raspibackup=<latest stable>` | a beta is installed |
+| `P5` Install another version | `apt-get install --allow-downgrades raspibackup=<version>`, `apt-mark hold` unless it's the latest release or beta | another version without a severe bug exists, the menu lists them |
 
 Every option removes a hold first. Afterwards `raspiBackupConfig` restarts with the installed version.
 
@@ -650,11 +651,13 @@ The menu `P1` installs `raspibackup=<candidate>` instead, which is the same vers
 repository only (`-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/raspibackup.sources`) once per call,
 for an installation of all repositories.
 
-#### Other versions (`-R`, `-b`, `-S`, menu `P2`-`P4`)
+#### Other versions (`-R`, `-b`, `-S`, `-V`, menu `P2`-`P5`)
 
 See the table above and [section 3](#3-beta-versions) and [section 4](#4-revert-to-a-previous-release).
 Every option removes a hold first (`apt-mark unhold raspibackup`), `-R` and `P2` set it again
-(`apt-mark hold raspibackup`).
+(`apt-mark hold raspibackup`). `-V <version>` and `P5` install any version of the repository, e.g.
+`raspiBackupConfig -V 0.7.4` or `-V 0.7.5-beta1`, and hold it unless it's the latest release or the
+latest beta. A version with a severe bug (`DEPRECATED`) or one which isn't in the repository is refused.
 
 #### Fix of a branch (`-F m_972`)
 
@@ -1064,7 +1067,11 @@ without apt. It has
 - one chart per section of the test: the versions, each change colored by its kind and the
   command below it.
 
-Refusals, e.g. `-R` below the oldest release, aren't drawn because the version doesn't change.
+Each change shows what a user does for it: the option of `raspiBackupConfig` and the entry of its
+update menu, e.g. `-U · M3 P1`. Where the test uses apt directly, the equivalent option is shown.
+`system update` is `apt upgrade` of the whole system, e.g. by automatic updates. `test setup`
+(grey, dashed) only prepares a state for the next check and isn't a user path. Refusals, e.g. `-R`
+below the oldest release, aren't drawn because the version doesn't change.
 Open the file in a browser, GitHub only shows its source. It's created from the log of a run:
 
 ```

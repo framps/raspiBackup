@@ -66,6 +66,27 @@ def command(cmd):
     return None
 
 
+# What a user does for a change: the option and the entry of the update menu M3 of raspiBackupConfig.
+# Where the test uses apt directly it's the equivalent option. apt upgrade is the update of the system,
+# e.g. by unattended-upgrades. apt install of a version and apt purge only prepare a state for the next check.
+USER_COMMANDS = {
+    "-U": "-U · M3 P1", "-R": "-R · M3 P2", "-b": "-b · M3 P3", "-S": "-S · M3 P4", "-V": "-V · M3 P5",
+    "apt install -t beta": "-b · M3 P3", "apt install /stable": "-S · M3 P4",
+    "apt upgrade": "system update",
+    "apt install =ver": "test setup", "apt install": "test setup", "apt purge": "test setup", "apt remove": "test setup",
+}
+
+
+def user_command(cmd):
+    m = re.match(r"^rbc (-\w)\b(.*)", cmd)
+    if m:
+        option, rest = m.group(1), m.group(2).strip()
+        if option in USER_COMMANDS:
+            return USER_COMMANDS[option]
+        return (option + " " + rest).strip() if option == "-F" else option
+    return USER_COMMANDS.get(cmd, cmd)
+
+
 def transitions(log):
     """(section, from, to, command) for every change of the installed version, 'none' if not installed."""
     section, action, installed, rows = "Setup", "", "none", []
@@ -92,7 +113,7 @@ def transitions(log):
             if m and m.group(1) != installed:
                 rows.append((section, installed, m.group(1), action))
                 installed = m.group(1)
-    return rows
+    return [(section, old, new, user_command(cmd)) for section, old, new, cmd in rows]
 
 
 def compare(a, b):
@@ -117,6 +138,8 @@ def version_kind(version, section):
 
 
 def change_kind(section, old, new, cmd):
+    if cmd == "test setup":
+        return "setup"
     if old == "none":
         return "migrate" if section.startswith("7.") else "install"
     if new == "none":
@@ -201,18 +224,18 @@ TEMPLATE = r'''<title>Package Update Paths</title>
 :root {
   --bg: #f6f7f9; --surface: #ffffff; --fg: #1d2330; --muted: #5d6676; --line: #dde1e8; --grid: #eceff3;
   --k-update: #1f8a5b; --k-downgrade: #c4621a; --k-prerelease: #3b63c8; --k-fix: #b03a7c;
-  --k-install: #6b7383; --k-migrate: #8a6a2a;
+  --k-install: #6b7383; --k-migrate: #8a6a2a; --k-setup: #a3aab6;
   --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #12151b; --surface: #1a1e26; --fg: #e5e8ee; --muted: #9aa3b2; --line: #2c323d; --grid: #222731;
   --k-update: #4cc28c; --k-downgrade: #f08c45; --k-prerelease: #7e9dff; --k-fix: #e472b3;
-  --k-install: #9aa3b2; --k-migrate: #d0a85a; color-scheme: dark } }
+  --k-install: #9aa3b2; --k-migrate: #d0a85a; --k-setup: #5d6676; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #12151b; --surface: #1a1e26; --fg: #e5e8ee; --muted: #9aa3b2; --line: #2c323d; --grid: #222731;
   --k-update: #4cc28c; --k-downgrade: #f08c45; --k-prerelease: #7e9dff; --k-fix: #e472b3;
-  --k-install: #9aa3b2; --k-migrate: #d0a85a; color-scheme: dark }
+  --k-install: #9aa3b2; --k-migrate: #d0a85a; --k-setup: #5d6676; color-scheme: dark }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); line-height: 1.5; }
 .wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 48px; display: grid; gap: 28px; }
 h1 { font-size: 1.75rem; font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
@@ -256,7 +279,7 @@ svg text { font-family: var(--font-mono); }
     <h2>Covered paths</h2>
     <div class="legend" id="legend"></div>
     <div class="scroll"><table class="matrix" id="matrix"></table></div>
-    <p class="note">Rows: the installed version, columns: the version afterwards, cells: the commands that made this change in the test. Besides these changes the test checks refusals, e.g. <code>-R</code> below the oldest release, <code>-b</code> without a newer beta or <code>-S</code> on a release, and that nobody but the tester is offered a fix.</p>
+    <p class="note">Rows: the installed version, columns: the version afterwards, cells: what a user does for this change. <code>-U · M3 P1</code> is option <code>-U</code> of <code>raspiBackupConfig</code> or entry P1 of its update menu M3 (P2 <code>-R</code>, P3 <code>-b</code>, P4 <code>-S</code>, P5 <code>-V</code>). Where the test uses apt directly, the equivalent option is shown. <em>system update</em> is the update of the whole system, e.g. by automatic updates, it updates raspiBackup too. <em>test setup</em> only prepares a state for the next check. Besides these changes the test checks refusals, e.g. <code>-R</code> below the oldest release, <code>-b</code> without a newer beta, <code>-S</code> on a release, <code>-V</code> with a version which isn't available or has a severe bug, and that nobody but the tester is offered a fix.</p>
   </section>
 
   <section class="sections" id="sections"></section>
@@ -264,6 +287,17 @@ svg text { font-family: var(--font-mono); }
 
 <script>
 const DATA = @@DATA@@;
+const KINDS = {
+  update: ["Update", "var(--k-update)"],
+  downgrade: ["Downgrade, revert", "var(--k-downgrade)"],
+  prerelease: ["Into alpha, beta, rc", "var(--k-prerelease)"],
+  fix: ["Fix for one tester", "var(--k-fix)"],
+  install: ["Install, purge", "var(--k-install)"],
+  remove: ["Install, purge", "var(--k-install)"],
+  migrate: ["Migration, revert", "var(--k-migrate)"],
+  "revert-migration": ["Migration, revert", "var(--k-migrate)"],
+  setup: ["Test setup, not a user path", "var(--k-setup)"],
+};
 const VKIND = { none: "not installed", legacy: "without apt", release: "release", hotfix: "hotfix", minor: "minor fix", fix: "tester fix", alpha: "alpha", beta: "beta", rc: "rc" };
 const ROWS = ["none", "legacy", "release", "hotfix", "minor", "fix", "alpha", "beta", "rc"];
 const NS = "http://www.w3.org/2000/svg";
@@ -327,7 +361,7 @@ for (const sec of DATA.sections) {
   const xs = k => padL + 10 + k * colW;
   trs.forEach((tr, k) => {
     const x1 = xs(k), x2 = xs(k + 1), y1 = y(rowOf(tr.from)), y2 = y(rowOf(tr.to)), c = KINDS[tr.kind][1];
-    el("path", { d: `M${x1},${y1} C${x1 + colW * 0.5},${y1} ${x2 - colW * 0.5},${y2} ${x2 - 7},${y2}`, fill: "none", style: `stroke:${c}`, "stroke-width": 2.4, "marker-end": `url(#a-${tr.kind}-${host.children.length})` }, svg);
+    el("path", { d: `M${x1},${y1} C${x1 + colW * 0.5},${y1} ${x2 - colW * 0.5},${y2} ${x2 - 7},${y2}`, fill: "none", style: `stroke:${c}`, "stroke-width": 2.4, "stroke-dasharray": tr.kind === "setup" ? "5 4" : "none", "marker-end": `url(#a-${tr.kind}-${host.children.length})` }, svg);
     // command under the step
     const cy = top + gridH + 12, mx = (x1 + x2) / 2;
     el("rect", { x: mx - colW / 2 + 5, y: cy, width: colW - 10, height: chipH - 6, rx: 4, fill: "none", style: `stroke:${c}`, "stroke-width": 1 }, svg);

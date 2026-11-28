@@ -25,6 +25,11 @@ _raspiBackupConfig() {
         return
     fi
 
+    if [[ "$prev" == "-V" ]]; then
+        # versions available in the repository, from the package index
+        mapfile -t COMPREPLY < <(compgen -W "$(apt-cache madison raspibackup 2>/dev/null | awk -F'|' '{ gsub(/ /, "", $2); print $2 }')" -- "$cur")
+        return
+    fi
     if [[ "$prev" == "-F" ]]; then
         mapfile -t COMPREPLY < <(compgen -W "m_" -- "$cur")
         compopt -o nospace 2>/dev/null
@@ -34,10 +39,10 @@ _raspiBackupConfig() {
     if [[ "$cur" == -* || -z "$cur" ]]; then
         local options="-f -h -s -t --version" w
         # the modes exclude each other, offer them only if none was given yet
-        local modes="-b -F -i -m -R -S -u -U"
+        local modes="-b -F -i -m -R -S -u -U -V"
         for w in "${COMP_WORDS[@]:1:COMP_CWORD-1}"; do
             case "$w" in
-                -*[bFimRSuU]*) [[ "$w" != --* ]] && modes="" ;;
+                -*[bFimRSuUV]*) [[ "$w" != --* ]] && modes="" ;;
             esac
         done
         mapfile -t COMPREPLY < <(compgen -W "$options $modes" -- "$cur")

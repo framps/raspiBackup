@@ -15,7 +15,9 @@ raspiBackupConfig \- configure, install and uninstall raspiBackup
 .br
 .B raspiBackupConfig
 .BR \-b " | " \-i " | " \-m " | " \-R " | " \-S " | " \-u " | " \-U " | " \-F
-.I branch
+.IR branch " | "
+.B \-V
+.I version
 .RB [ \-t
 .BR crond | systemd ]
 .br
@@ -239,19 +241,47 @@ and options which no longer exist are commented out.
 Existing values are kept.
 The previous configuration is saved as
 .IR raspiBackup.conf.v<version> .
-If
+An installation of
 .B raspiBackup
-isn't installed as Debian package, only
-.B raspiBackupConfig
-is updated.
+without apt is migrated to the Debian package.
+.TP
+.BI \-V " version"
+Unattended install of the given version of
+.B raspiBackup
+with
+.BR apt-get (8),
+like the entry
+.B Install another version
+of the update menu, which lists the versions.
+The version is written like
+.B VERSION
+of raspiBackup or like the version of the package, e.g.
+.BR 0.7.4 ,
+.B 0.7.5-beta1
+or
+.BR 0.7.5~beta1 .
+It's held unless it's the latest release or the latest beta, so
+.B apt upgrade
+doesn't update it until it's updated with
+.B \-U
+or the update menu.
+Versions with a severe bug aren't installed.
+If the installed version is held,
+.B \-V
+asks whether it should be changed anyway.
+The configuration isn't reverted.
+Only available if
+.B raspiBackup
+is installed as Debian package
+.BR raspibackup .
 .TP
 .B \-\-version
 Display the version and exit.
 .PP
 The questions of
-.BR \-b ", " \-R ", " \-S
+.BR \-b ", " \-R ", " \-S ", " \-U
 and
-.B \-U
+.B \-V
 are answered with no if
 .B raspiBackupConfig
 isn't run in a terminal, e.g. by
