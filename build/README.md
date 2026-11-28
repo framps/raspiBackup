@@ -1072,7 +1072,14 @@ update menu, e.g. `-U · M3 P1`. Where the test uses apt directly, the equivalen
 `system update` is `apt upgrade` of the whole system, e.g. by automatic updates. `test setup`
 (grey, dashed) only prepares a state for the next check and isn't a user path. Refusals, e.g. `-R`
 below the oldest release, aren't drawn because the version doesn't change.
-Open the file in a browser, GitHub only shows its source. It's created from the log of a run:
+GitHub only shows the source of an HTML file. Open it in a browser instead:
+
+- in a clone: `xdg-open build/test/packageUpdatePaths.html`
+- from GitHub through raw.githack, which delivers the file as a page:
+  <https://raw.githack.com/framps/raspiBackup/m_972/build/test/packageUpdatePaths.html>
+  (replace `m_972` with the branch, e.g. `master` after the merge)
+
+It's created from the log of a run:
 
 ```
 build/test/packageUpdatePaths.py /var/tmp/raspiBackupPkgTest.XXXXXX.log                        # a run on the test system
