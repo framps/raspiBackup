@@ -135,7 +135,6 @@ FILE_TO_INSTALL="raspiBackup.sh"
 
 RASPIBACKUP_NAME=${FILE_TO_INSTALL%.*}
 
-CURRENT_DIR=$(pwd)
 NL=$'\n'
 IGNORE_START_STOP_CHAR=":"
 declare -A CONFIG_DOWNLOAD_FILE=(['DE']="raspiBackup_de.conf" ['EN']="raspiBackup_en.conf")
@@ -145,10 +144,6 @@ MASQUERADE_STRING="@@@@"
 
 [[ -n $URLTARGET ]] && URLTARGET="/$URLTARGET"
 
-PROPERTY_URL="$MYHOMEURL${URLTARGET}/raspiBackup.properties"
-PROPERTY_FILE_NAME="$MYNAME.properties"
-LATEST_TEMP_PROPERTY_FILE="/tmp/$PROPERTY_FILE_NAME"
-LOCAL_PROPERTY_FILE="$CURRENT_DIR/.$PROPERTY_FILE_NAME"
 INCLUDE_SERVICES_REGEX_FILE="/usr/local/etc/raspiBackup.iservices"
 EXCLUDE_SERVICES_REGEX_FILE="/usr/local/etc/raspiBackup.eservices"
 
@@ -290,7 +285,6 @@ VAR_LIB_DIRECTORY="/var/lib/$RASPIBACKUP_NAME"
 PACKAGE_INDEX_REFRESHED=0 # package index of the repository already updated by this invocation
 PACKAGE_VERSIONS_DEPRECATED="" # marked in the apt repository (field Deprecated), never offered, read by parsePackageVersions
 
-PROPERTY_REGEX='.*="([^"]*)"'
 
 # borrowed from http://stackoverflow.com/questions/3685970/check-if-an-array-contains-a-value
 
@@ -398,13 +392,6 @@ MSG_DE[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: Installation von %1 fehlerhaf
 MSG_FI[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: Kohteen %1 asennus epäonnistui. Tarkista %2."
 MSG_FR[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: L'installation de %1 a échoué. Vérifiez %2."
 MSG_ZH[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: 安装 %1 失败. 检查 %2."
-
-MSG_SAVING_FILE=$((SCNT++))
-MSG_EN[$MSG_SAVING_FILE]="${MSG_PRF}0005I: Existing file %1 saved as %2."
-MSG_DE[$MSG_SAVING_FILE]="${MSG_PRF}0005I: Existierende Datei %1 wurde als %2 gesichert."
-MSG_FI[$MSG_SAVING_FILE]="${MSG_PRF}0005I: Tiedosto %1 tallennettiin nimellä %2."
-MSG_FR[$MSG_SAVING_FILE]="${MSG_PRF}0005I: Fichier existant %1 enregistré en tant que %2."
-MSG_ZH[$MSG_SAVING_FILE]="${MSG_PRF}0005I:  %1 已存在,另存为 %2."
 
 MSG_CHMOD_FAILED=$((SCNT++))
 MSG_EN[$MSG_CHMOD_FAILED]="${MSG_PRF}0006E: chmod of %1 failed."
@@ -533,13 +520,6 @@ MSG_DE[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Erforderliches Verzeichnis %1 e
 MSG_FI[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Vaadittu hakemisto %1 puuttuu."
 MSG_FR[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Le répertoire requis %1 n'existe pas."
 MSG_ZH[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: 缺少必要的路径 %1."
-
-MSG_CODE_UPDATED=$((SCNT++))
-MSG_EN[$MSG_CODE_UPDATED]="${MSG_PRF}0028I: Updated %1 with latest available release."
-MSG_DE[$MSG_CODE_UPDATED]="${MSG_PRF}0028I: %1 wurde mit dem letzen aktuellen Release erneuert."
-MSG_FI[$MSG_CODE_UPDATED]="${MSG_PRF}0028I: %1 päivitetty viimeisimpään julkaisuun."
-MSG_FR[$MSG_CODE_UPDATED]="${MSG_PRF}0028I: %1 a été remplacé par la version la plus récente."
-MSG_ZH[$MSG_CODE_UPDATED]="${MSG_PRF}0028I: 更新 %1 到最新版本."
 
 MSG_INSTALLING_SYSTEMD_TEMPLATE=$((SCNT++))
 MSG_EN[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Creating systemd file %1."
@@ -709,13 +689,6 @@ MSG_FI[$MSG_CRON_NOT_INSTALLED]="Cron-asetuksia ei löytynyt."
 MSG_FR[$MSG_CRON_NOT_INSTALLED]="Aucune configuration cron trouvée.."
 MSG_ZH[$MSG_CRON_NOT_INSTALLED]="Cron未找到."
 
-MSG_NO_UPDATE_AVAILABLE=$((SCNT++))
-MSG_EN[$MSG_NO_UPDATE_AVAILABLE]="(No update available)"
-MSG_DE[$MSG_NO_UPDATE_AVAILABLE]="(Kein Update verfügbar)"
-MSG_FI[$MSG_NO_UPDATE_AVAILABLE]="(Päivitystä ei ole saatavilla)"
-MSG_FR[$MSG_NO_UPDATE_AVAILABLE]="(Pas de mise a jour disponible)"
-MSG_ZH[$MSG_NO_UPDATE_AVAILABLE]="(没有可用更新)"
-
 
 
 MSG_SCRIPT_ALREADY_INSTALLED=$((SCNT++))
@@ -724,13 +697,6 @@ MSG_DE[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME ist bereits installiert
 MSG_FI[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME on jo asennettu.${NL} Haluatko uudelleenasentaa kohteen $RASPIBACKUP_NAME ?"
 MSG_FR[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME est déjà installé.${NL}Voulez-vous écraser l'installation existante ?"
 MSG_ZH[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME 已安装.${NL}是否重新安装 $RASPIBACKUP_NAME ?"
-
-MSG_DOWNLOADING_PROPERTYFILE=$((SCNT++))
-MSG_EN[$MSG_DOWNLOADING_PROPERTYFILE]="Downloading version information."
-MSG_DE[$MSG_DOWNLOADING_PROPERTYFILE]="Versionsinformationen werden runtergeladen."
-MSG_FI[$MSG_DOWNLOADING_PROPERTYFILE]="Ladataan version tietoja."
-MSG_FR[$MSG_DOWNLOADING_PROPERTYFILE]="Les informations de version seront téléchargées."
-MSG_ZH[$MSG_DOWNLOADING_PROPERTYFILE]="下载版本信息."
 
 MSG_INVALID_KEEP=$((SCNT++))
 MSG_EN[$MSG_INVALID_KEEP]="Invalid number %1 entered. Number has to be between 1 and 52."
@@ -2023,20 +1989,6 @@ MENU_FI[$MENU_DAYS_LONG]='"Päivittäin" "Sunnuntai" "Maanantai" "Tiistai" "Kesk
 MENU_FR[$MENU_DAYS_LONG]='"Journalier" "Dimanche" "Lundi" "Mardi" "Mercredi" "Jeudi" "Vendredi" "Samedi"'
 MENU_ZH[$MENU_DAYS_LONG]='"Daily" "Sunday" "Monday" "Tuesday" "Wednesday" "Thursday" "Friday" "Saturday"'
 
-MENU_UPDATE_SCRIPT=$((MCNT++))
-MENU_EN[$MENU_UPDATE_SCRIPT]='"P1" "Update $FILE_TO_INSTALL"'
-MENU_DE[$MENU_UPDATE_SCRIPT]='"P1" "Aktualisiere $FILE_TO_INSTALL"'
-MENU_FI[$MENU_UPDATE_SCRIPT]='"P1" "Päivitä $FILE_TO_INSTALL"'
-MENU_FR[$MENU_UPDATE_SCRIPT]='"P1" "Mettre à jour $FILE_TO_INSTALL"'
-MENU_ZH[$MENU_UPDATE_SCRIPT]='"P1" "更新 $FILE_TO_INSTALL"'
-
-MENU_UPDATE_INSTALLER=$((MCNT++))
-MENU_EN[$MENU_UPDATE_INSTALLER]='"P2" "Update $MYSELF"'
-MENU_DE[$MENU_UPDATE_INSTALLER]='"P2" "Aktualisiere $MYSELF"'
-MENU_FI[$MENU_UPDATE_INSTALLER]='"P2" "Päivitä $MYSELF"'
-MENU_FR[$MENU_UPDATE_INSTALLER]='"P2" "Mettre à jour $MYSELF"'
-MENU_ZH[$MENU_UPDATE_INSTALLER]='"P2" "更新 $MYSELF"'
-
 MENU_PACKAGE_UPDATE=$((MCNT++))
 MENU_EN[$MENU_PACKAGE_UPDATE]='"P1" "Update current release"'
 MENU_DE[$MENU_PACKAGE_UPDATE]='"P1" "Aktualisiere aktuelles Release"'
@@ -2094,10 +2046,6 @@ function findUser() {
 
 	echo "$u"
 
-}
-
-function existsLocalPropertiesFile() {
-	[[ -e "$LOCAL_PROPERTY_FILE" ]]
 }
 
 function checkRequiredDirectories() {
@@ -2910,44 +2858,6 @@ function parsePackageVersions() { # sets the installed version and the versions 
 
 }
 
-function update_script_execute() {
-
-	logEntry
-
-	local newName
-
-	if [[ -f "$FILE_TO_INSTALL_ABS_FILE" ]]; then
-		oldVersion=$(grep -o -E "^VERSION=\".+\"" "$FILE_TO_INSTALL_ABS_FILE" | sed -e "s/VERSION=//" -e "s/\"//g")
-		newName="$FILE_TO_INSTALL_ABS_PATH/${RASPIBACKUP_NAME}.${oldVersion}.sh"
-		writeToConsole $MSG_SAVING_FILE "$FILE_TO_INSTALL" "$newName"
-		mv "$FILE_TO_INSTALL_ABS_FILE" "$newName" &>>"$LOG_FILE"
-	fi
-
-	local httpCode; httpCode="$(downloadFile "$(downloadURL "$FILE_TO_INSTALL")"  "/tmp/$FILE_TO_INSTALL" )"
-	if (( $? )); then
-		unrecoverableError $MSG_DOWNLOAD_FAILED "$(downloadURL "$FILE_TO_INSTALL")" "$httpCode"
-		logExit
-		return
-	fi
-
-	if ! mv "/tmp/$FILE_TO_INSTALL" "$FILE_TO_INSTALL_ABS_FILE" &>>"$LOG_FILE"; then
-		unrecoverableError $MSG_MOVE_FAILED "$FILE_TO_INSTALL_ABS_FILE"
-		return
-	fi
-
-	writeToConsole $MSG_CODE_INSTALLED "$FILE_TO_INSTALL_ABS_FILE"
-
-	if ! chmod 755 $FILE_TO_INSTALL_ABS_FILE &>>$LOG_FILE; then
-		unrecoverableError $MSG_CHMOD_FAILED "$FILE_TO_INSTALL_ABS_FILE"
-		return
-	fi
-
-	UPDATE_POSSIBLE=-1
-
-	logExit
-
-}
-
 function downloadFile() { # url, targetFileName
 		logEntry "URL: $1, file: $2"
 		local url="$1"
@@ -2974,40 +2884,6 @@ function downloadFile() { # url, targetFileName
 		mv $f $file &>>$LOG_FILE
 		logExit 0
 		return 0
-}
-
-function update_installer_execute() {
-
-	logEntry
-
-	local newName
-
-	local httpCode; httpCode="$(downloadFile "$(downloadURL "$MYSELF")" "/tmp/$MYSELF")"
-	if (( $? )); then
-		unrecoverableError $MSG_DOWNLOAD_FAILED "$(downloadURL "$MYSELF")" "$httpCode"
-		return
-	fi
-
-	if ! mv "/tmp/$MYSELF" "$INSTALLER_ABS_FILE" &>>"$LOG_FILE"; then
-		unrecoverableError $MSG_MOVE_FAILED "$INSTALLER_ABS_FILE"
-		return
-	fi
-
-	if (( MODE_UPDATE )); then
-		writeToConsole $MSG_CODE_UPDATED "$INSTALLER_ABS_FILE"
-	else
-		writeToConsole $MSG_CODE_INSTALLED "$INSTALLER_ABS_FILE"
-	fi
-
-	if ! chmod 755 $INSTALLER_ABS_FILE &>>$LOG_FILE; then
-		unrecoverableError $MSG_CHMOD_FAILED "$INSTALLER_ABS_FILE"
-		return
-	fi
-
-	UPDATE_POSSIBLE=-1
-
-	logExit
-
 }
 
 function extensions_uninstall_execute() {
@@ -3706,11 +3582,6 @@ function uninstall_execute() {
 			return
 		fi
 		deleteSymLink "$FILE_TO_INSTALL_ABS_PATH/$MYSELF"
-
-		if [[ -f "$LATEST_TEMP_PROPERTY_FILE" ]]; then
-			writeToConsole $MSG_DELETE_FILE "$LATEST_TEMP_PROPERTY_FILE"
-			rm -f "$LATEST_TEMP_PROPERTY_FILE" 2>>$LOG_FILE
-		fi
 
 		rm /tmp/${RASPIBACKUP_NAME}*.* 2>>$LOG_FILE
 		rm /${FILE_TO_INSTALL_ABS_PATH}/${RASPIBACKUP_NAME}*.* 2>>$LOG_FILE
@@ -5232,27 +5103,8 @@ EOF
 	fi
 }
 
-function isUpdatePossible() {
-		(( UPDATE_POSSIBLE != -1 )) && return $UPDATE_POSSIBLE
-		(( PACKAGE_MODE )) && UPDATE_POSSIBLE=0 && return 0		# apt versions are checked in update menu
-		isLegacyInstalled && UPDATE_POSSIBLE=0 && return 0		# update menu migrates to the package
-		logEntry
-		logItem "script: c:$VERSION_CURRENT p:$VERSION_PROPERTY"
-
-		if isNewerVersion "$VERSION_CURRENT" "$VERSION_PROPERTY"; then
-			UPDATE_POSSIBLE=0
-			logExit 0
-			return 0
-		fi
-		logItem "installer: c:$VERSION_CURRENT_INSTALLER p:$VERSION_PROPERTY_INSTALLER"
-		if isNewerVersion "$VERSION_CURRENT_INSTALLER" "$VERSION_PROPERTY_INSTALLER"; then
-			UPDATE_POSSIBLE=0
-			logExit 0
-			return 0
-		fi
-		UPDATE_POSSIBLE=1
-		logExit 1
-		return 1
+function isUpdatePossible() { # menu M3: versions of the package, or the migration of an installation without apt
+	(( PACKAGE_MODE )) || isLegacyInstalled
 }
 
 function uninstall_do() {
@@ -5294,7 +5146,6 @@ function uninstall_do() {
 
 	PACKAGE_MODE=0
 	isPackageInstalled && PACKAGE_MODE=1
-	UPDATE_POSSIBLE=-1
 
 	logExit
 
@@ -5489,49 +5340,6 @@ function update_menu() {
 		return 0
 	fi
 
-	while :; do
-
-		local b1; b1=$(getMessageText $BUTTON_BACK)
-		local o1; o1=$(getMessageText $BUTTON_SELECT)
-
-		getMenuText $MENU_UPDATE_SCRIPT m1
-		getMenuText $MENU_UPDATE_INSTALLER m2
-		getMenuText $MENU_UPDATE tt
-		local nua; nua="$(getMessageText $MSG_NO_UPDATE_AVAILABLE)"
-
-		local s1="${m1[0]}"
-		local s2="${m2[0]}"
-
-		if isNewerVersion "$VERSION_CURRENT" "$VERSION_PROPERTY"; then
-			m1[1]="${m1[1]} ($VERSION_CURRENT -> $VERSION_PROPERTY)"
-		else
-			m1[1]="${m1[1]} $nua"
-		fi
-
-		if isNewerVersion "$VERSION_CURRENT_INSTALLER" "$VERSION_PROPERTY_INSTALLER"; then
-			m2[1]="${m2[1]} ($VERSION_CURRENT_INSTALLER -> $VERSION_PROPERTY_INSTALLER)"
-		else
-			m2[1]="${m2[1]} $nua"
-		fi
-
-		FUN=$(whiptail --title "${tt[1]}" --menu "" $WT_HEIGHT $WT_WIDTH $WT_MENU_HEIGHT --cancel-button "$b1" --ok-button "$o1" \
-			"${m1[@]}" \
-			"${m2[@]}" \
-			3>&1 1>&2 2>&3)
-		RET=$?
-		if [ $RET -eq 1 ]; then
-			logExit
-			return 0
-		elif [ $RET -eq 0 ]; then
-			logItem "$FUN"
-			case "$FUN" in
-				"$s1") update_script_do ;;
-				"$s2") update_installer_do ;;
-				*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
-			esac || whiptail --msgbox "There was an error running option $FUN" $ROWS_MENU $WINDOW_COLS 1
-			parseCurrentVersions
-		fi
-	done
 	logExit
 
 }
@@ -5631,44 +5439,6 @@ function package_version_do() { # version hold
 	logExit
 	[[ -x "$INSTALLER_ABS_FILE" ]] && exec "$INSTALLER_ABS_FILE" # restart with the installed version, no return
 	exit 0
-
-}
-
-function update_script_do() {
-
-	logEntry
-
-	if ! isRaspiBackupInstalled; then
-		local m; m="$(getMessageText $MSG_SCRIPT_NOT_INSTALLED)"
-		local t; t=$(center $WINDOW_COLS "$m")
-		local y; y="$(getMessageText $BUTTON_YES)"
-		local n; n="$(getMessageText $BUTTON_NO)"
-		local tt; tt="$(getMessageText $TITLE_CONFIRM)"
-
-		if ! whiptail --yesno "$t" --title "$tt" --yes-button "$y" --no-button "$n" $ROWS_MSGBOX $WINDOW_COLS 2; then
-			logExit
-			return
-		fi
-	fi
-
-	INSTALL_DESCRIPTION=("Downloading $FILE_TO_INSTALL ..." "Updating $RASPIBACKUP_NAME configuration ...")
-	progressbar_do "INSTALL_DESCRIPTION" "Updating $FILE_TO_INSTALL" update_script_execute config_merge_download_execute
-
-	logExit
-
-}
-
-function update_installer_do() {
-
-	logEntry
-
-	INSTALL_DESCRIPTION=("Downloading $MYSELF ...")
-	progressbar_do "INSTALL_DESCRIPTION" "Updating $MYSELF" update_installer_execute
-
-	# shellcheck disable=SC2093 # restart the installer, logExit only if exec fails
-	exec $INSTALLER_ABS_PATH/$MYSELF # restart installer, no return
-
-	logExit
 
 }
 
@@ -5842,7 +5612,6 @@ function install_do() {
 	INSTALLATION_SUCCESSFULL=1
 
 	isPackageInstalled && PACKAGE_MODE=1
-	UPDATE_POSSIBLE=-1
 
 	logExit
 
@@ -6218,164 +5987,6 @@ function compareVersions() { # v1 v2
 	return
 }
 
-# 0 -> yes (current is older than actual)
-# 1 -> no (current is actual)
-# 2 -> no (current is newer)
-function isNewerVersion() { # current actual
-
-	logEntry "$1 $2"
-
-	local version="$1"
-	local newVersion="$2"
-	local suffix=""
-	local rc=99
-
-	if [[ -z "$1" || -z "$2" ]]; then
-		rc=1
-		logExit "isNewVersion $1 <-> $2 - RC: $rc"
-		return $rc
-	fi
-
-	local suffix=""
-	if [[ "$version" =~ ^([^-]*)(-(.*))?$ ]]; then
-		version=${BASH_REMATCH[1]}
-		suffix=${BASH_REMATCH[3]}
-	fi
-
-	# the suffix of the current version, e.g. 0.5-beta, the version itself has no suffix any more
-	grep -iq beta <<< "$suffix"
-	local IS_BETA=$((! $? ))
-	grep -iq dev <<< "$suffix"
-	local IS_DEV=$((! $? ))
-	grep -iq hotfix <<< "$suffix"
-	local IS_HOTFIX=$((! $? ))
-
-	if (( $(compareVersions "$version" "$newVersion") < 0 )); then
-		rc=0	# new version available
-	elif (( $(compareVersions "$version" "$newVersion") > 0 )); then
-		rc=2	# current version is a newer version
-	else	    # versions are identical
-		if [[ -z $suffix ]]; then
-			rc=1	# no suffix, current version is latest version
-		else
-			if (( $IS_BETA || $IS_DEV )); then
-				rc=0	# current is beta or development version, replace with final version
-			elif (( $IS_HOTFIX )); then
-				rc=2	# current version is hotfix, keep it until new version is available
-			else
-				rc=1	# current version is latest version
-			fi
-		fi
-	fi
-
-	logExit "isNewVersion $1 <-> $2 - RC: $rc"
-	
-	return $rc
-
-}
-
-#VERSION="0.6.3.1"
-#INCOMPATIBLE=""
-#BETA="0.6.3.2"
-#VERSION_INSTALLER="0.4"
-#INCOMPATIBLE_INSTALLER=""
-#BETA_INSTALLER=""
-
-function parsePropertiesFile() { # propertyFileName
-
-	logEntry
-
-	local properties; properties=$(grep "^VERSION=" "$1" 2>/dev/null)
-	[[ $properties =~ $PROPERTY_REGEX ]] && VERSION_PROPERTY=${BASH_REMATCH[1]}
-	properties=$(grep "^INCOMPATIBLE=" "$1" 2>/dev/null)
-	[[ $properties =~ $PROPERTY_REGEX ]] && INCOMPATIBLE_PROPERTY=${BASH_REMATCH[1]}
-	properties=$(grep "^BETA=" "$1" 2>/dev/null)
-	[[ $properties =~ $PROPERTY_REGEX ]] && BETA_PROPERTY=${BASH_REMATCH[1]}
-	logItem "Script properties: v: $VERSION_PROPERTY i: $INCOMPATIBLE_PROPERTY b: $BETA_PROPERTY"
-
-	local properties; properties=$(grep "^VERSION_INSTALLER=" "$1" 2>/dev/null)
-	[[ $properties =~ $PROPERTY_REGEX ]] && VERSION_PROPERTY_INSTALLER=${BASH_REMATCH[1]}
-	properties=$(grep "^INCOMPATIBLE_INSTALLER=" "$1" 2>/dev/null)
-	[[ $properties =~ $PROPERTY_REGEX ]] && INCOMPATIBLE_PROPERTY_INSTALLER=${BASH_REMATCH[1]}
-	properties=$(grep "^BETA_INSTALLER=" "$1" 2>/dev/null)
-	[[ $properties =~ $PROPERTY_REGEX ]] && BETA_PROPERTY_INSTALLER=${BASH_REMATCH[1]}
-	logItem "Installer properties: v: $VERSION_PROPERTY_INSTALLER i: $INCOMPATIBLE_PROPERTY_INSTALLER b: $BETA_PROPERTY_INSTALLER"
-
-	logExit
-
-}
-
-function parseCurrentVersions() {
-	logEntry
-	[[ -f $FILE_TO_INSTALL_ABS_FILE ]] && VERSION_CURRENT=$(grep -o -E "^VERSION=\".+\"" "$FILE_TO_INSTALL_ABS_FILE" | sed -e "s/VERSION=//" -e "s/\"//g")
-	[[ -f $INSTALLER_ABS_FILE ]] && VERSION_CURRENT_INSTALLER=$(grep -o -E "^VERSION=\".+\"" "$INSTALLER_ABS_FILE" | sed -e "s/VERSION=//" -e "s/\"//g")
-	logItem "Current script version: $VERSION_CURRENT"
-	logItem "Current installer version: $VERSION_CURRENT_INSTALLER"
-	logExit
-}
-
-function downloadPropertiesFile_do() {
-
-	logEntry
-	if shouldRenewDownloadPropertiesFile; then
-		# shellcheck disable=SC2034 # used by name in progressbar_do
-		DOWNLOAD_DESCRIPTION=("Updating latest version information ...")
-		progressbar_do "DOWNLOAD_DESCRIPTION" "Downloading version information" downloadPropertiesFile_execute
-	fi
-	logExit
-
-}
-
-function downloadPropertiesFile_execute() {
-
-	logEntry
-
-	NEW_PROPERTIES_FILE=0
-
-	if (( ! $RASPIBACKUP_INSTALL_DEBUG )); then
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_DOWNLOADING_PROPERTYFILE
-		local httpCode; httpCode="$(downloadFile "$PROPERTY_URL" "$LATEST_TEMP_PROPERTY_FILE")"
-		if (( ! $? )); then
-			NEW_PROPERTIES_FILE=1
-		else
-			unrecoverableError $MSG_DOWNLOAD_FAILED "$(downloadURL "$PROPERTY_URL")" "$httpCode"
-			logExit
-		fi
-	fi
-
-	logExit "$NEW_PROPERTIES_FILE"
-	return
-}
-
-function shouldRenewDownloadPropertiesFile() {
-
-	logEntry
-
-	local rc
-
-	local lastCheckTime
-
-	if [[ -e $LATEST_TEMP_PROPERTY_FILE ]]; then
-		lastCheckTime=$(stat -c %y $LATEST_TEMP_PROPERTY_FILE | cut -d ' ' -f 1 | sed 's/-//g')
-	else
-		lastCheckTime="00000000"
-	fi
-
-	local currentTime; currentTime=$(date +%Y%m%d)
-
-	logItem "$currentTime : $lastCheckTime"
-
-	if [[ $currentTime == "$lastCheckTime" ]]; then
-		logItem "Skip download"
-		rc=1		#  download already done today
-	else
-		rc=0
-	fi
-
-	logExit "$rc"
-	return $rc
-}
-
 function error() {
 	logStack
 	cat "$LOG_FILE"
@@ -6526,17 +6137,6 @@ function uiInstall() {
 		config_merge_check_do	# package may have been upgraded with apt without merging the config
 	fi
 
-	if (( ! PACKAGE_MODE )) && isInternetAvailable; then	# version properties are used for updates only
-		if existsLocalPropertiesFile; then
-			parsePropertiesFile "$LOCAL_PROPERTY_FILE"
-		else
-			downloadPropertiesFile_do
-			parsePropertiesFile "$LATEST_TEMP_PROPERTY_FILE"
-		fi
-	fi
-
-	parseCurrentVersions
-
 	if isLegacyInstalled; then	# no updates without apt, offer the package right away
 		migrate_do
 	fi
@@ -6656,9 +6256,10 @@ function unattendedInstall() {
 			cron_install_execute
 		fi
 		writeToConsole $MSG_LEVEL_MINIMAL $MSG_INSTALLATION_FINISHED $RASPIBACKUP_NAME
-	elif (( MODE_UPDATE )); then
-		check4InternetAvailable
-		update_installer_execute
+	elif (( MODE_UPDATE )); then	# neither the package nor an installation without apt
+		writeToConsole $MSG_NOT_INSTALLED "$RASPIBACKUP_NAME"
+		logExit
+		exit 1
 	else # uninstall
 		local additional
 		additional="$(uninstallAdditionalFiles)"
@@ -6703,7 +6304,7 @@ function show_help() {
 	echo "-m: add new options of the config template of package $PACKAGE_NAME to the config (called by the package after an update)"
 	echo "-R: unattended revert of $RASPIBACKUP_NAME with apt to the previous release, which is held until it's updated with -U or the update menu. Asks before reverting a held release again"
 	echo "-S: unattended revert of a beta (alpha, beta or rc) of $RASPIBACKUP_NAME with apt to the current release. Asks before changing a held release"
-	echo "-U: unattended update of $MYSELF, or of $RASPIBACKUP_NAME with apt if it is installed as Debian package $PACKAGE_NAME. Asks before updating a held release"
+	echo "-U: unattended update of $RASPIBACKUP_NAME with apt, migrates an installation without apt to the Debian package $PACKAGE_NAME. Asks before updating a held release"
 	echo "    $RASPIBACKUP_NAME installed without apt is migrated to Debian package $PACKAGE_NAME, its configuration, extensions and timer are kept"
 	echo "-u: uninstall of $RASPIBACKUP_NAME with apt. Lists the files deleted in addition to the package, e.g. own extensions, and asks before"
 	echo "-y: answer the questions of the options with yes, e.g. for -u in scripts. Without -y and without a terminal they are answered with no"
@@ -6754,7 +6355,6 @@ MODE_FORCE_TIMER=0 # flag that option -t was used to override default behavior
 
 USE_SYSTEMD=$SYSTEMD_DETECTED # use SYTEMD if detected
 
-UPDATE_POSSIBLE=-1 # -1 -> check whether update possible, 0 -> no, 1 -> yes
 
 CONFIG_PARSED=0
 
