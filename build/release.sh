@@ -1,0 +1,123 @@
+#!/bin/bash
+# vim: set expandtab:
+#######################################################################################################################
+#
+#    Build the Debian package of raspiBackup and publish it in the apt repository on GitHub Pages
+#
+#######################################################################################################################
+#
+#    Copyright (c) 2026 framp at linux-tips-and-tricks dot de
+#
+#    This program is free software: you can redistribute it and/or modify
+#    it under the terms of the GNU General Public License as published by
+#    the Free Software Foundation, either version 3 of the License, or
+#    (at your option) any later version.
+#
+#    This program is distributed in the hope that it will be useful,
+#    but WITHOUT ANY WARRANTY; without even the implied warranty of
+#    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#    GNU General Public License for more details.
+#
+#    You should have received a copy of the GNU General Public License
+#    along with this program.  If not, see <http://www.gnu.org/licenses/>.
+#
+#######################################################################################################################
+
+set -euo pipefail
+
+usage() {
+    cat <<"EOF_USAGE"
+Usage:
+
+        release.sh [options] [<version>]
+        release.sh [options] --fix <try>
+
+Runs build.sh and, if it succeeded, publishRepo.sh: the package is built, signed, added to the
+repository in 'repo' and published on GitHub Pages. Options and the version are passed on, see
+'build.sh -h' and 'publishRepo.sh -h'.
+
+Options:
+
+    -r | --next-revision  increase DEB_REVISION of build.conf by one before building (empty -> 1),
+                          e.g. to install a rebuild of the same version on a test system:
+                          apt installs only a new version
+    --dry-run             only show what build.sh and publishRepo.sh would do, nothing is changed
+    --no-check            build.sh: don't check the package with lintian
+    --fix <try>           build.sh: build try <try> of the fix of the current fix branch
+    --no-push             publishRepo.sh: create the commit of the Pages branch but don't push it
+    -h | --help           display this short help
+
+EOF_USAGE
+}
+
+NEXT_REVISION=0
+DRY_RUN=0
+PUSH=1
+VERSION_ARG=""
+FIX_TRY=""
+BUILD_OPTIONS=()
+PUBLISH_OPTIONS=()
+
+while (( $# > 0 )); do
+    case "$1" in
+        -h|--help) usage; exit 0 ;;
+        -r|--next-revision) NEXT_REVISION=1; shift ;;
+        --dry-run) DRY_RUN=1; BUILD_OPTIONS+=(--dry-run); PUBLISH_OPTIONS+=(--dry-run); shift ;;
+        --no-check) BUILD_OPTIONS+=(--no-check); shift ;;
+        --fix) FIX_TRY="${2:?missing try of --fix}"; BUILD_OPTIONS+=(--fix "$FIX_TRY"); shift 2 ;;
+        --no-push) PUSH=0; PUBLISH_OPTIONS+=(--no-push); shift ;;
+        -*) echo "Unknown option $1"; usage; exit 1 ;;
+        *) VERSION_ARG="$1"; shift ;;
+    esac
+done
+
+cd "$(dirname "${BASH_SOURCE[0]}")"
+
+if [[ ! -f ./build.conf ]]; then
+    echo "Error: build.conf not found. Run build.sh once to create it."
+    exit 1
+fi
+
+if (( NEXT_REVISION )); then
+    # build.sh doesn't use DEB_REVISION for a version argument, and a fix has its own version
+    if [[ -n "$VERSION_ARG" || -n "$FIX_TRY" ]]; then
+        echo "Error: --next-revision can't be used with a version or --fix"
+        exit 1
+    fi
+    current="$(sed -n -E 's/^DEB_REVISION="?([0-9]*)"?.*/\1/p' build.conf | tail -n 1)"
+    if ! grep -qE '^DEB_REVISION=' build.conf; then
+        echo "Error: no DEB_REVISION in build.conf"
+        exit 1
+    fi
+    next=$(( ${current:-0} + 1 ))
+    if (( DRY_RUN )); then
+        echo "DEB_REVISION would be increased from '${current}' to '$next', the dry run of build.sh shows the current one"
+    else
+        sed -i -E "s/^DEB_REVISION=.*/DEB_REVISION=\"$next\"/" build.conf
+        echo "DEB_REVISION increased from '${current}' to '$next' in build.conf"
+    fi
+fi
+
+[[ -n "$VERSION_ARG" ]] && BUILD_OPTIONS+=("$VERSION_ARG")
+
+if ! ./build.sh "${BUILD_OPTIONS[@]}"; then
+    echo "Error: build.sh failed, nothing is published"
+    exit 1
+fi
+
+if ! ./publishRepo.sh "${PUBLISH_OPTIONS[@]}"; then
+    echo "Error: publishRepo.sh failed"
+    exit 1
+fi
+
+if (( ! DRY_RUN && PUSH )); then
+    cat <<EOF_NEXT
+
+Published. GitHub Pages needs a few minutes until the new version is online.
+Install it on a test system with
+
+    sudo raspiBackupConfig -U          # or menu M3 -> P1
+
+A fix of a branch is installed with 'sudo raspiBackupConfig -F <branch>'.
+EOF_NEXT
+fi

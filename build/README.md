@@ -75,6 +75,20 @@ curl -fsS https://framps.github.io/raspiBackup/dists/stable/main/binary-armhf/Pa
 
 `gpg` asks for the passphrase of the signing key during steps 2 and 3.
 
+`release.sh` runs steps 2 and 3 in one go, `publishRepo.sh` only if `build.sh` succeeded. Its
+options are passed on (`--dry-run` to both, `--no-check` and `--fix <try>` to `build.sh`,
+`--no-push` to `publishRepo.sh`):
+
+```
+./release.sh --dry-run
+./release.sh
+./release.sh -r               # while testing: DEB_REVISION + 1 first, e.g. 1.0-2 -> 1.0-3
+```
+
+apt installs only a new version, so a rebuild of the same version isn't installed on a test system.
+`-r` increases `DEB_REVISION` in `build.conf` before building, then `sudo raspiBackupConfig -U`
+installs the rebuild. Empty `DEB_REVISION` again for the next release.
+
 #### Check before building and publishing
 
 Both scripts have a `--dry-run` which changes nothing. It doesn't sign (no passphrase), doesn't
