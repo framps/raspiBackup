@@ -5049,7 +5049,7 @@ function config_compress_do() {
 
 }
 
-function progressbar_do() { # <name of description array> <menu title> <funcs to execute>
+function progressbar_do() { # <name of description array> <menu title> <funcs to execute> - PROGRESSBAR_MOVE=1 moves the bar during a step
 
 	logEntry
 
@@ -5084,24 +5084,28 @@ $desc
 XXX
 EOF
 			if ((idx < num_todo)); then
-				# A step can take seconds, e.g. apt-get update. It runs in the background and the bar moves meanwhile
-				# towards the start of the next step, slower the closer it gets. A number without XXX only moves the
-				# bar, the text stays. stdout of the step is its error as before, stdin is kept.
-				local out pid shown=$counter target=$(( counter + step - 1 ))
-				(( target > 99 )) && target=99	# the final step "finished" runs at 100%
-				out="$(mktemp)"
-				${todo[$idx]} > "$out" <&0 &
-				pid=$!
-				while kill -0 "$pid" 2>/dev/null; do
-					sleep 0.3
-					if (( shown < target )); then
-						(( shown += (target - shown + 7) / 8 ))
-						echo "$shown"
-					fi
-				done
-				wait "$pid"
-				e="$(<"$out")"
-				rm -f "$out"
+				if (( ${PROGRESSBAR_MOVE:-0} )); then
+					# A long step, e.g. apt-get update. It runs in the background and the bar moves meanwhile towards the
+					# start of the next step, slower the closer it gets. A number without XXX only moves the bar, the text
+					# stays. stdout of the step is its error as before, stdin is kept.
+					local out pid shown=$counter target=$(( counter + step - 1 ))
+					(( target > 99 )) && target=99	# the final step "finished" runs at 100%
+					out="$(mktemp)"
+					${todo[$idx]} > "$out" <&0 &
+					pid=$!
+					while kill -0 "$pid" 2>/dev/null; do
+						sleep 0.3
+						if (( shown < target )); then
+							(( shown += (target - shown + 7) / 8 ))
+							echo "$shown"
+						fi
+					done
+					wait "$pid"
+					e="$(<"$out")"
+					rm -f "$out"
+				else	# the bar moves when the step is done
+					e="$(${todo[$idx]})"
+				fi
 				if [[ -n "$e" ]]; then
 					logItem "Progressbar detected error $e"
 					echo "$e" > $ERROR_FILE
@@ -5377,7 +5381,8 @@ function package_update_menu() { # update, revert, install or revert a beta with
 
 	# shellcheck disable=SC2034 # used by name in progressbar_do
 	INDEX_DESCRIPTION=("Updating $PACKAGE_NAME package index ...")
-	progressbar_do "INDEX_DESCRIPTION" "Updating package index" package_index_update_execute
+	# one step of several seconds: apt-get update and the rebuild of apt's cache, the bar moves meanwhile
+	PROGRESSBAR_MOVE=1 progressbar_do "INDEX_DESCRIPTION" "Updating package index" package_index_update_execute
 	# no empty screen until the menu shows up
 	whiptail --infobox "$(getMessageText $MSG_PACKAGE_VERSIONS_DETERMINING "$RASPIBACKUP_NAME")" 10 70
 	parsePackageVersions
