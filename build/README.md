@@ -1050,6 +1050,32 @@ which failed is right above the `FAIL` line, `grep -B1 '^rc=[1-9]' <log>` lists 
 `/var/tmp` isn't cleared on reboot, delete old reports and logs with
 `sudo rm /var/tmp/raspiBackupPkgTest.*.{report,log}`.
 
+### Tested version changes
+
+[`build/test/packageUpdatePaths.html`](test/packageUpdatePaths.html) shows every change of the
+installed version the test performs and checks: updates, downgrades, betas, alphas and release
+candidates, fixes of a branch for one tester, install, purge and the migration of an installation
+without apt. It has
+
+- the order of all tested versions as dpkg sorts them,
+- a matrix of the covered paths: installed kind of version (release, hotfix, minor fix, tester fix,
+  alpha, beta, rc, not installed, without apt) to the kind afterwards, with the commands which
+  made the change,
+- one chart per section of the test: the versions, each change colored by its kind and the
+  command below it.
+
+Refusals, e.g. `-R` below the oldest release, aren't drawn because the version doesn't change.
+Open the file in a browser, GitHub only shows its source. It's created from the log of a run:
+
+```
+build/test/packageUpdatePaths.py /var/tmp/raspiBackupPkgTest.XXXXXX.log                        # a run on the test system
+build/test/packageUpdatePaths.py build/test/packageTest-results/<run id>/packageTest/*.log    # a run on GitHub
+```
+
+The report next to the log adds result, checks and commit to the page. The versions are sorted
+with `dpkg --compare-versions`, so create it on a Debian based system. Commit the new page when
+the test changed.
+
 ### Run it on GitHub
 
 Without a test system the test can run on a GitHub arm64 runner (Ubuntu). It needs the GitHub CLI

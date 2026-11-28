@@ -1,0 +1,151 @@
+<title>Package Update Paths</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one column; summary matrix of covered paths, then one version-path chart per test section */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --fg: #1d2330; --muted: #5d6676; --line: #dde1e8; --grid: #eceff3;
+  --k-update: #1f8a5b; --k-downgrade: #c4621a; --k-prerelease: #3b63c8; --k-fix: #b03a7c;
+  --k-install: #6b7383; --k-migrate: #8a6a2a;
+  --font-sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12151b; --surface: #1a1e26; --fg: #e5e8ee; --muted: #9aa3b2; --line: #2c323d; --grid: #222731;
+  --k-update: #4cc28c; --k-downgrade: #f08c45; --k-prerelease: #7e9dff; --k-fix: #e472b3;
+  --k-install: #9aa3b2; --k-migrate: #d0a85a; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12151b; --surface: #1a1e26; --fg: #e5e8ee; --muted: #9aa3b2; --line: #2c323d; --grid: #222731;
+  --k-update: #4cc28c; --k-downgrade: #f08c45; --k-prerelease: #7e9dff; --k-fix: #e472b3;
+  --k-install: #9aa3b2; --k-migrate: #d0a85a; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 48px; display: grid; gap: 28px; }
+h1 { font-size: 1.75rem; font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-size: 1.05rem; font-weight: 600; margin: 0; text-wrap: balance; }
+.lede { color: var(--muted); max-width: 68ch; margin: 6px 0 0; }
+.meta { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); margin-top: 10px; }
+.order { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); overflow-x: auto; white-space: nowrap; padding: 10px 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.order b { color: var(--fg); font-weight: 500; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 0.85rem; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { width: 22px; height: 3px; border-radius: 2px; display: inline-block; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; display: grid; gap: 12px; min-width: 0; }
+.scroll { overflow-x: auto; min-width: 0; }
+table.matrix { border-collapse: collapse; font-size: 0.8rem; min-width: 760px; width: 100%; }
+.matrix th, .matrix td { border: 1px solid var(--line); padding: 6px 7px; vertical-align: top; text-align: left; }
+.matrix thead th { font-weight: 500; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.matrix tbody th { font-weight: 500; white-space: nowrap; color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.matrix td.empty { background: var(--grid); }
+.chip { display: inline-block; font-family: var(--font-mono); font-size: 0.72rem; padding: 1px 6px; margin: 2px 3px 2px 0; border-radius: 4px; border: 1px solid currentColor; white-space: nowrap; }
+.note { font-size: 0.85rem; color: var(--muted); max-width: 75ch; margin: 0; }
+.sections { display: grid; gap: 18px; }
+svg text { font-family: var(--font-mono); }
+.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
+.sec-head .count { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Package Update Paths</h1>
+    <p class="lede">Every change of the installed raspiBackup version that <code>build/test/testPackageUpdates.sh</code> makes and checks: updates, downgrades, betas, alphas, release candidates, fixes of a branch for one tester, and the migration of an installation without apt.</p>
+    <div class="meta">Source: raspiBackupPkgTest.9xFDtm.log · HEAD (c993c66900ef) · PASSED, 543 passed, 0 failed · Debian GNU/Linux 13 (trixie), arm64, apt 3.0.3 (arm64) · 2026-11-22 21:04:43 · <span id="total"></span> version changes</div>
+  </header>
+
+  <section class="panel">
+    <h2>Version order (dpkg)</h2>
+    <div class="order" id="order"></div>
+    <p class="note">A <code>~</code> sorts before everything, so pre-releases come before their release: <code>0.9.11~alpha1 &lt; 0.9.11~beta1 &lt; 0.9.11~rc1 &lt; 0.9.11</code>. Hotfixes (<code>-m1</code>), minor fixes (<code>-1</code>) and fixes for one tester (<code>+m972.1</code>) come after it.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Covered paths</h2>
+    <div class="legend" id="legend"></div>
+    <div class="scroll"><table class="matrix" id="matrix"></table></div>
+    <p class="note">Rows: the installed version, columns: the version afterwards, cells: the commands that made this change in the test. Besides these changes the test checks refusals, e.g. <code>-R</code> below the oldest release, <code>-b</code> without a newer beta or <code>-S</code> on a release, and that nobody but the tester is offered a fix.</p>
+  </section>
+
+  <section class="sections" id="sections"></section>
+</div>
+
+<script>
+const DATA = {"sections": [{"title": "1. Release update and reversal", "versions": ["0.9.0", "0.9.1"], "transitions": [{"from": "none", "to": "0.9.0", "cmd": "installer", "fromKind": "none", "toKind": "release", "kind": "install"}, {"from": "0.9.0", "to": "0.9.1", "cmd": "rbc -U", "fromKind": "release", "toKind": "release", "kind": "update"}, {"from": "0.9.1", "to": "0.9.0", "cmd": "rbc -R", "fromKind": "release", "toKind": "release", "kind": "downgrade"}, {"from": "0.9.0", "to": "0.9.1", "cmd": "rbc -U", "fromKind": "release", "toKind": "release", "kind": "update"}, {"from": "0.9.1", "to": "0.9.0", "cmd": "apt install =ver", "fromKind": "release", "toKind": "release", "kind": "downgrade"}, {"from": "0.9.0", "to": "0.9.1", "cmd": "apt upgrade", "fromKind": "release", "toKind": "release", "kind": "update"}]}, {"title": "2. Beta update and reversal", "versions": ["0.9.1", "0.9.2~beta1", "0.9.2~beta2", "0.9.2"], "transitions": [{"from": "0.9.1", "to": "0.9.2~beta1", "cmd": "rbc -b", "fromKind": "release", "toKind": "beta", "kind": "prerelease"}, {"from": "0.9.2~beta1", "to": "0.9.1", "cmd": "rbc -S", "fromKind": "beta", "toKind": "release", "kind": "downgrade"}, {"from": "0.9.1", "to": "0.9.2~beta1", "cmd": "apt install -t beta", "fromKind": "release", "toKind": "beta", "kind": "prerelease"}, {"from": "0.9.2~beta1", "to": "0.9.2~beta2", "cmd": "apt upgrade", "fromKind": "beta", "toKind": "beta", "kind": "prerelease"}, {"from": "0.9.2~beta2", "to": "0.9.1", "cmd": "apt install /stable", "fromKind": "beta", "toKind": "release", "kind": "downgrade"}, {"from": "0.9.1", "to": "0.9.2~beta2", "cmd": "installer --beta", "fromKind": "release", "toKind": "beta", "kind": "prerelease"}, {"from": "0.9.2~beta2", "to": "0.9.2", "cmd": "rbc -U", "fromKind": "beta", "toKind": "release", "kind": "update"}]}, {"title": "3. Hotfix update and reversal", "versions": ["0.9.2", "0.9.2-m1"], "transitions": [{"from": "0.9.2", "to": "0.9.2-m1", "cmd": "apt upgrade", "fromKind": "release", "toKind": "hotfix", "kind": "update"}, {"from": "0.9.2-m1", "to": "0.9.2", "cmd": "rbc -R", "fromKind": "hotfix", "toKind": "release", "kind": "downgrade"}, {"from": "0.9.2", "to": "0.9.2-m1", "cmd": "rbc -U", "fromKind": "release", "toKind": "hotfix", "kind": "update"}]}, {"title": "4. Fix of a branch for one tester", "versions": ["0.9.2-m1", "0.9.2-m1+m972.1", "0.9.2-m1+m972.2", "0.9.3"], "transitions": [{"from": "0.9.2-m1", "to": "0.9.2-m1+m972.1", "cmd": "rbc -F m_972", "fromKind": "hotfix", "toKind": "fix", "kind": "fix"}, {"from": "0.9.2-m1+m972.1", "to": "0.9.2-m1+m972.2", "cmd": "rbc -F m_972", "fromKind": "fix", "toKind": "fix", "kind": "fix"}, {"from": "0.9.2-m1+m972.2", "to": "0.9.2-m1", "cmd": "rbc -R", "fromKind": "fix", "toKind": "hotfix", "kind": "downgrade"}, {"from": "0.9.2-m1", "to": "0.9.2-m1+m972.2", "cmd": "rbc -F m_972", "fromKind": "hotfix", "toKind": "fix", "kind": "fix"}, {"from": "0.9.2-m1+m972.2", "to": "0.9.3", "cmd": "rbc -U", "fromKind": "fix", "toKind": "release", "kind": "update"}]}, {"title": "5. Version to version updates and downgrades", "versions": ["0.9.0", "0.9.2", "0.9.2-m2", "0.9.3", "0.9.4", "0.9.5", "0.9.5-m1", "0.9.6~beta1"], "transitions": [{"from": "0.9.3", "to": "0.9.5", "cmd": "rbc -U", "fromKind": "release", "toKind": "release", "kind": "update"}, {"from": "0.9.5", "to": "0.9.4", "cmd": "rbc -R", "fromKind": "release", "toKind": "release", "kind": "downgrade"}, {"from": "0.9.4", "to": "0.9.3", "cmd": "rbc -R", "fromKind": "release", "toKind": "release", "kind": "downgrade"}, {"from": "0.9.3", "to": "0.9.2-m2", "cmd": "rbc -R", "fromKind": "release", "toKind": "hotfix", "kind": "downgrade"}, {"from": "0.9.2-m2", "to": "0.9.0", "cmd": "apt install =ver", "fromKind": "hotfix", "toKind": "release", "kind": "downgrade"}, {"from": "0.9.0", "to": "0.9.5", "cmd": "rbc -U", "fromKind": "release", "toKind": "release", "kind": "update"}, {"from": "0.9.5", "to": "0.9.2", "cmd": "apt install =ver", "fromKind": "release", "toKind": "release", "kind": "downgrade"}, {"from": "0.9.2", "to": "0.9.5", "cmd": "apt upgrade", "fromKind": "release", "toKind": "release", "kind": "update"}, {"from": "0.9.5", "to": "0.9.6~beta1", "cmd": "rbc -b", "fromKind": "release", "toKind": "beta", "kind": "prerelease"}, {"from": "0.9.6~beta1", "to": "0.9.5-m1", "cmd": "rbc -S", "fromKind": "beta", "toKind": "hotfix", "kind": "downgrade"}]}, {"title": "6. Deprecated versions", "versions": ["0.9.5-m1", "0.9.6", "0.9.6-1", "0.9.7", "0.9.8", "0.9.8-m1", "0.9.9~beta1"], "transitions": [{"from": "0.9.5-m1", "to": "0.9.6", "cmd": "apt upgrade", "fromKind": "hotfix", "toKind": "release", "kind": "update"}, {"from": "0.9.6", "to": "0.9.6-1", "cmd": "apt upgrade", "fromKind": "release", "toKind": "minor", "kind": "update"}, {"from": "0.9.6-1", "to": "0.9.7", "cmd": "rbc -U", "fromKind": "minor", "toKind": "release", "kind": "update"}, {"from": "0.9.7", "to": "0.9.6-1", "cmd": "apt install =ver", "fromKind": "release", "toKind": "minor", "kind": "downgrade"}, {"from": "0.9.6-1", "to": "0.9.9~beta1", "cmd": "rbc -b", "fromKind": "minor", "toKind": "beta", "kind": "prerelease"}, {"from": "0.9.9~beta1", "to": "0.9.8", "cmd": "rbc -S", "fromKind": "beta", "toKind": "release", "kind": "downgrade"}, {"from": "0.9.8", "to": "0.9.8-m1", "cmd": "apt upgrade", "fromKind": "release", "toKind": "hotfix", "kind": "update"}, {"from": "0.9.8-m1", "to": "none", "cmd": "apt purge", "fromKind": "hotfix", "toKind": "none", "kind": "remove"}]}, {"title": "7. Migration of an installation without apt and its reversal", "versions": ["0.9.8-m1"], "transitions": [{"from": "none", "to": "0.9.8-m1", "cmd": "installer", "fromKind": "legacy", "toKind": "hotfix", "kind": "migrate"}, {"from": "0.9.8-m1", "to": "none", "cmd": "revertMigration.sh", "fromKind": "hotfix", "toKind": "legacy", "kind": "revert-migration"}, {"from": "none", "to": "0.9.8-m1", "cmd": "installer", "fromKind": "legacy", "toKind": "hotfix", "kind": "migrate"}, {"from": "0.9.8-m1", "to": "none", "cmd": "revertMigration.sh", "fromKind": "hotfix", "toKind": "legacy", "kind": "revert-migration"}, {"from": "none", "to": "0.9.8-m1", "cmd": "installer", "fromKind": "legacy", "toKind": "hotfix", "kind": "migrate"}, {"from": "0.9.8-m1", "to": "none", "cmd": "apt purge", "fromKind": "hotfix", "toKind": "legacy", "kind": "remove"}]}, {"title": "8. Configuration merge by apt-get upgrade", "versions": ["0.9.8-m1", "0.9.10"], "transitions": [{"from": "none", "to": "0.9.8-m1", "cmd": "installer", "fromKind": "none", "toKind": "hotfix", "kind": "install"}, {"from": "0.9.8-m1", "to": "0.9.10", "cmd": "apt upgrade", "fromKind": "hotfix", "toKind": "release", "kind": "update"}, {"from": "0.9.10", "to": "0.9.8-m1", "cmd": "apt install =ver", "fromKind": "release", "toKind": "hotfix", "kind": "downgrade"}, {"from": "0.9.8-m1", "to": "0.9.10", "cmd": "apt upgrade", "fromKind": "hotfix", "toKind": "release", "kind": "update"}, {"from": "0.9.10", "to": "none", "cmd": "apt purge", "fromKind": "release", "toKind": "none", "kind": "remove"}]}, {"title": "9. Pre-release cycle", "versions": ["0.9.10", "0.9.11~alpha1", "0.9.11~alpha2", "0.9.11~beta1", "0.9.11~beta2", "0.9.11~rc1", "0.9.11~rc2", "0.9.11"], "transitions": [{"from": "none", "to": "0.9.10", "cmd": "installer", "fromKind": "none", "toKind": "release", "kind": "install"}, {"from": "0.9.10", "to": "0.9.11~alpha1", "cmd": "rbc -b", "fromKind": "release", "toKind": "alpha", "kind": "prerelease"}, {"from": "0.9.11~alpha1", "to": "0.9.11~alpha2", "cmd": "apt upgrade", "fromKind": "alpha", "toKind": "alpha", "kind": "prerelease"}, {"from": "0.9.11~alpha2", "to": "0.9.11~beta1", "cmd": "apt upgrade", "fromKind": "alpha", "toKind": "beta", "kind": "prerelease"}, {"from": "0.9.11~beta1", "to": "0.9.11~beta2", "cmd": "rbc -U", "fromKind": "beta", "toKind": "beta", "kind": "prerelease"}, {"from": "0.9.11~beta2", "to": "0.9.11~rc1", "cmd": "apt upgrade", "fromKind": "beta", "toKind": "rc", "kind": "prerelease"}, {"from": "0.9.11~rc1", "to": "0.9.10", "cmd": "rbc -S", "fromKind": "rc", "toKind": "release", "kind": "downgrade"}, {"from": "0.9.10", "to": "0.9.11~rc1", "cmd": "rbc -b", "fromKind": "release", "toKind": "rc", "kind": "prerelease"}, {"from": "0.9.11~rc1", "to": "0.9.11~rc2", "cmd": "apt upgrade", "fromKind": "rc", "toKind": "rc", "kind": "prerelease"}, {"from": "0.9.11~rc2", "to": "0.9.11", "cmd": "apt upgrade", "fromKind": "rc", "toKind": "release", "kind": "update"}, {"from": "0.9.11", "to": "none", "cmd": "apt purge", "fromKind": "release", "toKind": "none", "kind": "remove"}]}], "versionOrder": ["0.9.0", "0.9.1", "0.9.2~beta1", "0.9.2~beta2", "0.9.2", "0.9.2-m1", "0.9.2-m1+m972.1", "0.9.2-m1+m972.2", "0.9.2-m2", "0.9.3", "0.9.4", "0.9.5", "0.9.5-m1", "0.9.6~beta1", "0.9.6", "0.9.6-1", "0.9.7", "0.9.8", "0.9.8-m1", "0.9.9~beta1", "0.9.10", "0.9.11~alpha1", "0.9.11~alpha2", "0.9.11~beta1", "0.9.11~beta2", "0.9.11~rc1", "0.9.11~rc2", "0.9.11"]};
+const VKIND = { none: "not installed", legacy: "without apt", release: "release", hotfix: "hotfix", minor: "minor fix", fix: "tester fix", alpha: "alpha", beta: "beta", rc: "rc" };
+const ROWS = ["none", "legacy", "release", "hotfix", "minor", "fix", "alpha", "beta", "rc"];
+const NS = "http://www.w3.org/2000/svg";
+const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const all = DATA.sections.flatMap(s => s.transitions);
+document.getElementById("total").textContent = all.length;
+document.getElementById("order").innerHTML = DATA.versionOrder.map(v => /[~+]|-/.test(v) ? v : "<b>" + v + "</b>").join(" &lt; ");
+
+// legend
+const seen = new Set();
+document.getElementById("legend").innerHTML = Object.entries(KINDS).filter(([, [l]]) => !seen.has(l) && seen.add(l))
+  .map(([, [l, c]]) => `<span><i style="background:${c}"></i>${l}</span>`).join("");
+
+// matrix: installed kind -> kind afterwards
+const toKind = (tr) => tr.to === "none" ? (tr.kind === "revert-migration" ? "legacy" : "none") : tr.toKind;
+const fromKind = (tr) => tr.from === "none" ? (tr.kind === "migrate" ? "legacy" : "none") : tr.fromKind;
+const used = new Set(all.flatMap(t => [fromKind(t), toKind(t)]));
+const order = ROWS.filter(k => used.has(k));
+const cells = {};
+for (const tr of all) {
+  const key = fromKind(tr) + ">" + toKind(tr);
+  (cells[key] ||= new Map()).set(tr.cmd + "|" + tr.kind, (cells[key].get(tr.cmd + "|" + tr.kind) || 0) + 1);
+}
+let html = "<thead><tr><th>installed ↓ / afterwards →</th>" + order.map(k => `<th>${VKIND[k]}</th>`).join("") + "</tr></thead><tbody>";
+for (const r of order) {
+  html += `<tr><th>${VKIND[r]}</th>`;
+  for (const c of order) {
+    const m = cells[r + ">" + c];
+    if (!m) { html += `<td class="empty"></td>`; continue; }
+    html += "<td>" + [...m].map(([k, n]) => { const [cmd, kind] = k.split("|"); return `<span class="chip" style="color:${KINDS[kind][1]}" title="${n}×">${esc(cmd)}${n > 1 ? " ×" + n : ""}</span>`; }).join("") + "</td>";
+  }
+  html += "</tr>";
+}
+document.getElementById("matrix").innerHTML = html + "</tbody>";
+
+// one version-path chart per section
+const el = (name, attrs, parent) => { const e = document.createElementNS(NS, name); for (const k in attrs) e.setAttribute(k, attrs[k]); parent && parent.appendChild(e); return e; };
+const host = document.getElementById("sections");
+for (const sec of DATA.sections) {
+  const trs = sec.transitions, n = trs.length;
+  const legacy = sec.title.startsWith("7.");
+  const rows = [...sec.versions].reverse().concat([legacy ? "without apt / none" : "not installed"]);
+  const rowOf = v => v === "none" ? rows.length - 1 : rows.indexOf(v);
+  const padL = 150, colW = 96, rowH = 24, top = 14, chipH = 44;
+  const W = padL + n * colW + 24, gridH = rows.length * rowH, H = top + gridH + 14 + chipH;
+  const panel = document.createElement("article"); panel.className = "panel";
+  panel.innerHTML = `<div class="sec-head"><h2>${esc(sec.title)}</h2><span class="count">${n} changes</span></div>`;
+  const scroll = document.createElement("div"); scroll.className = "scroll"; panel.appendChild(scroll);
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": sec.title }, scroll);
+  const defs = el("defs", {}, svg);
+  for (const k of Object.keys(KINDS)) {
+    const m = el("marker", { id: `a-${k}-${host.children.length}`, viewBox: "0 0 10 10", refX: "8", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, defs);
+    el("path", { d: "M0,1 L9,5 L0,9 z", style: `fill:${KINDS[k][1]}` }, m);
+  }
+  const y = i => top + i * rowH + rowH / 2;
+  rows.forEach((v, i) => {
+    el("line", { x1: padL - 8, x2: W - 10, y1: y(i), y2: y(i), style: "stroke:var(--grid)", "stroke-width": 1 }, svg);
+    const t = el("text", { x: padL - 14, y: y(i) + 4, "text-anchor": "end", "font-size": 11.5, style: `fill:${i === rows.length - 1 ? "var(--muted)" : "var(--fg)"}` }, svg);
+    t.textContent = v;
+  });
+  const xs = k => padL + 10 + k * colW;
+  trs.forEach((tr, k) => {
+    const x1 = xs(k), x2 = xs(k + 1), y1 = y(rowOf(tr.from)), y2 = y(rowOf(tr.to)), c = KINDS[tr.kind][1];
+    el("path", { d: `M${x1},${y1} C${x1 + colW * 0.5},${y1} ${x2 - colW * 0.5},${y2} ${x2 - 7},${y2}`, fill: "none", style: `stroke:${c}`, "stroke-width": 2.4, "marker-end": `url(#a-${tr.kind}-${host.children.length})` }, svg);
+    // command under the step
+    const cy = top + gridH + 12, mx = (x1 + x2) / 2;
+    el("rect", { x: mx - colW / 2 + 5, y: cy, width: colW - 10, height: chipH - 6, rx: 4, fill: "none", style: `stroke:${c}`, "stroke-width": 1 }, svg);
+    const words = tr.cmd.split(" "), lines = words.length > 2 ? [words.slice(0, 2).join(" "), words.slice(2).join(" ")] : [tr.cmd];
+    lines.forEach((ln, j) => {
+      const t = el("text", { x: mx, y: cy + (lines.length === 1 ? 23 : 16 + j * 14), "text-anchor": "middle", "font-size": 10.5, style: `fill:${c}` }, svg);
+      t.textContent = ln;
+    });
+    const tt = el("title", {}, svg.lastChild); tt.textContent = `${tr.from} → ${tr.to} (${tr.cmd})`;
+  });
+  // nodes on top of the lines
+  const states = [trs[0].from, ...trs.map(t => t.to)];
+  states.forEach((v, k) => el("circle", { cx: xs(k), cy: y(rowOf(v)), r: 3.6, style: "fill:var(--surface);stroke:var(--fg)", "stroke-width": 1.4 }, svg));
+  host.appendChild(panel);
+}
+</script>
