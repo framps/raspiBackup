@@ -45,7 +45,7 @@ declare -r PS4='|${LINENO}> \011${FUNCNAME[0]:+${FUNCNAME[0]}(): }'
 
 MYSELF="$(basename "$(test -L "$0" && readlink "$0" || echo "$0")")"					# use linked script name if the link is used
 MYNAME=${MYSELF%.*}
-VERSION="0.5"			 	# -beta, -hotfix or -dev suffixes possible
+VERSION="0.7.4-m_972"		# the version of raspiBackup, build/build.sh and publish.sh insert VERSION of raspiBackup.sh
 
 [[ "${BASH_SOURCE[0]}" -ef "$0" ]]
 INCLUDE_ONLY=$?				# 1: sourced by a test, only variables and functions are defined

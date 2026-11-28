@@ -437,7 +437,7 @@ isHeld() { apt-mark showhold "$PACKAGE_NAME" 2>/dev/null | grep -qx "$PACKAGE_NA
 declare -A SCRIPT_VERSION=()   # Debian version -> VERSION inserted into raspiBackup
 
 assertInstalled() { # debianVersion [held|unheld]
-    local expected="$1" hold="${2:-unheld}" actual scriptVersion
+    local expected="$1" hold="${2:-unheld}" actual scriptVersion configVersion
     local failedBefore="$FAILED" joined
     local -a ok=()
     actual="$(installedVersion)"
@@ -462,6 +462,12 @@ assertInstalled() { # debianVersion [held|unheld]
         ok+=("raspiBackup reports $scriptVersion")
     else
         fail "raspiBackup reports version '$scriptVersion' instead of '${SCRIPT_VERSION[$expected]}'"
+    fi
+    configVersion="$(sed -n -E 's/^VERSION="([^"]*)".*/\1/p' "$RASPIBACKUPCONFIG")"
+    if [[ "$configVersion" == "$scriptVersion" ]]; then
+        passQuiet "raspiBackupConfig reports the version of raspiBackup"
+    else
+        fail "raspiBackupConfig reports version '$configVersion' instead of '$scriptVersion' of raspiBackup"
     fi
 
     if grep -qx "$CONFIG_MARKER" "$CONFIG" 2>/dev/null; then
@@ -744,7 +750,6 @@ cat >> "$BUILD/build.conf.test" <<EOF_CONF
 
 # test settings
 BRANCH_TO_DEB="HEAD"
-VERSION_RASPIBACKUPCONFIG=""
 GPG_KEYID="$GPG_FPR"
 GPG_KEY_UID=""                    # the test key has only its own user ID
 REPO_ARCHITECTURES="$(dpkg --print-architecture)"

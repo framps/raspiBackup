@@ -42,7 +42,6 @@ Check these settings:
 | `REPO_SUITE`    | `stable`, has to match `REPO_SUITE` in `raspiBackupInstall.sh`       |
 | `REPO_BETA_SUITE` | `beta`, has to match `REPO_BETA_SUITE` in `raspiBackupInstall.sh`  |
 | `VERSION_RASPIBACKUP` | version inserted into `raspiBackup` and used for the package, empty = `VERSION` of `raspiBackup.sh` |
-| `VERSION_RASPIBACKUPCONFIG` | version inserted into `raspiBackupConfig`, empty = `VERSION` of `raspiBackupConfig.sh` |
 | `DEB_REVISION` | Debian revision appended to the package version for a minor fix, e.g. `1` -> `0.7.5-1`, empty = none |
 | `FIXES` | fix branches in the package, e.g. `m_972 m_965`, empty = branches `m_<issue>` merged since the last tag, see [Tags and GitHub releases](#tags-and-github-releases) |
 | `GITHUB_RELEASES` | `1` = `publishRepo.sh` creates public GitHub releases, empty = git tags only. **Set it only when the apt repository is in production** |
@@ -104,9 +103,10 @@ Notes:
 - Version numbers are compared by `dpkg --compare-versions`, see `compareVersions.sh`:
   `0.7.5~beta1 < 0.7.5~rc1 < 0.7.5 < 0.7.5-m1 < 0.7.6`.
   An underscore in `VERSION` (e.g. `0.7.4-m_972`) is converted to `-` (`0.7.4-m-972`).
-- `VERSION_RASPIBACKUP` and `VERSION_RASPIBACKUPCONFIG` in `build.conf` override `VERSION` of
-  `raspiBackup.sh` and `raspiBackupConfig.sh`. They are inserted into the packaged scripts,
-  the committed sources stay unchanged.
+- raspiBackup and raspiBackupConfig have one version, the version of the package. `build.sh`
+  inserts `VERSION` of `raspiBackup.sh`, or `VERSION_RASPIBACKUP` of `build.conf`, into both
+  packaged scripts, the committed sources stay unchanged. The configuration has its own version
+  (`VERSION_CONF` of the templates), it only changes with new or removed options.
 - raspiBackup detects new releases, hotfixes and betas in the repository itself (once a day
   `apt-get update` of the raspiBackup repository only) and reports them after the backup.
   Users of a release get new releases and betas reported, no alphas and release candidates.
@@ -229,9 +229,10 @@ publish the current code there once after the first package release, and with ev
 which should be announced to them:
 
 ```
-# 1. Use versions higher than those of the installations without apt (0.7.4 and installer 0.5):
-#    VERSION in raspiBackup.sh and raspiBackupConfig.sh, VERSION and VERSION_INSTALLER
-#    in properties/raspiBackup.properties. Commit and push them.
+# 1. Use a version higher than the one of the installations without apt (0.7.4):
+#    VERSION in raspiBackup.sh and VERSION in properties/raspiBackup.properties. Commit and push them.
+#    publish.sh inserts VERSION of raspiBackup.sh into raspiBackupInstallUI.sh and as
+#    VERSION_INSTALLER into the properties, it's higher than the installer 0.5 out there.
 
 # 2. Publish raspiBackup.sh, raspiBackupConfig.sh (also as raspiBackupInstallUI.sh),
 #    the config templates and raspiBackup.properties into published/ and commit them on master

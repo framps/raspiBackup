@@ -148,6 +148,12 @@ function main() {
 	# retrieve sha and date for release
 	release_sha="$(git -C "$GITSRC" rev-parse --short HEAD)"
 	release_date="$(git -C "$GITSRC" log -1 --format='%ci' HEAD)"
+	# raspiBackupConfig (raspiBackupInstallUI.sh) has the version of raspiBackup, like in the Debian package
+	release_version="$(sed -n -E 's/^VERSION="([^"]*)".*/\1/p' "$GITSRC/raspiBackup.sh")"
+	if [[ -z "$release_version" ]]; then
+		echo "??? No VERSION found in raspiBackup.sh" >&2
+		exit 1
+	fi
 
 	(
 		cd "$GITSRC"
@@ -169,6 +175,15 @@ function main() {
 					-e "s/\\\$Sha1\\\$/$release_sha/g" \
 					-e "s/\\\$Date\\\$/$release_date/g" \
 					"$file" >"$destination"
+				case "$file" in
+					installation/raspiBackupConfig.sh)
+						sed -i -E "s/^VERSION=\"[^\"]*\"/VERSION=\"$release_version\"/" "$destination"
+						;;
+					properties/raspiBackup.properties)
+						# old installers update to raspiBackupInstallUI.sh if VERSION_INSTALLER is newer than their VERSION
+						sed -i -E "s/^VERSION_INSTALLER=\"[^\"]*\"/VERSION_INSTALLER=\"$release_version\"/" "$destination"
+						;;
+				esac
 			else
 				echo "??? Missing $file" >&2
 				exit 1

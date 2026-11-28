@@ -76,13 +76,12 @@ if [[ ! -f ./build.conf ]] ; then
 # BRANCH_TO_DEB="m_972"
 BRANCH_TO_DEB=""
 
-# VERSION_RASPIBACKUP, VERSION_RASPIBACKUPCONFIG
-# Versions inserted into raspiBackup and raspiBackupConfig of the package (VERSION="...").
-# VERSION_RASPIBACKUP is also the version of the Debian package.
-# If empty then the version of the script in the git branch is used.
+# VERSION_RASPIBACKUP
+# Version inserted into raspiBackup and raspiBackupConfig of the package (VERSION="...").
+# It's also the version of the Debian package.
+# If empty then the version of raspiBackup.sh in the git branch is used.
 # -alpha, -beta, -rc, -hotfix or -dev suffixes possible, e.g. "0.7.5-beta1"
 VERSION_RASPIBACKUP=""
-VERSION_RASPIBACKUPCONFIG=""
 
 # DEB_REVISION
 # Debian revision appended to the package version, e.g. "1" -> 0.7.5-1.
@@ -263,10 +262,9 @@ extractVersion() { # file
     fi
 }
 
-# versions from build.conf, if empty the versions of the scripts
+# version from build.conf, if empty the version of raspiBackup.sh. raspiBackupConfig gets the same version
 VERSION_RASPIBACKUP="${VERSION_RASPIBACKUP:-$(extractVersion "$GITSRC/raspiBackup.sh")}"
-VERSION_RASPIBACKUPCONFIG="${VERSION_RASPIBACKUPCONFIG:-$(extractVersion "$GITSRC/installation/raspiBackupConfig.sh")}"
-show "raspiBackup version: $VERSION_RASPIBACKUP, raspiBackupConfig version: $VERSION_RASPIBACKUPCONFIG"
+show "raspiBackup and raspiBackupConfig version: $VERSION_RASPIBACKUP"
 
 export VERSION="$VERSION_RASPIBACKUP"
 
@@ -365,8 +363,7 @@ if (( DRY_RUN )); then
     show "Dry run: nothing is built, signed or added to the repository"
     echo "Branch:              $BRANCH_TO_DEB, commit $git_commit"
     echo "Package:             ${PACKAGE_NAME} $VERSION -> $DEB_TGT/${PACKAGE_NAME}${VERSION_FILES}.deb"
-    echo "raspiBackup:         $VERSION_RASPIBACKUP"
-    echo "raspiBackupConfig:   $VERSION_RASPIBACKUPCONFIG"
+    echo "raspiBackup(Config): $VERSION_RASPIBACKUP"
     echo "Fix branches:        ${FIXES:-none}"
     echo "Last tag:            ${last_tag:-none}"
     if [[ -n "$fix_branch" ]]; then
@@ -464,7 +461,7 @@ sha1=$(git log --pretty=format:"%h" -1)
 changelog=$(
     echo "${PACKAGE_NAME} ($VERSION) $suite; urgency=medium"
     echo ""
-    echo "  * raspiBackup $VERSION_RASPIBACKUP, raspiBackupConfig $VERSION_RASPIBACKUPCONFIG"
+    echo "  * raspiBackup and raspiBackupConfig $VERSION_RASPIBACKUP"
     echo "  * Release notes: https://github.com/framps/raspiBackup/releases"
     if [[ -n "$FIXES" ]]; then
         echo "  * Fixes: $(sed -E 's/m_([0-9]+)/#\1/g' <<< "$FIXES")"
@@ -482,9 +479,8 @@ popd > /dev/null
 # the gitsrc worktree is no longer needed here
 git worktree remove "$GITSRC"
 
-# Insert versions into the scripts
-sed -i -E "s/^VERSION=\"[^\"]*\"/VERSION=\"$VERSION_RASPIBACKUP\"/" "$TGT/$DIR_BIN/raspiBackup"
-sed -i -E "s/^VERSION=\"[^\"]*\"/VERSION=\"$VERSION_RASPIBACKUPCONFIG\"/" "$TGT/$DIR_BIN/raspiBackupConfig"
+# Insert the version into the scripts, raspiBackupConfig has the version of raspiBackup
+sed -i -E "s/^VERSION=\"[^\"]*\"/VERSION=\"$VERSION_RASPIBACKUP\"/" "$TGT/$DIR_BIN/raspiBackup" "$TGT/$DIR_BIN/raspiBackupConfig"
 
 # Insert commit date and sha1 into the scripts
 sed -i -e "s/\\\$Date\\\$/\\\$Date: $last_date\\\$/g" -e "s/\\\$Sha1\\\$/\\\$Sha1: $sha1\\\$/g" "$TGT/$DIR_BIN"/raspiBackup* "$TGT/$DIR_SHARE/${PACKAGE_NAME}"/*.conf "$TGT/$DIR_SHARE/${PACKAGE_NAME}"/extensions/*
