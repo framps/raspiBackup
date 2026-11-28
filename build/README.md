@@ -1153,26 +1153,29 @@ of the branch. The repository can be served while new versions are built in anot
 On the test system:
 
 ```
-curl -fsSL http://buildhost:8000/useTestRepo.sh | sudo bash -s -- on        # use the test repository
+curl -fsSL http://buildhost:8000/useTestRepo.sh | sudo bash -s -- on        # use the test repository, installs useTestRepo
 sudo raspiBackupConfig                                                        # offers the test versions
 sudo raspiBackupConfig -F m_972                                               # fix of a branch
 sudo raspiBackup ...                                                          # reports news after the backup
 
-curl -fsSL http://buildhost:8000/useTestRepo.sh | sudo bash -s -- refresh   # after a new build or deprecation
-curl -fsSL http://buildhost:8000/useTestRepo.sh | sudo bash -s -- status    # repository used and versions
-curl -fsSL http://buildhost:8000/useTestRepo.sh | sudo bash -s -- off       # back to the real repository
+sudo useTestRepo refresh                                                      # after a new build or deprecation
+sudo useTestRepo status                                                       # repository used and versions
+sudo useTestRepo off                                                          # back to the real repository, removes useTestRepo
 ```
 
-- `on` replaces the URL in `raspibackup.sources`, apt then knows only the test versions. `on`, `refresh`
-  and `off` fail if the repository can't be read. Without the
+- `on` replaces the URL in `raspibackup.sources`, apt then knows only the test versions. Without the
   repository (new system) it calls `raspiBackupInstall.sh` with `REPO_URL` of the test repository,
-  which adds it and installs raspiBackup from it.
+  which adds it and installs raspiBackup from it. `on`, `refresh` and `off` fail if the repository
+  can't be read.
+- `on` installs the script as `/usr/local/sbin/useTestRepo` with the URL of the test repository, so it's
+  called directly afterwards. `install` installs only this copy, e.g. on a system switched before.
 - `on` and `refresh` update the package index of the repository and remove
   `/var/lib/raspiBackup/package.index`, so the next backup of raspiBackup updates the index too and
   reports the news at once. raspiBackupConfig 0.8 and older update the index only once a day, call
   them with `-f`.
-- `off` switches back to `https://framps.github.io/raspiBackup`. A test version newer than the latest
-  published release is replaced by that release and its hold is removed.
+- `off` switches back to `https://framps.github.io/raspiBackup` and needs no build machine. A test
+  version newer than the latest published release is replaced by that release and its hold is removed.
+  Finally it removes `/usr/local/sbin/useTestRepo`, nothing of the test is left.
 
 Finally remove the test build directory on the build machine with `./testRepo.sh remove`.
 

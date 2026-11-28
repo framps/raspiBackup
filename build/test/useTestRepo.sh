@@ -5,7 +5,7 @@
 #    Test system: switch between the test repository of the build machine and the real repository
 #
 #    Downloaded from the build machine, 'testRepo.sh serve' inserts the URL of the test repository:
-#        curl -fsSL http://<build machine>:8000/useTestRepo.sh | sudo bash -s -- on|refresh|status|off
+#        curl -fsSL http://<build machine>:8000/useTestRepo.sh | sudo bash -s -- on|refresh|status|off|install
 #
 #######################################################################################################################
 #
@@ -34,17 +34,22 @@ readonly PACKAGE=raspibackup
 readonly SOURCES="/etc/apt/sources.list.d/${PACKAGE}.sources"
 # raspiBackup updates the package index once a day after a backup, without it the next backup updates it
 readonly INDEX_STAMP="/var/lib/raspiBackup/package.index"
+# installed by on and install, so off works without the build machine, removed by off
+readonly LOCAL_COPY="/usr/local/sbin/useTestRepo"
 
 usage() {
     cat <<EOF_USAGE
-Usage: useTestRepo.sh on|refresh|status|off
+Usage: useTestRepo.sh on|refresh|status|off|install
 
     on       use the test repository $TEST_REPO_URL instead of the real one.
              Without the repository raspiBackupInstall.sh adds it and installs raspiBackup from it.
+             Installs this script as $LOCAL_COPY, afterwards just call 'sudo useTestRepo ...'
     refresh  update the package index after a new build on the build machine
     status   show the repository used and the versions
     off      use the real repository $REAL_REPO_URL again. A test version which is newer than
-             the latest published release is replaced by that release.
+             the latest published release is replaced by that release. Removes $LOCAL_COPY.
+             Works without the build machine.
+    install  only install this script as $LOCAL_COPY
 
 After on and refresh raspiBackupConfig offers the test versions and the next backup of raspiBackup
 reports them.
@@ -83,8 +88,29 @@ status() {
     apt-cache policy "$PACKAGE" | sed -n '/Version table/,$p'
 }
 
-cmd_on() {
+check_url() {
     [[ "$TEST_REPO_URL" != @* ]] || error "Download this script from the build machine ('testRepo.sh serve') or set TEST_REPO_URL"
+}
+
+install_copy() { # this script usually comes through a pipe and has no file, so get it again with the URL of the test repository
+    local tmp
+    tmp="$(mktemp)"
+    if ! curl -fsSL "$TEST_REPO_URL/useTestRepo.sh" -o "$tmp"; then
+        rm -f "$tmp"
+        error "$TEST_REPO_URL/useTestRepo.sh can't be downloaded. Is 'testRepo.sh serve' running and reachable from here?"
+    fi
+    install -m 755 "$tmp" "$LOCAL_COPY"
+    rm -f "$tmp"
+    echo "--- Installed $LOCAL_COPY, call it with: sudo useTestRepo refresh|status|off"
+}
+
+cmd_install() {
+    check_url
+    install_copy
+}
+
+cmd_on() {
+    check_url
     if [[ ! -f "$SOURCES" ]]; then
         echo "--- No raspiBackup repository yet, installing raspiBackup from the test repository"
         curl -fsSL "$TEST_REPO_URL/raspiBackupInstall.sh" | REPO_URL="$TEST_REPO_URL" bash -s -- -y
@@ -93,6 +119,7 @@ cmd_on() {
         set_url "$TEST_REPO_URL"
         refresh
     fi
+    install_copy
     status
 }
 
@@ -128,10 +155,15 @@ cmd_off() {
         echo "--- No release published, test version $installed stays installed"
     fi
     status
+    # last, it might be this script, bash keeps reading it from the open file
+    if [[ -f "$LOCAL_COPY" ]]; then
+        rm -f "$LOCAL_COPY"
+        echo "--- Removed $LOCAL_COPY"
+    fi
 }
 
 case "${1:-}" in
-    on|refresh|status|off) ;;
+    on|refresh|status|off|install) ;;
     -h|--help) usage; exit 0 ;;
     *)         usage; exit 1 ;;
 esac
@@ -143,4 +175,5 @@ case "$1" in
     refresh) cmd_refresh ;;
     status)  status ;;
     off)     cmd_off ;;
+    install) cmd_install ;;
 esac

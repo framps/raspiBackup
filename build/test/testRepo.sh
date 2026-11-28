@@ -181,9 +181,11 @@ Serving the test repository $repo on $url until Ctrl-C
 
 On the test system:
 
-    curl -fsSL $url/useTestRepo.sh | sudo bash -s -- on        # use the test repository
-    curl -fsSL $url/useTestRepo.sh | sudo bash -s -- refresh   # after a new build here
-    curl -fsSL $url/useTestRepo.sh | sudo bash -s -- off       # back to the real repository
+    curl -fsSL $url/useTestRepo.sh | sudo bash -s -- on        # use the test repository, installs useTestRepo
+    sudo useTestRepo refresh                                    # after a new build here
+    sudo useTestRepo off                                        # back to the real repository, removes useTestRepo
+
+On a test system switched before: curl -fsSL $url/useTestRepo.sh | sudo bash -s -- install
 
 If the test system can't reach $host, call '$MYSELF serve $port <ip address or name>'.
 
