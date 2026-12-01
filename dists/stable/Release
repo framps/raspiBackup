@@ -2,13 +2,13 @@ Acquire-By-Hash: yes
 Architectures: armhf arm64 amd64 i386
 Codename: stable
 Components: main
-Date: Tue, 01 Dec 2026 20:57:14 +0000
+Date: Tue, 01 Dec 2026 22:41:55 +0000
 Description: raspiBackup - Backup your Raspberry Pi systems
 Label: raspiBackup
 Origin: raspiBackup
 Suite: stable
 MD5Sum:
- 8ff96950c8da7a1826144bd46c43633b             4270 Release
+ 345dfa05776eec662fae2b7d9da92cdf             4270 Release
  1e53f26dbebdc4bff5eb3ef3757dd7f4            11713 main/binary-amd64/Packages
  1dd04a5425e129be4217383aabdb9e3c             2387 main/binary-amd64/Packages.gz
  1e53f26dbebdc4bff5eb3ef3757dd7f4            11713 main/binary-arm64/Packages
@@ -18,7 +18,7 @@ MD5Sum:
  1e53f26dbebdc4bff5eb3ef3757dd7f4            11713 main/binary-i386/Packages
  1dd04a5425e129be4217383aabdb9e3c             2387 main/binary-i386/Packages.gz
 SHA1:
- 3645488b008092795a8a3374cd223612abc4e474             4270 Release
+ 3151768695b2425eb770978926982568134e8e93             4270 Release
  6d64a4145765dd2ceb4109b8b65131ad46252166            11713 main/binary-amd64/Packages
  01c3bbcdcc0a44224caafcee921a2dc04bcf6df8             2387 main/binary-amd64/Packages.gz
  6d64a4145765dd2ceb4109b8b65131ad46252166            11713 main/binary-arm64/Packages
@@ -28,7 +28,7 @@ SHA1:
  6d64a4145765dd2ceb4109b8b65131ad46252166            11713 main/binary-i386/Packages
  01c3bbcdcc0a44224caafcee921a2dc04bcf6df8             2387 main/binary-i386/Packages.gz
 SHA256:
- e142f1abe08095a211f7196cca799d9ca3ce0e2dab5e26d172b4a836485dfc8a             4270 Release
+ 6d0ccf984ffe77bbf973d6e0e633f38bc837af7577f10e87ae28e0f7c16d7f5a             4270 Release
  94016296a7f39a8937b385bc320a688d43aa0350e0a6f6308dae28a5a8bcd7d7            11713 main/binary-amd64/Packages
  3bafcc8b3182b795d27c98f1d6f11c87d0704d3136fb3b8232076a90ad386b64             2387 main/binary-amd64/Packages.gz
  94016296a7f39a8937b385bc320a688d43aa0350e0a6f6308dae28a5a8bcd7d7            11713 main/binary-arm64/Packages
@@ -38,7 +38,7 @@ SHA256:
  94016296a7f39a8937b385bc320a688d43aa0350e0a6f6308dae28a5a8bcd7d7            11713 main/binary-i386/Packages
  3bafcc8b3182b795d27c98f1d6f11c87d0704d3136fb3b8232076a90ad386b64             2387 main/binary-i386/Packages.gz
 SHA512:
- 11369f947e9009cf9b2ddeef092a5b5987d04008c8b40184ef6a360452250828fe6458c3a4159c26ee0af1d0618923e5f0998f87dd4ab602888a00aaeadd74a7             4270 Release
+ 583cebaf77ee6d3f3ca3575fb083e64d4a7b2911a963c450714204374c5317d957a86fec90c92c63536e32c5c432ceb0feb8037cb90e174528c50ba5c1b3b9de             4270 Release
  2538052e1c4428b53000a0558ec50d2fbe7aa66d9668f12f4563ac6b7d2c6fcec1c3bc75a9bb939b71f5422ee6ae0057ada9e4d8592c12d546086c69b3115493            11713 main/binary-amd64/Packages
  1d530fb26eeeb8cfd7efe102bc21c7bad33862bed0798dd216c336e62cf579209503068a2e842426bf4bbbb872968056b5d7f692686ee49db53536713829bd6f             2387 main/binary-amd64/Packages.gz
  2538052e1c4428b53000a0558ec50d2fbe7aa66d9668f12f4563ac6b7d2c6fcec1c3bc75a9bb939b71f5422ee6ae0057ada9e4d8592c12d546086c69b3115493            11713 main/binary-arm64/Packages
