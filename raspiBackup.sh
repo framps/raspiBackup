@@ -5329,7 +5329,7 @@ function cleanupRestore() { # trap
 
 }
 
-function debianVersion() { # version - the version as used by the Debian package, see build/build.sh: 0.7.5-beta1 -> 0.7.5~beta1
+function debianVersion() { # version - the version as used by the Debian package, see build/makePackage.sh: 0.7.5-beta1 -> 0.7.5~beta1
 	sed -E -e 's/_/-/g' -e 's/-(alpha|beta|rc)/~\L\1/I' <<< "$1"
 }
 
@@ -5353,7 +5353,7 @@ function isPackageInstalled() {
 }
 
 # Version checked against DEPRECATED: the version of the installed package, VERSION otherwise.
-# A minor fix (DEB_REVISION of build.sh, e.g. 0.7.5-1) keeps VERSION of the version it fixes (0.7.5),
+# A minor fix (DEB_REVISION of makePackage.sh, e.g. 0.7.5-1) keeps VERSION of the version it fixes (0.7.5),
 # so a deprecated minor fix can't be detected with VERSION.
 function runningVersion() {
 	local version=""
@@ -5552,7 +5552,7 @@ function reportPackageNews() {
 
 	logItem "installed: $installed candidate: $candidate betaTester: $isBetaTester update: $update"
 
-	# a minor fix of the installed version (DEB_REVISION of build.sh, e.g. 0.7.5 -> 0.7.5-1) isn't reported,
+	# a minor fix of the installed version (DEB_REVISION of makePackage.sh, e.g. 0.7.5 -> 0.7.5-1) isn't reported,
 	# apt upgrade installs it anyway. It's reported if the installed version is deprecated.
 	if [[ -n "$update" && "$(withoutDebianRevision "$update")" == "$(withoutDebianRevision "$installed")" ]] \
 		&& ! isPackageVersionDeprecated "$installed"; then

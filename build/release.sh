@@ -32,18 +32,18 @@ Usage:
         release.sh [options] [<version>]
         release.sh [options] --fix <try>
 
-Runs build.sh and, if it succeeded, publishRepo.sh: the package is built, signed, added to the
+Runs makePackage.sh and, if it succeeded, publishRepo.sh: the package is built, signed, added to the
 repository in 'repo' and published on GitHub Pages. Options and the version are passed on, see
-'build.sh -h' and 'publishRepo.sh -h'.
+'makePackage.sh -h' and 'publishRepo.sh -h'.
 
 Options:
 
     -r | --next-revision  increase DEB_REVISION of build.conf by one before building (empty -> 1),
                           e.g. to install a rebuild of the same version on a test system:
                           apt installs only a new version
-    --dry-run             only show what build.sh and publishRepo.sh would do, nothing is changed
-    --no-check            build.sh: don't check the package with lintian
-    --fix <try>           build.sh: build try <try> of the fix of the current fix branch
+    --dry-run             only show what makePackage.sh and publishRepo.sh would do, nothing is changed
+    --no-check            makePackage.sh: don't check the package with lintian
+    --fix <try>           makePackage.sh: build try <try> of the fix of the current fix branch
     --no-push             publishRepo.sh: create the commit of the Pages branch but don't push it
     -h | --help           display this short help
 
@@ -71,15 +71,15 @@ while (( $# > 0 )); do
     esac
 done
 
-cd "$(dirname "${BASH_SOURCE[0]}")"
+cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 
 if [[ ! -f ./build.conf ]]; then
-    echo "Error: build.conf not found. Run build.sh once to create it."
+    echo "Error: build.conf not found. Run makePackage.sh once to create it."
     exit 1
 fi
 
 if (( NEXT_REVISION )); then
-    # build.sh doesn't use DEB_REVISION for a version argument, and a fix has its own version
+    # makePackage.sh doesn't use DEB_REVISION for a version argument, and a fix has its own version
     if [[ -n "$VERSION_ARG" || -n "$FIX_TRY" ]]; then
         echo "Error: --next-revision can't be used with a version or --fix"
         exit 1
@@ -91,7 +91,7 @@ if (( NEXT_REVISION )); then
     fi
     next=$(( ${current:-0} + 1 ))
     if (( DRY_RUN )); then
-        echo "DEB_REVISION would be increased from '${current}' to '$next', the dry run of build.sh shows the current one"
+        echo "DEB_REVISION would be increased from '${current}' to '$next', the dry run of makePackage.sh shows the current one"
     else
         sed -i -E "s/^DEB_REVISION=.*/DEB_REVISION=\"$next\"/" build.conf
         echo "DEB_REVISION increased from '${current}' to '$next' in build.conf"
@@ -100,8 +100,8 @@ fi
 
 [[ -n "$VERSION_ARG" ]] && BUILD_OPTIONS+=("$VERSION_ARG")
 
-if ! ./build.sh "${BUILD_OPTIONS[@]}"; then
-    echo "Error: build.sh failed, nothing is published"
+if ! ./makePackage.sh "${BUILD_OPTIONS[@]}"; then
+    echo "Error: makePackage.sh failed, nothing is published"
     exit 1
 fi
 

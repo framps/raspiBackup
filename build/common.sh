@@ -36,7 +36,7 @@ readonly DEB_TGT
 REPO="$BUILD_HOME/repo"
 # shellcheck disable=2034
 readonly REPO
-# fixes of branches for one tester, published with the repository but in no suite (build.sh --fix)
+# fixes of branches for one tester, published with the repository but in no suite (makePackage.sh --fix)
 FIXES_DIR="fixes"
 # shellcheck disable=2034
 readonly FIXES_DIR
@@ -57,13 +57,16 @@ function err() {
     local i=0
     local FRAMES=${#BASH_LINENO[@]}
     for ((i = FRAMES - 2; i >= 0; i--)); do
-        echo '  File' \""${BASH_SOURCE[i + 1]}"\", line ${BASH_LINENO[i]}, in "${FUNCNAME[i + 1]}"
-        sed -n "${BASH_LINENO[i]}{s/^/    /;p}" "${BASH_SOURCE[i + 1]}"
+        # the scripts changed into their directory, so a relative path isn't valid any more
+        local source
+        source="$BUILD_HOME/$(basename "${BASH_SOURCE[i + 1]}")"
+        echo '  File' \""$source"\", line ${BASH_LINENO[i]}, in "${FUNCNAME[i + 1]}"
+        sed -n "${BASH_LINENO[i]}{s/^/    /;p}" "$source"
     done
     exit 42
 }
 
-# fix of a branch for one tester, built with build.sh --fix: 0.7.5-m1+m972.1, 0.7.5-0+m972.2
+# fix of a branch for one tester, built with makePackage.sh --fix: 0.7.5-m1+m972.1, 0.7.5-0+m972.2
 function is_fix_version() { # version
     [[ "$1" =~ \+m[0-9]+\.[0-9]+$ ]]
 }
@@ -73,7 +76,7 @@ function is_fix_branch_build() { # version
     [[ "$1" =~ -m-[0-9]+ ]]
 }
 
-# VERSION of raspiBackup -> Debian version, same as build.sh and debianVersion of raspiBackup.sh: 0.7.5-beta1 -> 0.7.5~beta1
+# VERSION of raspiBackup -> Debian version, same as makePackage.sh and debianVersion of raspiBackup.sh: 0.7.5-beta1 -> 0.7.5~beta1
 function debian_version() { # version
     sed -E -e 's/_/-/g' -e 's/-(alpha|beta|rc)/~\L\1/I' <<< "$1"
 }

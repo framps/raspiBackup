@@ -29,8 +29,8 @@ usage() {
     cat <<"EOF_USAGE"
 Usage:
 
-        build.sh [options] [<version>]
-        build.sh [options] --fix <try>
+        makePackage.sh [options] [<version>]
+        makePackage.sh [options] --fix <try>
 
 That simple call builds a Debian package from raspiBackup.
 Then it runs `lintian` to check the package for compliance.
@@ -60,6 +60,9 @@ EOF_USAGE
 }
 
 
+# all paths are relative to this directory, the script can be called from any directory
+cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+
 # shellcheck disable=1091
 source ./common.sh
 
@@ -88,7 +91,7 @@ VERSION_RASPIBACKUP=""
 # Use it for a minor fix (small code fix, packaging, maintainer scripts, ...) without changing
 # VERSION of raspiBackup: increase it for every rebuild and empty it again for the next release.
 # raspiBackup doesn't report a minor fix to users of the same version, apt upgrade installs it.
-# Not used if a version is passed as argument to build.sh.
+# Not used if a version is passed as argument to makePackage.sh.
 DEB_REVISION=""
 
 # FIXES
@@ -539,7 +542,7 @@ echo "${VERSION_FILES}" > "$DEB_TGT/VERSION"
 ## Start of special debug block ##
 
 # With non-debug output the details of the following commands
-# are collected in a debug log and later added to the build.log.
+# are collected in a debug log and later added to makePackage.log.
 # They are displayed on the terminal only when in debug mode.
 
 if [[ "$VERBOSITY" != debug ]] ; then
@@ -643,5 +646,5 @@ if [[ -n "$fix_branch" ]] ; then
     update_fix_index "${fix_file%/*}"
     ls -l "${fix_file%/*}"
     echo ""
-    echo "Publish it with ./publishRepo.sh, the tester installs it with: sudo raspiBackupConfig -F $fix_branch"
+    echo "Publish it with build/publishRepo.sh, the tester installs it with: sudo raspiBackupConfig -F $fix_branch"
 fi

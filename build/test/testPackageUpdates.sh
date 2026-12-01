@@ -31,14 +31,14 @@ Usage:
 
         sudo ./testPackageUpdates.sh [options]
 
-Builds test packages with build.sh, publishes them in a local signed apt repository
+Builds test packages with makePackage.sh, publishes them in a local signed apt repository
 (file://, signed with a temporary GPG key) and checks with apt, raspiBackupInstall.sh
 and raspiBackupConfig -U/-R/-b/-S/-F that
 
     1. a release is updated to a new release and reverted to the previous one
     2. a beta is installed and updated only on request and reverted to the release
     3. a hotfix is updated and reverted
-    4. a fix of a branch for one tester (build.sh --fix, in no suite) isn't offered or reported
+    4. a fix of a branch for one tester (makePackage.sh --fix, in no suite) isn't offered or reported
        to other users. The tester installs it with raspiBackupConfig -F, it's held, a newer try
        replaces it, a fix with a wrong signature is rejected, -R reverts it to the release and
        -U installs the release with the fix, never a beta
@@ -609,11 +609,11 @@ assertAvailable() { # description news offers - new versions reported by raspiBa
 # actions
 #######################################################################################################################
 
-debianVersion() { # VERSION of raspiBackup -> Debian version, see build.sh
+debianVersion() { # VERSION of raspiBackup -> Debian version, see makePackage.sh
     sed -E -e 's/_/-/g' -e 's/-(alpha|beta|rc)/~\L\1/I' <<< "$1"
 }
 
-build() { # version [--no-repo] [--revision <n>] - builds the package with build.sh, adds it to the repository unless --no-repo
+build() { # version [--no-repo] [--revision <n>] - builds the package with makePackage.sh, adds it to the repository unless --no-repo
           # --revision: minor fix of the version (DEB_REVISION of build.conf), e.g. 0.9.6 --revision 1 -> 0.9.6-1
     local version="$1" revision="" debVersion
     shift
@@ -637,17 +637,17 @@ build() { # version [--no-repo] [--revision <n>] - builds the package with build
     { cat "$BUILD/build.conf.test"; echo "VERSION_RASPIBACKUP=\"$version\""; echo "DEB_REVISION=\"$revision\""; echo "DEPRECATED=\"$REPO_DEPRECATED\""; } > "$BUILD/build.conf"
     local -a options=("${buildOptions[@]}")
     (( LINTIAN )) || options+=(--no-check)
-    (cd "$BUILD" && run ./build.sh "${options[@]}") || abort "build.sh failed for $version"
+    (cd "$BUILD" && run ./makePackage.sh "${options[@]}") || abort "makePackage.sh failed for $version"
 
     local deb="$BUILD/deb/${PACKAGE_NAME}_${debVersion}.deb"
-    [[ -f "$deb" && -f "$deb.sig" ]] || abort "build.sh didn't create $deb and $deb.sig"
+    [[ -f "$deb" && -f "$deb.sig" ]] || abort "makePackage.sh didn't create $deb and $deb.sig"
     [[ "$(dpkg-deb -f "$deb" Version)" == "$debVersion" ]] || abort "$deb has version $(dpkg-deb -f "$deb" Version)"
     cp "$deb" "$deb.sig" "$DEBS/"
     BUILT+=("$(printf '%-22s %s' "$debVersion" "${where%%,*}")")
     SCRIPT_VERSION[$debVersion]="$version"
 }
 
-buildFix() { # version try - builds try <try> of the fix of a fix branch with build.sh --fix, it's in no suite
+buildFix() { # version try - builds try <try> of the fix of a fix branch with makePackage.sh --fix, it's in no suite
               # version: VERSION of the branch, e.g. 0.9.2-m_972. Sets FIX_VERSION to the Debian version.
     local version="$1" try="$2" branch="m_${1##*-m_}"
     step "maintainer: build try $try of the fix of branch $branch for its tester (in no suite)"
@@ -655,17 +655,17 @@ buildFix() { # version try - builds try <try> of the fix of a fix branch with bu
     { cat "$BUILD/build.conf.test"; echo "VERSION_RASPIBACKUP=\"$version\""; echo 'DEB_REVISION=""'; echo "DEPRECATED=\"$REPO_DEPRECATED\""; } > "$BUILD/build.conf"
     local -a options=(--fix "$try")
     (( LINTIAN )) || options+=(--no-check)
-    (cd "$BUILD" && run ./build.sh "${options[@]}") || abort "build.sh --fix $try failed for $version"
+    (cd "$BUILD" && run ./makePackage.sh "${options[@]}") || abort "makePackage.sh --fix $try failed for $version"
 
     local latest="$BUILD/repo/fixes/$branch/latest"
-    [[ -f "$latest" ]] || abort "build.sh --fix didn't create $latest"
+    [[ -f "$latest" ]] || abort "makePackage.sh --fix didn't create $latest"
     FIX_VERSION="$(sed -E 's/^[^_]*_([^_]*)_.*/\1/' "$latest")"
     [[ -f "$BUILD/repo/fixes/$branch/$(cat "$latest").sig" ]] || abort "signature of $(cat "$latest") missing"
     BUILT+=("$(printf '%-22s %s' "$FIX_VERSION" "fix of $branch, in no suite")")
     SCRIPT_VERSION[$FIX_VERSION]="$version"
 }
 
-publish() { # version [--revision <n>] - build and add to the repository, like build.sh + publishRepo.sh
+publish() { # version [--revision <n>] - build and add to the repository, like makePackage.sh + publishRepo.sh
     build "$@"
     aptUpdate
 }
@@ -752,9 +752,9 @@ readonly GPG_FPR
 log "test key $GPG_FPR"
 
 step "create build.conf"
-# build.conf is committed, build.sh creates the template only if it's missing
-[[ -f "$BUILD/build.conf" ]] || (cd "$BUILD" && run ./build.sh)
-[[ -f "$BUILD/build.conf" ]] || abort "build.sh didn't create build.conf"
+# build.conf is committed, makePackage.sh creates the template only if it's missing
+[[ -f "$BUILD/build.conf" ]] || (cd "$BUILD" && run ./makePackage.sh)
+[[ -f "$BUILD/build.conf" ]] || abort "makePackage.sh didn't create build.conf"
 cp "$BUILD/build.conf" "$BUILD/build.conf.test"
 cat >> "$BUILD/build.conf.test" <<EOF_CONF
 
@@ -1343,7 +1343,7 @@ for template in "$WORK/src/config/raspiBackup_en.conf" "$WORK/src/config/raspiBa
     sed -i -E -e "s/^VERSION_CONFIG=.*/VERSION_CONFIG=\"$NEW_CONFIG_VERSION\"/" -e "/^$DELETED_OPTION=/d" "$template"
     printf '\n# option added by the package test\n%s="new"\n' "$NEW_OPTION" >> "$template"
 done
-# build.sh packages committed changes only
+# makePackage.sh packages committed changes only
 run git -C "$WORK/src" -c user.name="raspiBackup package test" -c user.email="test@example.invalid" \
     commit -q -am "Config version $NEW_CONFIG_VERSION" || abort "commit of the changed config templates failed"
 publish "$V_CONF"
@@ -1397,7 +1397,7 @@ fi
 CURRENT_SECTION="pre-release cycle"
 section "9. Pre-release cycle" "alpha1, alpha2, beta1, beta2, rc1, rc2 and the release are published one after the other. Stable users don't get pre-releases, a tester gets each of them and finally the release."
 
-# all pre-releases go into suite beta, VERSION -> Debian version like build.sh: 0.9.11-alpha1 -> 0.9.11~alpha1
+# all pre-releases go into suite beta, VERSION -> Debian version like makePackage.sh: 0.9.11-alpha1 -> 0.9.11~alpha1
 V_ALPHA11_1="0.9.11-alpha1";  D_ALPHA11_1="$(debianVersion "$V_ALPHA11_1")"
 V_ALPHA11_2="0.9.11-alpha2";  D_ALPHA11_2="$(debianVersion "$V_ALPHA11_2")"
 V_BETA11_1="0.9.11-beta1";    D_BETA11_1="$(debianVersion "$V_BETA11_1")"

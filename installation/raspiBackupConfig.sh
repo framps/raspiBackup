@@ -45,7 +45,7 @@ declare -r PS4='|${LINENO}> \011${FUNCNAME[0]:+${FUNCNAME[0]}(): }'
 
 MYSELF="$(basename "$(test -L "$0" && readlink "$0" || echo "$0")")"					# use linked script name if the link is used
 MYNAME=${MYSELF%.*}
-VERSION="0.7.4-m_972"		# the version of raspiBackup, build/build.sh and publish.sh insert VERSION of raspiBackup.sh
+VERSION="0.7.4-m_972"		# the version of raspiBackup, build/makePackage.sh and publish.sh insert VERSION of raspiBackup.sh
 
 [[ "${BASH_SOURCE[0]}" -ef "$0" ]]
 INCLUDE_ONLY=$?				# 1: sourced by a test, only variables and functions are defined
@@ -120,12 +120,12 @@ else
 fi
 
 
-# shellcheck disable=SC2154 # $Date$ is substituted by publish.sh and build/build.sh
+# shellcheck disable=SC2154 # $Date$ is substituted by publish.sh and build/makePackage.sh
 GIT_DATE="$Date$"
 GIT_DATE_ONLY=${GIT_DATE/: /}
 GIT_DATE_ONLY=$(cut -f 2 -d ' ' <<<$GIT_DATE)
 GIT_TIME_ONLY=$(cut -f 3 -d ' ' <<<$GIT_DATE)
-# shellcheck disable=SC2154 # $Sha1$ is substituted by publish.sh and build/build.sh
+# shellcheck disable=SC2154 # $Sha1$ is substituted by publish.sh and build/makePackage.sh
 GIT_COMMIT="$Sha1$"
 GIT_COMMIT_ONLY=$(cut -f 2 -d ' ' <<<$GIT_COMMIT | sed 's/\$//')
 
@@ -280,7 +280,7 @@ REPO_BETA_SUITE="beta"
 REPO_COMPONENT="main"
 REPO_KEYRING="/usr/share/keyrings/${PACKAGE_NAME}-archive-keyring.gpg"
 REPO_SOURCES="/etc/apt/sources.list.d/${PACKAGE_NAME}.sources"
-REPO_FIXES_DIR="fixes"	# fixes of branches for one tester, next to the repository but in no suite, see build.sh --fix
+REPO_FIXES_DIR="fixes"	# fixes of branches for one tester, next to the repository but in no suite, see makePackage.sh --fix
 VAR_LIB_DIRECTORY="/var/lib/$RASPIBACKUP_NAME"
 PACKAGE_INDEX_REFRESHED=0 # package index of the repository already updated by this invocation
 PACKAGE_VERSIONS_DEPRECATED="" # marked in the apt repository (field Deprecated), never offered, read by parsePackageVersions
@@ -2648,7 +2648,7 @@ function package_version_execute() { # installs PACKAGE_TARGET_VERSION, holds it
 
 }
 
-function isFixVersion() { # debianVersion - fix of a branch built with build.sh --fix for one tester, e.g. 0.7.5-m1+m972.1
+function isFixVersion() { # debianVersion - fix of a branch built with makePackage.sh --fix for one tester, e.g. 0.7.5-m1+m972.1
 	[[ "$1" =~ \+m[0-9]+\.[0-9]+$ ]]
 }
 
@@ -3874,7 +3874,7 @@ function about_do() {
 
 	local version="$GIT_CODEVERSION" details=""	# not installed as package
 	if (( PACKAGE_MODE )); then
-		# commit the package was built from, build.sh writes it into the package and its date into raspiBackup
+		# commit the package was built from, makePackage.sh writes it into the package and its date into raspiBackup
 		local commit date
 		commit="$(dpkg-query -W -f '${Git-Commit}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
 		date="$(grep -m 1 "^GIT_DATE=" "$FILE_TO_INSTALL_ABS_FILE" 2>>"$LOG_FILE" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8} [+-][0-9]{4}')"

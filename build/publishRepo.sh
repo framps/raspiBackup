@@ -43,7 +43,7 @@ Steps:
     - delete the fixes of the branches given with --remove-fix from 'repo'
     - recreate and sign the repository index (buildRepo.sh)
     - replace the contents of the Pages branch by 'repo' and push it. That includes the fixes
-      of branches for one tester in 'repo/fixes/<branch>' (build.sh --fix), which are in no suite
+      of branches for one tester in 'repo/fixes/<branch>' (makePackage.sh --fix), which are in no suite
     - tag the commit of every published package which has no tag yet with a signed tag
       v<version>, e.g. v0.7.5, v0.7.5-1, v0.7.5-m1, v0.7.6-beta1 (a tag can't contain '~')
     - if GITHUB_RELEASES="1" in build.conf: create a GitHub release for every new tag of a
@@ -72,6 +72,9 @@ Options:
 
 EOF_USAGE
 }
+
+# all paths are relative to this directory, the script can be called from any directory
+cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 
 # shellcheck disable=1091
 source ./common.sh
@@ -104,7 +107,7 @@ while (( $# > 0 )); do
                       echo "Error: Missing version for --remove!"
                       exit 1
                   fi
-                  # same conversion as build.sh: 0.7.5-beta1 -> 0.7.5~beta1, 0.7.4-m_972 -> 0.7.4-m-972
+                  # same conversion as makePackage.sh: 0.7.5-beta1 -> 0.7.5~beta1, 0.7.4-m_972 -> 0.7.4-m-972
                   REMOVE+=("$(sed -E 's/-(alpha|beta|rc)/~\L\1/I; s/_/-/g' <<< "$2")")
                   shift 2
                   ;;
@@ -212,7 +215,7 @@ tag_plan() { # existingTagsFile
         version="$(dpkg-deb -f "$deb" Version)"
         commit="$(dpkg-deb -f "$deb" Git-Commit)"
         tag="$(tag_name "$version")"
-        if [[ -z "$commit" ]] ; then	# built before build.sh recorded the commit
+        if [[ -z "$commit" ]] ; then	# built before makePackage.sh recorded the commit
             continue
         fi
         # a build of a fix branch (VERSION="0.7.5-m_972" -> 0.7.5-m-972) is for one tester, never announced

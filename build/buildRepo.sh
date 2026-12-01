@@ -43,7 +43,7 @@ All packages share one pool but are listed in two suites:
     <REPO_SUITE>       (stable) all versions without '~', e.g. 0.7.4, 0.7.4-1, 0.7.4-m1
     <REPO_BETA_SUITE>  (beta)   all versions with '~', e.g. 0.7.5~beta1, 0.7.5~rc1
 
-Fixes of branches for one tester (build.sh --fix, e.g. 0.7.4-m1+m972.1) are in no suite.
+Fixes of branches for one tester (makePackage.sh --fix, e.g. 0.7.4-m1+m972.1) are in no suite.
 They are in 'repo/fixes/<branch>', the file 'latest' there names the newest one.
 Builds of a fix branch with its VERSION (0.7.4-m_972 -> 0.7.4-m-972) are refused.
 
@@ -71,6 +71,17 @@ Options:
 
 EOF_USAGE
 }
+
+# packages given as arguments are relative to the current directory
+ARGS=()
+for arg in "$@"; do
+    [[ -f "$arg" ]] && arg="$(realpath "$arg")"
+    ARGS+=("$arg")
+done
+set -- "${ARGS[@]}"
+
+# all paths are relative to this directory, the script can be called from any directory
+cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 
 # shellcheck disable=1091
 source ./common.sh
@@ -117,12 +128,12 @@ for deb in "$@"; do
     fi
     # a suite reaches all its users: apt would install it and raspiBackup would announce it
     if is_fix_version "$version" ; then
-        echo "Error: $version is a fix for one tester and doesn't belong into a suite. Build it with build.sh --fix."
+        echo "Error: $version is a fix for one tester and doesn't belong into a suite. Build it with makePackage.sh --fix."
         exit 1
     fi
     if is_fix_branch_build "$version" ; then
         echo "Error: $version is a build of a fix branch (VERSION=\"...-m_<n>\"). Build a fix for the tester"
-        echo "       with build.sh --fix <try>, or set a release or hotfix version for everybody."
+        echo "       with makePackage.sh --fix <try>, or set a release or hotfix version for everybody."
         exit 1
     fi
     pooled="$REPO/$POOL/${name}_${version}_${arch}.deb"

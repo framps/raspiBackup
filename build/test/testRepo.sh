@@ -38,7 +38,7 @@ usage() {
 Usage:
 
     $MYSELF [-d <dir>] init [<branch>]
-    $MYSELF [-d <dir>] build [<version>] [<build.sh options>]
+    $MYSELF [-d <dir>] build [<version>] [<makePackage.sh options>]
     $MYSELF [-d <dir>] deprecate "<versions>"
     $MYSELF [-d <dir>] list
     $MYSELF [-d <dir>] serve [<port>] [<host>]
@@ -126,7 +126,7 @@ cmd_init() { # [branch]
     echo "Next: $MYSELF build <version>, then $MYSELF serve"
 }
 
-cmd_build() { # [version] [build.sh options]
+cmd_build() { # [version] [makePackage.sh options]
     check_initialized
     local version=""
     if (( $# > 0 )) && [[ "$1" != -* ]]; then
@@ -139,7 +139,7 @@ cmd_build() { # [version] [build.sh options]
     fi
     update_worktree
     set_conf VERSION_RASPIBACKUP "$version"
-    (cd "$TEST_DIR/build" && ./build.sh "$@")
+    (cd "$TEST_DIR/build" && ./makePackage.sh "$@")
 }
 
 cmd_deprecate() { # versions
