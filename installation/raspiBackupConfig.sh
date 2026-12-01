@@ -423,11 +423,11 @@ MSG_FR[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: L'installation de %1 s'est 
 MSG_ZH[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: 安装 %1 成功."
 
 MSG_UPDATING_CONFIG=$((SCNT++))
-MSG_EN[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Updating configuration in %1."
-MSG_DE[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Konfigurationsdatei %1 wird angepasst."
-MSG_FI[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Päivitetään asetukset tiedostossa %1."
-MSG_FR[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Mise à jour de la configuration dans %1."
-MSG_ZH[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: 更新设置 %1."
+MSG_EN[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Updating configuration in %1..."
+MSG_DE[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Konfigurationsdatei %1 wird angepasst..."
+MSG_FI[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Päivitetään asetukset tiedostossa %1..."
+MSG_FR[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Mise à jour de la configuration dans %1..."
+MSG_ZH[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: 更新设置 %1..."
 
 MSG_DELETE_FILE=$((SCNT++))
 MSG_EN[$MSG_DELETE_FILE]="${MSG_PRF}0011I: Deleting %1..."
@@ -467,11 +467,11 @@ MSG_ZH[$MSG_NOT_INSTALLED]="${MSG_PRF}0016I: %1 未安装."
 
 
 MSG_INSTALLING_CRON_TEMPLATE=$((SCNT++))
-MSG_EN[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Creating cron file %1."
-MSG_DE[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Crondatei %1 wird erstellt."
-MSG_FI[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Luodaan cron-tiedosto %1."
-MSG_FR[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Création du fichier cron %1."
-MSG_ZH[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: 创建cron文件 %1."
+MSG_EN[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Creating cron file %1..."
+MSG_DE[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Crondatei %1 wird erstellt..."
+MSG_FI[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Luodaan cron-tiedosto %1..."
+MSG_FR[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Création du fichier cron %1..."
+MSG_ZH[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: 创建cron文件 %1..."
 
 MSG_NO_INTERNET_CONNECTION_FOUND=$((SCNT++))
 MSG_EN[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Unable to connect to $MYHOMEDOMAIN. wget RC: %1"
@@ -481,11 +481,11 @@ MSG_FR[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossible de se con
 MSG_ZH[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: 连接 $MYHOMEDOMAIN 失败. wget RC: %1"
 
 MSG_CHECK_INTERNET_CONNECTION=$((SCNT++))
-MSG_EN[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Checking internet connection."
-MSG_DE[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Teste Internetverbindung."
-MSG_FI[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Tarkistetaan verkkoyhteyttä."
-MSG_FR[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Vérification de la connexion Internet."
-MSG_ZH[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: 检查网络连接."
+MSG_EN[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Checking internet connection..."
+MSG_DE[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Teste Internetverbindung..."
+MSG_FI[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Tarkistetaan verkkoyhteyttä..."
+MSG_FR[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Vérification de la connexion Internet..."
+MSG_ZH[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: 检查网络连接..."
 
 MSG_SAMPLEEXTENSION_UNINSTALL_FAILED=$((SCNT++))
 MSG_EN[$MSG_SAMPLEEXTENSION_UNINSTALL_FAILED]="${MSG_PRF}0023E: Sample extension uninstall failed. %1"
@@ -502,18 +502,18 @@ MSG_FR[$MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS]="${MSG_PRF}0024I: Exemples d'exte
 MSG_ZH[$MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS]="${MSG_PRF}0024I: 扩展已被删除."
 
 MSG_UNINSTALLING_CRON_TEMPLATE=$((SCNT++))
-MSG_EN[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Deleting cron file %1."
-MSG_DE[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Crondatei %1 wird gelöscht."
-MSG_FI[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Poistetaan cron-tiedosto %1."
-MSG_FR[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Suppression du fichier cron %1."
-MSG_ZH[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: 删除cron文件 %1."
+MSG_EN[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Deleting cron file %1..."
+MSG_DE[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Crondatei %1 wird gelöscht..."
+MSG_FI[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Poistetaan cron-tiedosto %1..."
+MSG_FR[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Suppression du fichier cron %1..."
+MSG_ZH[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: 删除cron文件 %1..."
 
 MSG_UPDATING_CRON=$((SCNT++))
-MSG_EN[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Updating cron configuration in %1."
-MSG_DE[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Cron Konfigurationsdatei %1 wird angepasst."
-MSG_FI[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Päivitetään cron-asetukset kohteessa %1."
-MSG_FR[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Le fichier de configuration Cron %1 a été mis à jour."
-MSG_ZH[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: 更新cron文件 %1."
+MSG_EN[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Updating cron configuration in %1..."
+MSG_DE[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Cron Konfigurationsdatei %1 wird angepasst..."
+MSG_FI[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Päivitetään cron-asetukset kohteessa %1..."
+MSG_FR[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Mise à jour de la configuration cron dans %1..."
+MSG_ZH[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: 更新cron文件 %1..."
 
 MSG_MISSING_DIRECTORY=$((SCNT++))
 MSG_EN[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Missing required directory %1."
@@ -523,25 +523,25 @@ MSG_FR[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Le répertoire requis %1 n'exis
 MSG_ZH[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: 缺少必要的路径 %1."
 
 MSG_INSTALLING_SYSTEMD_TEMPLATE=$((SCNT++))
-MSG_EN[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Creating systemd file %1."
-MSG_DE[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Systemddatei %1 wird erstellt."
-MSG_FI[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Luodaan systemd-tiedosto %1."
-MSG_FR[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Création du fichier systemd %1."
-MSG_ZH[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: 正在创建systemd文件 %1."
+MSG_EN[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Creating systemd file %1..."
+MSG_DE[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Systemddatei %1 wird erstellt..."
+MSG_FI[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Luodaan systemd-tiedosto %1..."
+MSG_FR[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Création du fichier systemd %1..."
+MSG_ZH[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: 正在创建systemd文件 %1..."
 
 MSG_UNINSTALLING_SYSTEMD_TEMPLATE=$((SCNT++))
-MSG_EN[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Deleting systemd file %1."
-MSG_DE[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Systemddatei %1 wird gelöscht."
-MSG_FI[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Poistetaan systemd-tiedosto %1."
-MSG_FR[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Suppression du fichier systemd %1."
-MSG_ZH[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: 正在删除systemd文件 %1."
+MSG_EN[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Deleting systemd file %1..."
+MSG_DE[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Systemddatei %1 wird gelöscht..."
+MSG_FI[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Poistetaan systemd-tiedosto %1..."
+MSG_FR[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Suppression du fichier systemd %1..."
+MSG_ZH[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: 正在删除systemd文件 %1..."
 
 MSG_UPDATING_SYSTEMD=$((SCNT++))
-MSG_EN[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Updating systemd configuration in %1."
-MSG_DE[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Systemd Konfigurationsdatei %1 wird angepasst."
-MSG_FI[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Päivitetään systemd-asetukset tiedostossa %1."
-MSG_FR[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Mise à jour de la configuration systemd dans %1."
-MSG_ZH[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: 正在更新 %1 中的systemd配置."
+MSG_EN[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Updating systemd configuration in %1..."
+MSG_DE[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Systemd Konfigurationsdatei %1 wird angepasst..."
+MSG_FI[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Päivitetään systemd-asetukset tiedostossa %1..."
+MSG_FR[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Mise à jour de la configuration systemd dans %1..."
+MSG_ZH[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: 正在更新 %1 中的systemd配置..."
 
 MSG_SYSTEMD_ENABLED=$((SCNT++))
 MSG_EN[$MSG_SYSTEMD_ENABLED]="${MSG_PRF}0032I: Systemd enabled."
@@ -5323,7 +5323,7 @@ function uninstall_do() {
 	fi
 
 	# shellcheck disable=SC2034 # used by name in progressbar_do
-	UNINSTALL_DESCRIPTION=("Deleting $RASPIBACKUP_NAME extensions ..." "Deleting $RASPIBACKUP_NAME timer configuration ..." "Uninstalling $PACKAGE_NAME package ..." "Deleting $RASPIBACKUP_NAME configurations ..."  "Deleting misc files ..." "Deleting $FILE_TO_INSTALL ..." "Deleting $RASPIBACKUP_NAME installer ..." "Deleting $RASPIBACKUP_NAME apt repository ...")
+	UNINSTALL_DESCRIPTION=("Deleting $RASPIBACKUP_NAME extensions" "Deleting $RASPIBACKUP_NAME timer configuration" "Uninstalling $PACKAGE_NAME package" "Deleting $RASPIBACKUP_NAME configurations"  "Deleting misc files" "Deleting $FILE_TO_INSTALL" "Deleting $RASPIBACKUP_NAME installer" "Deleting $RASPIBACKUP_NAME apt repository")
 	progressbar_do "UNINSTALL_DESCRIPTION" "Uninstalling $RASPIBACKUP_NAME" extensions_uninstall_execute timer_uninstall_execute package_uninstall_execute config_uninstall_execute misc_uninstall_execute uninstall_script_execute uninstall_execute repository_remove_execute
 
 	PACKAGE_MODE=0
@@ -5355,7 +5355,7 @@ function cron_timer_menu() {
 	logEntry
 
 	if ! isCrontabConfigInstalled; then
-		INSTALL_DESCRIPTION=("Installing $RASPIBACKUP_NAME crond configurations ..."  )
+		INSTALL_DESCRIPTION=("Installing $RASPIBACKUP_NAME crond configurations"  )
 		progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME crond configuration" cron_install_execute
 	fi
 	if ! isCrontabConfigInstalled; then
@@ -5429,7 +5429,7 @@ function systemd_timer_menu() {
 	logEntry
 
 	if ! isSystemdConfigInstalled; then
-		INSTALL_DESCRIPTION=("Installing $RASPIBACKUP_NAME systemd configurations ..."  )
+		INSTALL_DESCRIPTION=("Installing $RASPIBACKUP_NAME systemd configurations"  )
 		progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME" systemd_install_execute
 	fi
 	if ! isSystemdConfigInstalled; then
@@ -5553,7 +5553,7 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	logEntry
 
 	# shellcheck disable=SC2034 # used by name in progressbar_do
-	INDEX_DESCRIPTION=("Updating $PACKAGE_NAME package index ..." "Determining the available versions of $RASPIBACKUP_NAME ...")
+	INDEX_DESCRIPTION=("Updating $PACKAGE_NAME package index" "Determining the available versions of $RASPIBACKUP_NAME")
 	# the first step takes several seconds: apt-get update and the rebuild of apt's cache, the bar moves meanwhile
 	PACKAGE_MENU_INTERNET_RC=0
 	PACKAGE_MENU_FILE="$(mktemp)"
@@ -5656,7 +5656,7 @@ function package_version_do() { # version hold
 
 	PACKAGE_TARGET_VERSION="$1"
 	PACKAGE_TARGET_HOLD="$2"
-	INSTALL_DESCRIPTION=("Installing $PACKAGE_NAME $1 with apt ..." "Updating $RASPIBACKUP_NAME configuration ...")
+	INSTALL_DESCRIPTION=("Installing $PACKAGE_NAME $1 with apt" "Updating $RASPIBACKUP_NAME configuration")
 	progressbar_do "INSTALL_DESCRIPTION" "Installing $PACKAGE_NAME $1" package_version_execute config_merge_package_execute
 
 	logExit
@@ -5771,7 +5771,7 @@ function migrate_do() { # asks to migrate an installation without apt to the pac
 	fi
 
 	# shellcheck disable=SC2034 # used by name in progressbar_do
-	MIGRATE_DESCRIPTION=("Adding $RASPIBACKUP_NAME apt repository ..." "Installing $PACKAGE_NAME package with apt ...")
+	MIGRATE_DESCRIPTION=("Adding $RASPIBACKUP_NAME apt repository" "Installing $PACKAGE_NAME package with apt")
 	progressbar_do "MIGRATE_DESCRIPTION" "Migrating $RASPIBACKUP_NAME to package $PACKAGE_NAME" repository_add_execute package_install_execute
 
 	local v; v="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
@@ -5825,11 +5825,11 @@ function install_do() {
 	INSTALLATION_STARTED=1
 
 	if (( $USE_SYSTEMD )); then
-		INSTALL_DESCRIPTION=("Adding $RASPIBACKUP_NAME apt repository ..." "Installing $PACKAGE_NAME package with apt ..." "Creating default $RASPIBACKUP_NAME configuration ..." "Installing $RASPIBACKUP_NAME systemd config ...")
+		INSTALL_DESCRIPTION=("Adding $RASPIBACKUP_NAME apt repository" "Installing $PACKAGE_NAME package with apt" "Creating default $RASPIBACKUP_NAME configuration" "Installing $RASPIBACKUP_NAME systemd config")
 		progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME" repository_add_execute package_install_execute config_update_execute systemd_install_execute
 	else
 		# shellcheck disable=SC2034 # used by name in progressbar_do
-		INSTALL_DESCRIPTION=("Adding $RASPIBACKUP_NAME apt repository ..." "Installing $PACKAGE_NAME package with apt ..." "Creating default $RASPIBACKUP_NAME configuration ..." "Installing $RASPIBACKUP_NAME cron config ...")
+		INSTALL_DESCRIPTION=("Adding $RASPIBACKUP_NAME apt repository" "Installing $PACKAGE_NAME package with apt" "Creating default $RASPIBACKUP_NAME configuration" "Installing $RASPIBACKUP_NAME cron config")
 		progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME" repository_add_execute package_install_execute config_update_execute cron_install_execute
 	fi
 	INSTALLATION_SUCCESSFULL=1
@@ -5853,7 +5853,7 @@ function config_update_do() {
 		return
 	fi
 
-	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME configuration ...")
+	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME configuration")
 	progressbar_do "UPDATE_DESCRIPTION" "Updating $RASPIBACKUP_NAME configuration" config_update_execute
 
 	logExit
@@ -5889,7 +5889,7 @@ function cron_update_do() {
 		return
 	fi
 
-	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME crontab configuration ...")
+	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME crontab configuration")
 	progressbar_do "UPDATE_DESCRIPTION" "Updating $RASPIBACKUP_NAME crontab configuration" cron_update_execute
 	logExit
 
@@ -5909,7 +5909,7 @@ function systemd_update_do() {
 	fi
 
 	# shellcheck disable=SC2034 # used by name in progressbar_do
-	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME systemd configuration ..." "Configure systemd timer")
+	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME systemd configuration" "Configure systemd timer")
 	progressbar_do "UPDATE_DESCRIPTION" "Updating $RASPIBACKUP_NAME systemd configuration" systemd_update_execute systemd_timer_execute
 
 	systemd-analyze verify ${SYSTEMD_DIR}/${RASPIBACKUP_NAME}.* &>>"$LOG_FILE"
