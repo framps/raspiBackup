@@ -345,6 +345,7 @@ ROWS_MSGBOX=20
 ROWS_ABOUT=20
 ROWS_MENU=20
 WINDOW_COLS=60
+WINDOW_COLS_WIDE=$((WINDOW_COLS * 2))	# windows with a lot of text, calc_wt_size limits it to the terminal
 
 #
 # Messages
@@ -1394,13 +1395,6 @@ MSG_FI[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Päivitetään pakettihake
 MSG_FR[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Mise à jour de l'index des paquets..."
 MSG_ZH[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: 正在更新软件包索引..."
 
-MSG_PACKAGE_VERSIONS_DETERMINING=$((SCNT++))
-MSG_EN[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: Determining the available versions of %1..."
-MSG_DE[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: Die verfügbaren Versionen von %1 werden ermittelt..."
-MSG_FI[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: Selvitetään kohteen %1 saatavilla olevia versioita..."
-MSG_FR[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: Détermination des versions disponibles de %1..."
-MSG_ZH[$MSG_PACKAGE_VERSIONS_DETERMINING]="${MSG_PRF}0066I: 正在确定 %1 的可用版本..."
-
 MSG_PACKAGE_VERSION_UNKNOWN=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: Version %1 of $RASPIBACKUP_NAME isn't available. Available versions: %2"
 MSG_DE[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: Version %1 von $RASPIBACKUP_NAME ist nicht verfügbar. Verfügbare Versionen: %2"
@@ -1685,11 +1679,11 @@ MENU_FR[$MENU_UNINSTALL]='"M4" "Supprimer $RASPIBACKUP_NAME"'
 MENU_ZH[$MENU_UNINSTALL]='"M4" "卸载 $RASPIBACKUP_NAME"'
 
 MENU_UPDATE=$((MCNT++))
-MENU_EN[$MENU_UPDATE]='"M3" "Manage $RASPIBACKUP_NAME version"'
-MENU_DE[$MENU_UPDATE]='"M3" "Verwalte $RASPIBACKUP_NAME Version"'
-MENU_FI[$MENU_UPDATE]='"M3" "Hallitse $RASPIBACKUP_NAME -versiota"'
-MENU_FR[$MENU_UPDATE]='"M3" "Gérer la version de $RASPIBACKUP_NAME"'
-MENU_ZH[$MENU_UPDATE]='"M3" "管理 $RASPIBACKUP_NAME 版本"'
+MENU_EN[$MENU_UPDATE]='"M3" "Manage versions"'
+MENU_DE[$MENU_UPDATE]='"M3" "Versionen verwalten"'
+MENU_FI[$MENU_UPDATE]='"M3" "Hallitse versioita"'
+MENU_FR[$MENU_UPDATE]='"M3" "Gérer les versions"'
+MENU_ZH[$MENU_UPDATE]='"M3" "管理版本"'
 
 MENU_ABOUT=$((MCNT++))
 MENU_EN[$MENU_ABOUT]='"M1" "About and useful links"'
@@ -2826,11 +2820,7 @@ function package_other_version_menu() { # update menu P5: select a version of th
 
 	local -a versions=() items=()
 	local v note
-	mapfile -t versions < <(packageOtherVersions)
-	if (( ${#versions[@]} == 0 )); then
-		logExit
-		return
-	fi
+	mapfile -t versions <<< "$PACKAGE_OTHER_VERSIONS"	# not empty, otherwise P5 isn't available
 	for v in "${versions[@]}"; do
 		if [[ "$v" == "$PACKAGE_VERSION_STABLE" ]]; then
 			note="latest release"
@@ -3796,8 +3786,8 @@ function unrecoverableError() { # messagenumber messageparms
 		# shellcheck disable=SC2068 # split again: an error of a progressbar step is passed as one parameter
 		m="$(getMessageText $id $@ )${NL}${NL}$d"
 		logItem "$m"
-		local t; t=$(center $(($WINDOW_COLS * 2)) "$m")
-		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $(($WINDOW_COLS * 2)) 1
+		local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$m")
+		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS_WIDE 1
 	fi
 	logExit
 
@@ -3817,6 +3807,12 @@ function calc_wt_size() {
 	fi
 	if [ "$WT_WIDTH" -gt 178 ]; then
 		WT_WIDTH=120
+	fi
+
+	# a window wider than the terminal is cut off and its header isn't centered
+	WINDOW_COLS_WIDE=$((WINDOW_COLS * 2))
+	if (( WINDOW_COLS_WIDE > WT_WIDTH - 2 )); then
+		WINDOW_COLS_WIDE=$((WT_WIDTH - 2))
 	fi
 
 	#WT_HEIGHT=0
@@ -3860,22 +3856,23 @@ function about_do() {
 		local RASPI_GIT_DATE_ONLY; RASPI_GIT_DATE_ONLY="$(cut -f 2 -d ' ' <<< "$RASPI_GIT_DATE")"
 		local RASPI_GIT_TIME_ONLY; RASPI_GIT_TIME_ONLY="$(cut -f 3 -d ' ' <<< "$RASPI_GIT_DATE")"
 		local RASPI_GIT_COMMIT; RASPI_GIT_COMMIT="$(grep "^GIT_COMMIT=" $FILE_TO_INSTALL_ABS_FILE)"
-		local RASPI_GIT_COMMIT_ONLY; RASPI_GIT_COMMIT_ONLY="$(cut -f 2 -d ' ' <<< "$RASPI_GIT_COMMIT" | sed 's/\$//' | sed "s/'//" )"
+		local RASPI_GIT_COMMIT_ONLY; RASPI_GIT_COMMIT_ONLY="$(cut -f 2 -d ' ' <<< "$RASPI_GIT_COMMIT" | sed "s/[\$\"']//g" )"
 		local RASPI_VERSION; RASPI_VERSION="$(extractVersionFromFile $FILE_TO_INSTALL_ABS_FILE VERSION)"
 		local RASPI_GIT_CODEVERSION="$FILE_TO_INSTALL $RASPI_VERSION, $RASPI_GIT_DATE_ONLY/$RASPI_GIT_TIME_ONLY - $RASPI_GIT_COMMIT_ONLY"
 	fi
 
 	local a; a="$(getMessageText $MSG_ABOUT "$RASPI_GIT_CODEVERSION")"
-	local t; t=$(center $(($WINDOW_COLS * 2)) "$a")
-	whiptail --msgbox "$t" --title "About" $ROWS_ABOUT $(($WINDOW_COLS * 2)) 1
+	local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$a")
+	getMenuText $MENU_ABOUT tt
+	whiptail --msgbox "$t" --title "${tt[1]}" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 	logExit
 }
 
 function navigation_do() {
 
 	local a; a="$(getMessageText $MSG_NAVIGATION)"
-	local t; t=$(center $(($WINDOW_COLS * 2)) "$a")
-	whiptail --msgbox "$t" --title "Navigation" $ROWS_ABOUT $(($WINDOW_COLS * 2)) 1
+	local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$a")
+	whiptail --msgbox "$t" --title "Navigation" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 }
 
 function do_finish() {
@@ -3915,9 +3912,9 @@ function do_finish() {
 
 function help() {
 	local a; a="$(getMessageText $MSG_HELP)"
-	local t; t=$(center $(($WINDOW_COLS * 2)) "$a")
+	local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$a")
 	local tt; tt="$(getMessageText $TITLE_HELP)"
-	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $(($WINDOW_COLS * 2)) 1
+	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 }
 
 function trapWithArg() { # function trap1 trap2 ... trapn
@@ -3936,6 +3933,8 @@ function cleanup() {
 	logEntry
 
 	trap '' SIGINT SIGTERM EXIT
+
+	[[ -n "$PACKAGE_MENU_FILE" ]] && rm -f "$PACKAGE_MENU_FILE"
 
 	local signal="$1"
 
@@ -4900,7 +4899,7 @@ function config_service_sequence_do() {
 		done
 
 		local m; m="$(getMessageText $MSG_SEQUENCE_OK)"
-		local t; t=$(center $(( $WINDOW_COLS*2 )) "$m")
+		local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$m")
 		local y; y="$(getMessageText $BUTTON_YES)"
 		local n; n="$(getMessageText $BUTTON_NO)"
 		local tt; tt="$(getMessageText $TITLE_CONFIRM)"
@@ -5311,7 +5310,7 @@ function uninstall_do() {
 	local additional
 	additional="$(uninstallAdditionalFiles)"
 	if [[ -n "$additional" ]]; then	# same list as option -u
-		cols=$((WINDOW_COLS * 2))
+		cols=$WINDOW_COLS_WIDE
 		t="$(getMessageText $MSG_UNINSTALL_ALSO_DELETED "$additional")${NL}${NL}$m"
 	fi
 	local y; y="$(getMessageText $BUTTON_YES)"
@@ -5386,7 +5385,7 @@ function cron_timer_menu() {
 		getMenuText $MENU_REGULARBACKUP_ENABLE ct
 		getMenuText $MENU_CONFIG_DAY m1
 		getMenuText $MENU_CONFIG_TIME m2
-		getMenuText $MENU_CONFIG_TIME tt
+		getMenuText $MENU_CONFIG_REGULAR tt
 
 		if (( $enabled )); then
 			getMenuText $MENU_REGULARBACKUP_DISABLE ct
@@ -5502,25 +5501,47 @@ function update_menu() {
 
 	logEntry
 
-	isInternetAvailable
-	local rc=$?
-	if (( $rc )); then
-		local a; a="$(getMessageText $MSG_NO_INTERNET_CONNECTION_FOUND $rc)"
-		whiptail --msgbox "$a" --title "$TITLE_ERROR" $ROWS_MSGBOX $WINDOW_COLS 2
-		logExit
-		return 0
-	fi
-
 	if (( PACKAGE_MODE )); then
 		package_update_menu
-		logExit
-		return 0
+	elif isLegacyInstalled; then	# there are no updates without apt any more
+		migrate_do
 	fi
 
-	if isLegacyInstalled; then	# there are no updates without apt any more
-		migrate_do
-		logExit
-		return 0
+	logExit
+
+}
+
+# Steps of the progress bar of the update menu. They run in a subshell, so the results are passed in a file
+PACKAGE_MENU_FILE=""
+
+function package_menu_index_execute() { # checks the internet connection and updates the package index
+
+	logEntry
+
+	isInternetAvailable
+	local rc=$?
+	if (( rc )); then
+		echo "PACKAGE_MENU_INTERNET_RC=$rc" > "$PACKAGE_MENU_FILE"
+	else
+		package_index_update_execute
+	fi
+
+	logExit
+
+}
+
+function package_menu_versions_execute() { # determines the versions the update menu offers
+
+	logEntry
+
+	if [[ ! -s "$PACKAGE_MENU_FILE" ]]; then	# otherwise there is no internet connection
+		parsePackageVersions
+		PACKAGE_OTHER_VERSIONS="$(packageOtherVersions)"
+		local v
+		for v in PACKAGE_VERSION_INSTALLED PACKAGE_VERSION_CANDIDATE PACKAGE_VERSION_STABLE PACKAGE_VERSION_BETA PACKAGE_VERSION_PREVIOUS \
+			PACKAGE_VERSIONS_DEPRECATED PACKAGE_OFFER_UPDATE PACKAGE_OFFER_BETA PACKAGE_OFFER_REVERT_BETA PACKAGE_OTHER_VERSIONS; do
+			printf '%s=%q\n' "$v" "${!v}"
+		done > "$PACKAGE_MENU_FILE"
 	fi
 
 	logExit
@@ -5532,12 +5553,22 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	logEntry
 
 	# shellcheck disable=SC2034 # used by name in progressbar_do
-	INDEX_DESCRIPTION=("Updating $PACKAGE_NAME package index ...")
-	# one step of several seconds: apt-get update and the rebuild of apt's cache, the bar moves meanwhile
-	PROGRESSBAR_MOVE=1 progressbar_do "INDEX_DESCRIPTION" "Updating package index" package_index_update_execute
-	# no empty screen until the menu shows up
-	whiptail --infobox "$(getMessageText $MSG_PACKAGE_VERSIONS_DETERMINING "$RASPIBACKUP_NAME")" 10 70
-	parsePackageVersions
+	INDEX_DESCRIPTION=("Updating $PACKAGE_NAME package index ..." "Determining the available versions of $RASPIBACKUP_NAME ...")
+	# the first step takes several seconds: apt-get update and the rebuild of apt's cache, the bar moves meanwhile
+	PACKAGE_MENU_INTERNET_RC=0
+	PACKAGE_MENU_FILE="$(mktemp)"
+	getMenuText $MENU_UPDATE tt
+	PROGRESSBAR_MOVE=1 progressbar_do "INDEX_DESCRIPTION" "${tt[1]}" package_menu_index_execute package_menu_versions_execute
+	# shellcheck disable=SC1090 # written by package_menu_versions_execute
+	source "$PACKAGE_MENU_FILE"
+	rm -f "$PACKAGE_MENU_FILE"
+
+	if (( PACKAGE_MENU_INTERNET_RC )); then
+		local a; a="$(getMessageText $MSG_NO_INTERNET_CONNECTION_FOUND $PACKAGE_MENU_INTERNET_RC)"
+		whiptail --msgbox "$a" --title "$(getMessageText $TITLE_ERROR)" $ROWS_MSGBOX $WINDOW_COLS 2
+		logExit
+		return 0
+	fi
 
 	# same versions as options -U, -R, -b and -S
 	local update="$PACKAGE_OFFER_UPDATE" previous="$PACKAGE_VERSION_PREVIOUS" beta="$PACKAGE_OFFER_BETA" revertBeta="$PACKAGE_OFFER_REVERT_BETA"
@@ -5550,7 +5581,6 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	getMenuText $MENU_PACKAGE_BETA m3
 	getMenuText $MENU_PACKAGE_REVERT_BETA m4
 	getMenuText $MENU_PACKAGE_OTHER m5
-	getMenuText $MENU_UPDATE tt
 
 	local s1="${m1[0]}"
 	local s2="${m2[0]}"
@@ -5562,7 +5592,7 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	packageMenuItem m2 "$previous"
 	packageMenuItem m3 "$beta"
 	packageMenuItem m4 "$revertBeta"
-	local others; others="$(packageOtherVersions)"
+	local others="$PACKAGE_OTHER_VERSIONS"
 	[[ -z "$others" ]] && m5[1]="${m5[1]} $(getMessageText $MSG_PACKAGE_NOT_AVAILABLE)"
 
 	FUN=$(whiptail --title "${tt[1]}" --menu "" $WT_HEIGHT $WT_WIDTH $WT_MENU_HEIGHT --cancel-button "$b1" --ok-button "$o1" \
@@ -5735,7 +5765,7 @@ function migrate_do() { # asks to migrate an installation without apt to the pac
 	local n; n="$(getMessageText $BUTTON_NO)"
 	local tt; tt="$(getMessageText $TITLE_CONFIRM)"
 
-	if ! whiptail --yesno "$m" --title "$tt" --yes-button "$y" --no-button "$n" $ROWS_ABOUT $(($WINDOW_COLS * 2)) 2; then
+	if ! whiptail --yesno "$m" --title "$tt" --yes-button "$y" --no-button "$n" $ROWS_ABOUT $WINDOW_COLS_WIDE 2; then
 		logExit
 		return 0
 	fi
@@ -5747,7 +5777,7 @@ function migrate_do() { # asks to migrate an installation without apt to the pac
 	local v; v="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
 	m="$(getMessageText $MSG_MIGRATION_FINISHED "$v")"
 	tt="$(getMessageText $TITLE_INFORMATION)"
-	whiptail --msgbox "$m" --title "$tt" $ROWS_MSGBOX $(($WINDOW_COLS * 2)) 2
+	whiptail --msgbox "$m" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS_WIDE 2
 
 	logExit
 
@@ -6483,9 +6513,9 @@ function unattendedInstall() {
 function first_steps() {
 	logEntry
 	local a; a="$(getMessageText $MSG_FIRST_STEPS)"
-	local t; t=$(center $(($WINDOW_COLS * 2)) "$a")
+	local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$a")
 	local tt; tt="$(getMessageText $TITLE_FIRST_STEPS)"
-	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $(($WINDOW_COLS * 2)) 1
+	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 	logExit
 }
 

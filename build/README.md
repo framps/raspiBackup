@@ -418,7 +418,7 @@ the package is already installed. Every action of `raspiBackupConfig` and the ap
 with the same result are listed in
 [What raspiBackupConfig does, and the same with apt](#what-raspibackupconfig-does-and-the-same-with-apt).
 
-The menu `M3 Update components` of `raspiBackupConfig` runs `apt-get update` and offers
+The menu `M3 Manage versions` of `raspiBackupConfig` runs `apt-get update` and offers
 the apt commands described below:
 
 | Option | apt command | Available if |
