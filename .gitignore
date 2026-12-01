@@ -3,6 +3,7 @@
 *.msg
 *.env
 *.conf
+!/build/build.conf
 *.zip
 *.img
 email.conf
