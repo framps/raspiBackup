@@ -614,11 +614,11 @@ MSG_FR[$MSG_QUESTION_UPDATE_CONFIG]="La configuration de $RASPIBACKUP_NAME a ét
 MSG_ZH[$MSG_QUESTION_UPDATE_CONFIG]="是否立刻更新 $RASPIBACKUP_NAME 设置?"
 
 MSG_QUESTION_IGNORE_MISSING_STARTSTOP=$((SCNT++))
-MSG_EN[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="There are no services stopped before starting the backup.${NL}WARNING${NL}Inconsistent backups may be created with $RASPIBACKUP_NAME.${NL}Are you sure?"
-MSG_DE[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Es werden keine Services vor dem Start des Backups gestoppt.${NL}WARNUNG${NL}Dadurch können inkonsistente Backups mit $RASPIBACKUP_NAME entstehen.${NL}Ist das beabsichtigt?"
-MSG_FI[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Palveluita ei ole valittu pysäytettäväksi ennen varmuuskopiointia.${NL}VAROITUS${NL}Tämä voi johtaa $RASPIBACKUP_NAME-varmuuskopioiden epäyhtenäisyyteen.${NL}Oletko varma?"
-MSG_FR[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Aucun service ne sera arrêté avant le démarrage de la sauvegarde.${NL}VAROITUS${NL}Cela peut entraîner des incohérences avec $RASPIBACKUP_NAME.${NL}Etes-vous sûre?"
-MSG_ZH[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="备份前没有停止任何服务.${NL}警告${NL}可能会创建一个与$RASPIBACKUP_NAME名称不一致的备份.${NL}是否继续?"
+MSG_EN[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="No services are stopped before the backup is started.${NL}${NL}Inconsistent backups may be created.${NL}${NL}Are you sure?"
+MSG_DE[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Es werden keine Services vor dem Start des Backups gestoppt.${NL}${NL}Dadurch können inkonsistente Backups entstehen.${NL}${NL}Ist das beabsichtigt?"
+MSG_FI[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Palveluita ei ole valittu pysäytettäväksi ennen varmuuskopiointia.${NL}${NL}Tämä voi johtaa varmuuskopioiden epäyhtenäisyyteen.${NL}${NL}Oletko varma?"
+MSG_FR[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Aucun service ne sera arrêté avant le démarrage de la sauvegarde.${NL}${NL}Les sauvegardes peuvent être incohérentes.${NL}${NL}Êtes-vous sûr ?"
+MSG_ZH[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="备份前没有停止任何服务.${NL}${NL}可能会创建不一致的备份.${NL}${NL}是否继续?"
 
 MSG_QUESTION_UPDATE_CRON=$((SCNT++))
 MSG_EN[$MSG_QUESTION_UPDATE_CRON]="Do you want to save the updated cron settings for $RASPIBACKUP_NAME now?"
@@ -1255,15 +1255,15 @@ Next steps:${NL}
 6) Enable regular backup with the installer${NL}\
 7) Visit https://framps.github.io/raspiBackupDoc/introduction for a lot more information about $RASPIBACKUP_NAME"
 MSG_DE[$MSG_FIRST_STEPS]="Herzlichen Glückwunsch! $RASPIBACKUP_NAME wurde erfolgreich installiert.${NL}${NL}\
-Nächsten Schritte:${NL}
+Nächste Schritte:${NL}
 1) Starte $RASPIBACKUP_NAME in der Befehlszeile und erzeuge ein Backup${NL}\
-2) Starte $RASPIBACKUP_NAME um das erzeugte Backup auf einer andere SD Karte wiederherzustellen.${NL}\
+2) Stelle das Backup mit $RASPIBACKUP_NAME auf einer anderen SD Karte wieder her${NL}\
 3) Verifiziere dass das System ohne Probleme läuft.${NL}\
 4) Lies die FAQ Seite https://framps.github.io/raspiBackupDoc/faq${NL}\
-5) Besuche die Optionsseite und konfiguriere $RASPIBACKUP_NAME genau nach Deinen Vorstellungen${NL}\
+5) Besuche die Optionsseite und passe $RASPIBACKUP_NAME genau an${NL}\
    https://framps.github.io/raspiBackupDoc/backup${NL}\
 6) Schalte den regelmäßigen Backup mit dem Installer ein${NL}\
-7) Besuche https://framps.github.io/raspiBackupDoc/introduction um noch wesentlich detailiertere Informationen zu $RASPIBACKUP_NAME zu erhalten"
+7) Mehr Infos: https://framps.github.io/raspiBackupDoc/introduction"
 MSG_FI[$MSG_FIRST_STEPS]="Onnittelut! $RASPIBACKUP_NAME on asennettu onnistuneesti.${NL}${NL}\
 Seuraavat vaiheet:${NL}
 1) Käynnistä $RASPIBACKUP_NAME komentoriviltä ja luo varmuuskopio${NL}\
@@ -2280,12 +2280,39 @@ function finished() {
 	:
 }
 
-function center() { # <cols> <text>
-	local columns="$1"
+function displayWidth() { # text - columns of one line of text on the screen, e.g. 2 for a Chinese character
+	if [[ "$1" == *[!\ -~]* ]]; then
+		wc -L <<< "$1"
+	else
+		echo "${#1}"
+	fi
+}
+
+function center() { # <columns of the window> <text> - centers every line, lines which are too long are wrapped
+	local columns=$(( $1 - 4 )) line word part width	# without border and margin of the window
+	local -a words lines
 	shift 1
 	while IFS= read -r line; do
-		printf "%*s\n" $(((${#line} + columns) / 2)) "$line"
-	done <<<"$@"
+		lines=("$line")
+		if (( $(displayWidth "$line") > columns )); then
+			read -r -a words <<< "$line"
+			lines=() part=""
+			for word in "${words[@]}"; do
+				if [[ -n "$part" ]] && (( $(displayWidth "$part $word") > columns )); then
+					lines+=("$part")
+					part="$word"
+				else
+					part="${part:+$part }$word"
+				fi
+			done
+			lines+=("$part")
+		fi
+		for part in "${lines[@]}"; do
+			part="${part#"${part%%[! ]*}"}"		# leading blanks
+			width="$(displayWidth "$part")"
+			printf '%*s%s\n' $(( width < columns ? (columns - width) / 2 : 0 )) "" "$part"
+		done
+	done <<< "$*"
 }
 
 function isTimerEnabled() {
@@ -3781,7 +3808,7 @@ function unrecoverableError() { # messagenumber messageparms
 		# shellcheck disable=SC2068 # split again: an error of a progressbar step is passed as one parameter
 		m="$(getMessageText $id $@ )${NL}${NL}$d"
 		logItem "$m"
-		local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$m")
+		local t; t=$(center $WINDOW_COLS_WIDE "$m")
 		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS_WIDE 1
 	fi
 	logExit
@@ -3859,7 +3886,7 @@ function about_do() {
 
 	local a; a="$(getMessageText $MSG_ABOUT "$version")"
 	a="${a/"$version"/"$version$details"}"	# getMessageText doesn't support newlines in parameters
-	local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$a")
+	local t; t=$(center $WINDOW_COLS_WIDE "$a")
 	getMenuText $MENU_ABOUT tt
 	whiptail --msgbox "$t" --title "${tt[1]}" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 	logExit
@@ -3868,7 +3895,7 @@ function about_do() {
 function navigation_do() {
 
 	local a; a="$(getMessageText $MSG_NAVIGATION)"
-	local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$a")
+	local t; t=$(center $WINDOW_COLS_WIDE "$a")
 	whiptail --msgbox "$t" --title "Navigation" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 }
 
@@ -3909,7 +3936,7 @@ function do_finish() {
 
 function help() {
 	local a; a="$(getMessageText $MSG_HELP)"
-	local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$a")
+	local t; t=$(center $WINDOW_COLS_WIDE "$a")
 	local tt; tt="$(getMessageText $TITLE_HELP)"
 	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 }
@@ -4896,7 +4923,7 @@ function config_service_sequence_do() {
 		done
 
 		local m; m="$(getMessageText $MSG_SEQUENCE_OK)"
-		local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$m")
+		local t; t=$(center $WINDOW_COLS_WIDE "$m")
 		local y; y="$(getMessageText $BUTTON_YES)"
 		local n; n="$(getMessageText $BUTTON_NO)"
 		local tt; tt="$(getMessageText $TITLE_CONFIRM)"
@@ -5223,7 +5250,7 @@ function progressbar_do() { # <name of description array> <menu title> <funcs to
 			:
 			eval "desc=\${${descArrayName}[\$idx]}"
 		do
-			desc=$(center $WINDOW_COLS "$desc")
+			desc=$(center 70 "$desc")	# width of the gauge below
 
 			cat <<EOF
 XXX
@@ -6510,7 +6537,7 @@ function unattendedInstall() {
 function first_steps() {
 	logEntry
 	local a; a="$(getMessageText $MSG_FIRST_STEPS)"
-	local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$a")
+	local t; t=$(center $WINDOW_COLS_WIDE "$a")
 	local tt; tt="$(getMessageText $TITLE_FIRST_STEPS)"
 	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 	logExit

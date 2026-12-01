@@ -418,6 +418,29 @@ the package is already installed. Every action of `raspiBackupConfig` and the ap
 with the same result are listed in
 [What raspiBackupConfig does, and the same with apt](#what-raspibackupconfig-does-and-the-same-with-apt).
 
+### Install without any question
+
+```
+curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- -y          # latest release
+curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- -y --beta   # latest beta
+./raspiBackupInstall.sh -y raspibackup_1.0.deb                                                 # a local package and its .sig
+```
+
+`-y` answers all questions of the installer with yes: the installation itself, missing `curl` or
+`gnupg`, and the release of a hold. An installation without apt is migrated without a question, too
+(it's saved before, see [Migrate an installation without apt](#migrate-an-installation-without-apt)).
+`raspiBackupConfig` isn't started afterwards: there is a default configuration but no backup timer
+is enabled.
+
+Questions are read from the terminal and not from stdin, which is the script itself. So
+`yes | ...` doesn't work. `sudo` may still ask for a password, run the script as root then
+(`... | sudo bash -s -- -y`).
+
+`sudo raspiBackupConfig -u -y` uninstalls raspiBackup without a question. It also deletes the
+configuration and own extensions.
+
+### The update menu
+
 The menu `M3 Manage versions` of `raspiBackupConfig` runs `apt-get update` and offers
 the apt commands described below:
 
@@ -525,7 +548,7 @@ sudo rm /etc/apt/sources.list.d/raspibackup.sources /usr/share/keyrings/raspibac
 
 The configuration isn't managed by dpkg (no conffile), so dpkg never replaces it and there are
 no questions about it during `apt-get upgrade`. A configuration of a former installation with the
-curl script is used as it is. `apt-get purge` also deletes a `raspiBackup.conf~` left by former installations.
+curl script is used as it is. Before every update or version change the configuration is saved as `raspiBackup.conf~`.
 
 After every installation, update or version change, also a plain `apt-get upgrade`, `postinst`
 calls `raspiBackupConfig -m`. It adds new options of the template
@@ -556,6 +579,7 @@ Created when it's needed first, deleted by `apt-get purge` and `raspiBackupConfi
 | File | Written by |
 |------|------------|
 | `/usr/local/etc/raspiBackup.conf` | `postinst` from the template, `raspiBackupConfig` (menu, `-m` merge) |
+| `/usr/local/etc/raspiBackup.conf~` | `postinst`, copy of the existing configuration at every installation, update or version change |
 | `/usr/local/etc/raspiBackup.conf.v<config version>` | `raspiBackupConfig -m`, copy before a merge |
 | `~/.raspiBackup.conf`, `./.raspiBackup.conf`, option `-f <file>` | the user. Read after the one in `/usr/local/etc` and override its options. `~` is the home of the user who called `sudo` |
 
