@@ -427,7 +427,7 @@ the apt commands described below:
 | `P2` Revert to previous release | `apt-get install --allow-downgrades raspibackup=<previous>` and `apt-mark hold` | a release is installed and an older one exists |
 | `P3` Install or update beta | `apt-get install raspibackup=<latest beta>` | a newer beta exists |
 | `P4` Revert from beta to current release | `apt-get install --allow-downgrades raspibackup=<latest stable>` | a beta is installed |
-| `P5` Install another version | `apt-get install --allow-downgrades raspibackup=<version>`, `apt-mark hold` unless it's the latest release or beta | another version without a severe bug exists, the menu lists them |
+| `P5` Install another version | `apt-get install --allow-downgrades raspibackup=<version>`, `apt-mark hold` unless it's the latest release or a newer latest beta | another version without a severe bug exists, the menu lists them |
 
 Every option removes a hold first. Afterwards `raspiBackupConfig` restarts with the installed version.
 
@@ -671,7 +671,7 @@ See the table above and [section 3](#3-beta-versions) and [section 4](#4-revert-
 Every option removes a hold first (`apt-mark unhold raspibackup`), `-R` and `P2` set it again
 (`apt-mark hold raspibackup`). `-V <version>` and `P5` install any version of the repository, e.g.
 `raspiBackupConfig -V 0.7.4` or `-V 0.7.5-beta1`, and hold it unless it's the latest release or the
-latest beta. A version with a severe bug (`DEPRECATED`) or one which isn't in the repository is refused.
+latest beta and newer than the release. A version with a severe bug (`DEPRECATED`) or one which isn't in the repository is refused.
 
 #### Fix of a branch (`-F m_972`)
 

@@ -569,6 +569,15 @@ offers() { # what the update menu M3 of the installed raspiBackupConfig offers, 
         _ "$RASPIBACKUPCONFIG" 2>> "$LOG")
 }
 
+otherVersions() { # versions the update menu P5 of the installed raspiBackupConfig lists, if apt-cache madison lists each
+                  # version twice as on a system with a foreign architecture (arm64 and armhf)
+    (cd "$WORK" && bash -c 'source "$1" > /dev/null 2>&1 || exit 1
+        LOG_FILE=/dev/null
+        apt-cache() { if [[ "$1" == madison ]]; then command apt-cache "$@" | sed p; else command apt-cache "$@"; fi; }
+        parsePackageVersions
+        packageOtherVersions' _ "$RASPIBACKUPCONFIG" 2>> "$LOG")
+}
+
 REPO_DEPRECATED=""    # DEPRECATED of build.conf, kept by build() and buildFix(), stays in the repository like in production
 
 deprecate() { # versions - DEPRECATED of build.conf: buildRepo.sh marks them in the package index, like the maintainer does
@@ -1037,6 +1046,21 @@ publish "$V_REL6"
 aptUpgrade
 assertInstalled "$V_REL6"
 assertNews "no news" "" ""
+
+# the latest beta is older than the latest release now
+assertRc 0 "latest beta older than the latest release" rbc -V "$V_BETA6"
+assertInstalled "$D_BETA6" held
+assertRc 0 "latest release confirmed" rbcYes -V "$V_REL6"
+assertInstalled "$V_REL6"
+
+versions="$(otherVersions)"
+log "raspiBackupConfig update menu P5: ${versions//$'\n'/ }"
+if grep -qxF -- "$V_FIX5" <<< "$versions" && [[ -z "$(sort <<< "$versions" | uniq -d)" ]]; then
+    pass "raspiBackupConfig lists every other version once with a foreign architecture"
+else
+    fail "raspiBackupConfig lists versions twice or not at all: '${versions//$'\n'/ }'"
+fi
+
 assertNews "deprecated version is reported, revert to the previous release" "SCRIPT_IS_DEPRECATED $V_REL6;DEPRECATED_REVERT $V_FIX5 -R P2" "$V_REL6"
 assertNews "SKIP_DEPRECATED suppresses the warning" "" "$V_REL6" "$V_REL6"
 

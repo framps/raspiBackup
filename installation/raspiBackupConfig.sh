@@ -2769,8 +2769,12 @@ function packageOtherVersions() { # versions which can be installed instead of t
 }
 
 function packageHoldFor() { # version - 1 if the version has to be held, see parsePackageVersions
-	# the latest release and the latest beta aren't held, like -U, -b and -S, any other version is held like -R
-	if [[ "$1" == "$PACKAGE_VERSION_STABLE" || "$1" == "$PACKAGE_VERSION_BETA" ]]; then
+	# the latest release and the latest beta aren't held, like -U, -b and -S, any other version is held like -R.
+	# A beta older than the latest release is held too, apt upgrade would replace it by the release
+	if [[ "$1" == "$PACKAGE_VERSION_STABLE" ]]; then
+		echo 0
+	elif [[ "$1" == "$PACKAGE_VERSION_BETA" ]] \
+		&& { [[ -z "$PACKAGE_VERSION_STABLE" ]] || dpkg --compare-versions "$1" gt "$PACKAGE_VERSION_STABLE"; }; then
 		echo 0
 	else
 		echo 1
@@ -2929,9 +2933,9 @@ function packageCandidate() { # version apt-get installs, a hold doesn't change 
 	echo "$candidate"
 }
 
-function packageVersions() { # suite - versions of the package available in the suite
+function packageVersions() { # suite - versions of the package available in the suite, madison lists them once per architecture, e.g. arm64 and armhf
 	apt-cache madison "$PACKAGE_NAME" 2>>"$LOG_FILE" \
-		| awk -F'|' -v suite="$1" '{ gsub(/ /, "", $2); split($3, a, " "); split(a[2], s, "/"); if (s[1] == suite) print $2 }'
+		| awk -F'|' -v suite="$1" '{ gsub(/ /, "", $2); split($3, a, " "); split(a[2], s, "/"); if (s[1] == suite && !seen[$2]++) print $2 }'
 }
 
 # Versions marked as deprecated in the signed apt repository: field 'Deprecated: yes' of the package index,
@@ -6497,7 +6501,7 @@ function show_help() {
 	echo "-R: unattended revert of $RASPIBACKUP_NAME with apt to the previous release, which is held until it's updated with -U or the update menu. Asks before reverting a held release again"
 	echo "-S: unattended revert of a beta (alpha, beta or rc) of $RASPIBACKUP_NAME with apt to the current release. Asks before changing a held release"
 	echo "-U: unattended update of $RASPIBACKUP_NAME with apt, migrates an installation without apt to the Debian package $PACKAGE_NAME. Asks before updating a held release"
-	echo "-V <version>: unattended install of version <version> of $RASPIBACKUP_NAME with apt, e.g. -V 0.7.4 or -V 0.7.5-beta1. It's held unless it's the latest release or beta, -U updates it. The update menu M3 (P5) lists the versions"
+	echo "-V <version>: unattended install of version <version> of $RASPIBACKUP_NAME with apt, e.g. -V 0.7.4 or -V 0.7.5-beta1. It's held unless it's the latest release or a newer latest beta, -U updates it. The update menu M3 (P5) lists the versions"
 	echo "    $RASPIBACKUP_NAME installed without apt is migrated to Debian package $PACKAGE_NAME, its configuration, extensions and timer are kept"
 	echo "-u: uninstall of $RASPIBACKUP_NAME with apt. Lists the files deleted in addition to the package, e.g. own extensions, and asks before"
 	echo "-y: answer the questions of the options with yes, e.g. for -u in scripts. Without -y and without a terminal they are answered with no"
