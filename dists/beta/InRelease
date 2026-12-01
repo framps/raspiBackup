@@ -6,14 +6,14 @@ Architectures: armhf arm64 amd64 i386
 ButAutomaticUpgrades: yes
 Codename: beta
 Components: main
-Date: Tue, 01 Dec 2026 20:13:24 +0000
+Date: Tue, 01 Dec 2026 20:32:17 +0000
 Description: raspiBackup - Backup your Raspberry Pi systems
 Label: raspiBackup
 NotAutomatic: yes
 Origin: raspiBackup
 Suite: beta
 MD5Sum:
- b9a8372e7be5a021323a5b038c20fd05             4310 Release
+ ead3992d0c9b2448d7aa796985317813             4310 Release
  4a453b77fcaa9bac56e12f9f07e4752b             1681 main/binary-amd64/Packages
  6447f27a2731ad443943b33d7dfb4931             1035 main/binary-amd64/Packages.gz
  4a453b77fcaa9bac56e12f9f07e4752b             1681 main/binary-arm64/Packages
@@ -23,7 +23,7 @@ MD5Sum:
  4a453b77fcaa9bac56e12f9f07e4752b             1681 main/binary-i386/Packages
  6447f27a2731ad443943b33d7dfb4931             1035 main/binary-i386/Packages.gz
 SHA1:
- 82aae49f999ebcd4217da05ec6aa0559bd6c86e7             4310 Release
+ 57c3c3940b4b0ac8b529bb0ab3b53b863a160de6             4310 Release
  1b026bd621373c78acaa1514dbc81778e619fa7d             1681 main/binary-amd64/Packages
  a0f9b06224d38fe8340ad9a2341b681a4ed470b0             1035 main/binary-amd64/Packages.gz
  1b026bd621373c78acaa1514dbc81778e619fa7d             1681 main/binary-arm64/Packages
@@ -33,7 +33,7 @@ SHA1:
  1b026bd621373c78acaa1514dbc81778e619fa7d             1681 main/binary-i386/Packages
  a0f9b06224d38fe8340ad9a2341b681a4ed470b0             1035 main/binary-i386/Packages.gz
 SHA256:
- d05916aa64d586b7b2ea07db659eb7950e4efa3ca84147b7f5215fa4fcc44cf1             4310 Release
+ 832bb0112be6c2ee68d3d8243159d6e89bafc7de50c6019ff97f6b7704e3133a             4310 Release
  bbbc2cfbd6141e777163463e64119f2489f9bd94d250431a61a55c70cfc0c7ad             1681 main/binary-amd64/Packages
  3e5d873622bdd15c66ecee94dc4624912fa625127013edfefc6df90bc86cada0             1035 main/binary-amd64/Packages.gz
  bbbc2cfbd6141e777163463e64119f2489f9bd94d250431a61a55c70cfc0c7ad             1681 main/binary-arm64/Packages
@@ -43,7 +43,7 @@ SHA256:
  bbbc2cfbd6141e777163463e64119f2489f9bd94d250431a61a55c70cfc0c7ad             1681 main/binary-i386/Packages
  3e5d873622bdd15c66ecee94dc4624912fa625127013edfefc6df90bc86cada0             1035 main/binary-i386/Packages.gz
 SHA512:
- deef2855916171c6c2bec3acf1e66a4c8b9f9a2ed04de58610417c9de7cfcde88005701561c1455d63e356677fadbaaf962cd9576f7b28373a57e62b779990b0             4310 Release
+ cd2a80414e099e0c2a34028dff69aa64dba3e6648b026761b93581f176b354c998ad2864b955222f07e93f1ef744d822052578857210b651a9553d540c8308ac             4310 Release
  a35b894b17e1b626bd7bb6bcf0504c54befc1c622041e14ceda5b75b136e5378b9ffd590caeffbe808807855d8203c49281b6f1b210560531c2315b6221a4cb7             1681 main/binary-amd64/Packages
  c5240cc037bd43b082086f484c2bde2b837a66508e7e135f57f3a92de62b4579c51f851b16f2f05ff0c33a5e78bc3733b834cdb885e1d63c3b48e4dab350fc30             1035 main/binary-amd64/Packages.gz
  a35b894b17e1b626bd7bb6bcf0504c54befc1c622041e14ceda5b75b136e5378b9ffd590caeffbe808807855d8203c49281b6f1b210560531c2315b6221a4cb7             1681 main/binary-arm64/Packages
@@ -54,15 +54,15 @@ SHA512:
  c5240cc037bd43b082086f484c2bde2b837a66508e7e135f57f3a92de62b4579c51f851b16f2f05ff0c33a5e78bc3733b834cdb885e1d63c3b48e4dab350fc30             1035 main/binary-i386/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iQGzBAEBCgAdFiEEI6Lpd/N3/DHORNycS54C26yk3SQFAmsPKmQACgkQS54C26yk
-3STilwv5ATE8kQN7U6aimyZx01vKQKmIbQ6MyA2sDAhXIaTIe7yR4N3psdZZu4v1
-TL7HenCHmhTxJFmqwGwTHLTayb37KS0eWAAjrWzs/meGlCZXTEy+v+OXSr/uEtoY
-W5QtxzoI0ZNV6KLQn7P+q4m6jzJ7Dw4gAqmj5/ZvcvjHKRP5FY8pTBY6qlSlhjNN
-nTcX8piIU5l7FHMzKb4oxDAy4PITNCJl7zQz1bn+iV5DDI+K+DlVNdNv4sCVvcqc
-j7u4OZCNDHLnLYU/g4q8V4/wQzOXcP6w3BsxjAlvEfWT39vG6MaRZhUSw8l1gLlx
-9ZUtf85c++0qlR9tD3LasQbTgnfB8Eph1mjG6RojcVc2srw9S6ExEzFPpEwbEYbi
-e246jL5T0b5iUrTv1rFFFv05A2tPPP0ZrNU617toNuHfNA788CxLALoz85K26qXD
-uJm8BEpHfMk4hGzczzrvSWFZ5lXdJBeDDf+pgl4+ur9EnJSSP/UbL0bY0HPueWvL
-PevVyj9V
-=KUpz
+iQGzBAEBCgAdFiEEI6Lpd/N3/DHORNycS54C26yk3SQFAmsPLtEACgkQS54C26yk
+3SRWTQv+PLDjjEfbqEmNFNXm/uzCsOHSRAeZynBTo4ZDO1vKuxNSnXB1XWkI4GDt
+ITPaJ0ubtxgq0nEh5NqWYqD/KJUig87iMuzjS9SrMdNUyKKYOeOd58VdROuas0dy
+pKneV98/iLf4JGLW6Von2vXDqkxDskozvutFiBQcp0Ed3HOXdbYvNnfqFsJFLqeI
+6SSxiV0czFnMz/qL2Tf/jntSvZ6woKv43fUdNP5kMxqCZ3fgMxrkzzzn9Dz2JFug
+V7eny/910MjvKXu/Pm0rXK4tdadZJ8Youo1PhVjRX2F6x6avywvUsg5rXli4QB+O
+WvHKaqdjEFYe/WeVQwSTBizf7JjwtnzZ0bYz2rG4SBZNicfryyx8G/UsYfF5EVb4
+JWm2TPmJZ9qYGtrgBDf+SrhTIKuQStNgKU7VLZb2tklJRFZqzIB6k76WFMp+Sr6h
+dMTrhBAPwg+iFojOQLC5c1N+SVV6ZKC72gkiH7Y5ZurhPROr2cJLfh+1DflnIzWv
+HCBO7zor
+=0pn7
 -----END PGP SIGNATURE-----
