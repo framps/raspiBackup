@@ -1227,26 +1227,21 @@ Tab key: Jump to buttons at the bottom"
 
 
 MSG_ABOUT=$((SCNT++))
-MSG_EN[$MSG_ABOUT]="$GIT_CODEVERSION${NL}\
-%1${NL}${NL}\
+MSG_EN[$MSG_ABOUT]="%1${NL}${NL}\
 This tool provides a straight-forward way of doing installation,${NL} updating and configuration of $RASPIBACKUP_NAME.${NL}${NL}\
 Visit https://framps.github.io/raspiBackupDoc/introduction${NL}for details about $RASPIBACKUP_NAME."
-MSG_DE[$MSG_ABOUT]="$GIT_CODEVERSION${NL}\
-%1${NL}${NL}\
+MSG_DE[$MSG_ABOUT]="%1${NL}${NL}\
 Dieses Tool ermöglicht es möglichst einfach $RASPIBACKUP_NAME zu installieren,${NL} zu updaten und die Konfiguration anzupassen.${NL}${NL}\
 Besuche https://framps.github.io/raspiBackupDoc/introduction${NL}um Weiteres zu $RASPIBACKUP_NAME zu erfahren."
-MSG_FI[$MSG_ABOUT]="$GIT_CODEVERSION${NL}\
-%1${NL}${NL}\
+MSG_FI[$MSG_ABOUT]="%1${NL}${NL}\
 Tämä työkalu tarjoaa $RASPIBACKUP_NAME:n suoraviivaisen asennuksen,${NL} päivittämisen ja asetusten määrittämisen.${NL}${NL}\
 Löydät lisätietoa $RASPIBACKUP_NAME:sta osoitteesta${NL}https://framps.github.io/raspiBackupDoc/introduction"
-MSG_FR[$MSG_ABOUT]="$GIT_CODEVERSION${NL}\
-%1${NL}${NL}\
+MSG_FR[$MSG_ABOUT]="%1${NL}${NL}\
 Cet outil facilite au maximum la mise en place de $RASPIBACKUP_NAME ,la mise à jour ,${NL} et la configuration.${NL}${NL}\
 Visitez https://framps.github.io/raspiBackupDoc/introduction${NL}pour plus de détails sur $RASPIBACKUP_NAME."
-MSG_ZH[$MSG_ABOUT]="$GIT_CODEVERSION${NL}\
-%1${NL}${NL}\
+MSG_ZH[$MSG_ABOUT]="%1${NL}${NL}\
 此界面提供一个$RASPIBACKUP_NAME的安装引导,${NL}更新和设置页面.${NL}${NL}\
-获取$RASPIBACKUP_NAME详情请访问:{NL}https://framps.github.io/raspiBackupDoc/introduction"
+获取$RASPIBACKUP_NAME详情请访问:${NL}https://framps.github.io/raspiBackupDoc/introduction"
 
 MSG_FIRST_STEPS=$((SCNT++))
 MSG_EN[$MSG_FIRST_STEPS]="Congratulations! $RASPIBACKUP_NAME installed successfully.${NL}${NL}\
@@ -3850,18 +3845,20 @@ function about_do() {
 
 	logEntry
 
-	if [[ -f $FILE_TO_INSTALL_ABS_FILE ]]; then
-		local RASPI_GIT_DATE; RASPI_GIT_DATE="$(grep "^GIT_DATE=" $FILE_TO_INSTALL_ABS_FILE)"
-		local RASPI_GIT_DATE_ONLY="${RASPI_GIT_DATE/: /}"
-		local RASPI_GIT_DATE_ONLY; RASPI_GIT_DATE_ONLY="$(cut -f 2 -d ' ' <<< "$RASPI_GIT_DATE")"
-		local RASPI_GIT_TIME_ONLY; RASPI_GIT_TIME_ONLY="$(cut -f 3 -d ' ' <<< "$RASPI_GIT_DATE")"
-		local RASPI_GIT_COMMIT; RASPI_GIT_COMMIT="$(grep "^GIT_COMMIT=" $FILE_TO_INSTALL_ABS_FILE)"
-		local RASPI_GIT_COMMIT_ONLY; RASPI_GIT_COMMIT_ONLY="$(cut -f 2 -d ' ' <<< "$RASPI_GIT_COMMIT" | sed "s/[\$\"']//g" )"
-		local RASPI_VERSION; RASPI_VERSION="$(extractVersionFromFile $FILE_TO_INSTALL_ABS_FILE VERSION)"
-		local RASPI_GIT_CODEVERSION="$FILE_TO_INSTALL $RASPI_VERSION, $RASPI_GIT_DATE_ONLY/$RASPI_GIT_TIME_ONLY - $RASPI_GIT_COMMIT_ONLY"
+	local version="$GIT_CODEVERSION" details=""	# not installed as package
+	if (( PACKAGE_MODE )); then
+		# commit the package was built from, build.sh writes it into the package and its date into raspiBackup
+		local commit date
+		commit="$(dpkg-query -W -f '${Git-Commit}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+		date="$(grep -m 1 "^GIT_DATE=" "$FILE_TO_INSTALL_ABS_FILE" 2>>"$LOG_FILE" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8} [+-][0-9]{4}')"
+		# in German time, independent of the timezone and the timezone database of the system
+		[[ -n "$date" ]] && date="$(TZ='CET-1CEST,M3.5.0,M10.5.0/3' date -d "$date" '+%Y-%m-%d %H:%M:%S %Z' 2>>"$LOG_FILE")"
+		version="$RASPIBACKUP_NAME $(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+		[[ -n "$commit" ]] && details="${NL}${date:+$date, }SHA ${commit:0:7}"
 	fi
 
-	local a; a="$(getMessageText $MSG_ABOUT "$RASPI_GIT_CODEVERSION")"
+	local a; a="$(getMessageText $MSG_ABOUT "$version")"
+	a="${a/"$version"/"$version$details"}"	# getMessageText doesn't support newlines in parameters
 	local t; t=$(center $((WINDOW_COLS_WIDE - 4)) "$a")
 	getMenuText $MENU_ABOUT tt
 	whiptail --msgbox "$t" --title "${tt[1]}" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
