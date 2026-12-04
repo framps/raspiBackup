@@ -116,7 +116,6 @@ function updateDownloadURLs() { # url
 	INSTALLER_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/raspiBackupInstallUI.sh"
 }
 
-GITHUB_URL="https://github.com"
 DOWNLOAD_URL_SUFFIX="framps/raspiBackup/master/published"
 GITHUB_DOWNLOAD_URL="https://raw.githubusercontent.com"
 DOWNLOAD_URL_PREFIX="$GITHUB_DOWNLOAD_URL/$DOWNLOAD_URL_SUFFIX"
@@ -554,11 +553,11 @@ MSG_ZH[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: 连接 $MYHOMEDOMAIN
 MSG_ES[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: No se puede conectar con $MYHOMEDOMAIN. wget RC: %1"
 MSG_IT[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossibile connettersi a $MYHOMEDOMAIN. wget RC: %1"
 =======
-MSG_EN[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Unable to connect to $GITHUB_URL. wget RC: %1"
-MSG_DE[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Es kann nicht auf $GITHUB_URL zugegriffen werden. wget RC: %1"
-MSG_FI[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Yhdistäminen kohteeseen $GITHUB_URL epäonnistui. wget RC: %1"
-MSG_FR[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossible de se connecter à $GITHUB_URL. Code erreur wget : %1"
-MSG_ZH[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: 连接 $GITHUB_URL 失败. wget RC: %1"
+MSG_EN[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Unable to connect to $GITHUB_DOWNLOAD_URL. wget RC: %1"
+MSG_DE[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Es kann nicht auf $GITHUB_DOWNLOAD_URL zugegriffen werden. wget RC: %1"
+MSG_FI[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Yhdistäminen kohteeseen $GITHUB_DOWNLOAD_URL epäonnistui. wget RC: %1"
+MSG_FR[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossible de se connecter à $GITHUB_DOWNLOAD_URL. Code erreur wget : %1"
+MSG_ZH[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: 连接 $GITHUB_DOWNLOAD_URL 失败. wget RC: %1"
 >>>>>>> m_1020
 
 MSG_CHECK_INTERNET_CONNECTION=$((SCNT++))
@@ -1565,13 +1564,8 @@ Tab Taste: Springe zu den unteren Auswahlknöpfen${NL}\
 ${NL}\
 Cursor keys: Move cursor to next menu or list item${NL}\
 Space key: Select/unselect items in a selection list${NL}\
-<<<<<<< HEAD
-Tab key: Jump to buttons at the bottom"
-MSG_FI[$MSG_NAVIGATION]="Nuolinäppäimet: Siirrä kursori seuraavaan valikon tai listan kohteeseen tai painikkeeseen${NL}\
-=======
 Tab key: Jump to next button"
 MSG_FI[$MSG_NAVIGATION]="Nuolinäppäimet: Siirrä kursori seuraavaan valikon tai listan kohteeseen${NL}\
->>>>>>> m_1020
 Välilyönti: Valitse/poista valinta${NL}\
 Sarkain: Kohdista alarivin painikkeisiin${NL}\
 ${NL}\
@@ -1730,7 +1724,6 @@ MSG_FR[$MSG_HELP]="Si vous avez un problème ou une question concernant $RASPIBA
 1) Lisez la page FAQ https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) Visitez https://framps.github.io/raspiBackupDoc/introduction pour plus d'informations sur $RASPIBACKUP_NAME${NL}\
 3) Exposez le problème sur github https://github.com/framps/raspiBackup/issues. C'est ma préférence${NL}\
-<<<<<<< HEAD
 4) Ajoutez des commentaires sur toute page Web traitant de $RASPIBACKUP_NAME sur $MYHOMEDOMAIN${NL}\
 5) Visitez $RASPIBACKUP_NAME sur Facebook"
 MSG_ZH[$MSG_HELP]="如果你有任何关于 $RASPIBACKUP_NAME 的问题, 可以通过以下方式获取帮助${NL}
@@ -1751,14 +1744,6 @@ MSG_IT[$MSG_HELP]="In caso di problemi o domande su $RASPIBACKUP_NAME usare uno 
 3) Creare una issue su github https://github.com/framps/raspiBackup/issues. È il canale che preferisco${NL}\
 4) Aggiungere commenti su qualsiasi pagina web dedicata a $RASPIBACKUP_NAME su $MYHOMEDOMAIN${NL}\
 5) Visitare $RASPIBACKUP_NAME su Facebook"
-=======
-4) Visitez $RASPIBACKUP_NAME sur Facebook"
-MSG_ZH[$MSG_HELP]="如果你有任何关于 $RASPIBACKUP_NAME 的问题，请用以下方式联系${NL}
-1) 参考FAQ页面 https://framps.github.io/raspiBackupDoc/faq${NL}\
-2) 访问 https://framps.github.io/raspiBackupDoc/introduction 获取更多$RASPIBACKUP_NAME$信息{NL}\
-3) 在github上创建issues https://github.com/framps/raspiBackup/issues. 通常选这项!${NL}\
-4) 访问$RASPIBACKUP_NAME 的Facebook页面"
->>>>>>> m_1020
 
 MSG_FIRST_PARTITIONS_NOT_SELECTED=$((SCNT++))
 MSG_EN[$MSG_FIRST_PARTITIONS_NOT_SELECTED]="At least the first two partitions have to be selected."
@@ -2496,7 +2481,7 @@ function isInternetAvailable() {
 
 	logEntry
 
-	wget -q --spider -t 1 -T 3 $GITHUB_URL
+	wget -q --spider -t 1 -T 3 $GITHUB_DOWNLOAD_URL
     local rc=$?
 	logExit $rc
     return $rc

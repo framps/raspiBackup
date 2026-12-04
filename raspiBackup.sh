@@ -3334,13 +3334,21 @@ MSG_ZH[$MSG_CLONE_NO_PARTUUID_DEFINED]="RBK0363E: 未为 %s 配置DEFAULT_CLONE_
 MSG_ES[$MSG_CLONE_NO_PARTUUID_DEFINED]="RBK0363E: No se ha configurado ninguna DEFAULT_CLONE_PARTUUID para %s"
 MSG_IT[$MSG_CLONE_NO_PARTUUID_DEFINED]="RBK0363E: Nessun DEFAULT_CLONE_PARTUUID configurato per %s"
 MSG_CLONE_NO_PARTUUID_MATCH=364
+#shellcheck disable=SC2034
 MSG_EN[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: Configured PARTUUID %s does not match any PARTUUID of %s"
-MSG_FR[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: La PARTUUID configurée %s ne correspond à aucune PARTUUID de %s"
-MSG_ZH[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: 配置的PARTUUID %s 与 %s 的任何PARTUUID都不匹配"
 #shellcheck disable=SC2034
 MSG_DE[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: Konfigurierte PARTUUID %s stimmt mit keiner PARTUUID von %s überein"
+#shellcheck disable=SC2034
+MSG_DE[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: Konfigurierte PARTUUID %s stimmt mit keiner PARTUUID von %s überein"
+#shellcheck disable=SC2034
 MSG_FI[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: Määritetty PARTUUID %s ei vastaa mitään laitteen %s PARTUUID:ta"
+#shellcheck disable=SC2034
+MSG_FR[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: La PARTUUID configurée %s ne correspond à aucune PARTUUID de %s"
+#shellcheck disable=SC2034
+MSG_ZH[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: 配置的PARTUUID %s 与 %s 的任何PARTUUID都不匹配"
+#shellcheck disable=SC2034
 MSG_ES[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: La PARTUUID configurada %s no coincide con ninguna PARTUUID de %s"
+#shellcheck disable=SC2034
 MSG_IT[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: Il PARTUUID configurato %s non corrisponde a nessun PARTUUID di %s"
 
 declare -A MSG_HEADER=( ['I']="---" ['W']="!!!" ['E']="???" )
