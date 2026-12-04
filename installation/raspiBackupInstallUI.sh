@@ -112,7 +112,6 @@ function updateDownloadURLs() { # url
 	INSTALLER_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/raspiBackupInstallUI.sh"
 }
 
-GITHUB_URL="https://github.com"
 DOWNLOAD_URL_SUFFIX="framps/raspiBackup/master/published"
 GITHUB_DOWNLOAD_URL="https://raw.githubusercontent.com"
 DOWNLOAD_URL_PREFIX="$GITHUB_DOWNLOAD_URL/$DOWNLOAD_URL_SUFFIX"
@@ -496,11 +495,11 @@ MSG_FR[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Création du fichier cro
 MSG_ZH[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: 创建cron文件 %1."
 
 MSG_NO_INTERNET_CONNECTION_FOUND=$((SCNT++))
-MSG_EN[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Unable to connect to $GITHUB_URL. wget RC: %1"
-MSG_DE[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Es kann nicht auf $GITHUB_URL zugegriffen werden. wget RC: %1"
-MSG_FI[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Yhdistäminen kohteeseen $GITHUB_URL epäonnistui. wget RC: %1"
-MSG_FR[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossible de se connecter à $GITHUB_URL. Code erreur wget : %1"
-MSG_ZH[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: 连接 $GITHUB_URL 失败. wget RC: %1"
+MSG_EN[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Unable to connect to $GITHUB_DOWNLOAD_URL. wget RC: %1"
+MSG_DE[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Es kann nicht auf $GITHUB_DOWNLOAD_URL zugegriffen werden. wget RC: %1"
+MSG_FI[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Yhdistäminen kohteeseen $GITHUB_DOWNLOAD_URL epäonnistui. wget RC: %1"
+MSG_FR[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossible de se connecter à $GITHUB_DOWNLOAD_URL. Code erreur wget : %1"
+MSG_ZH[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: 连接 $GITHUB_DOWNLOAD_URL 失败. wget RC: %1"
 
 MSG_CHECK_INTERNET_CONNECTION=$((SCNT++))
 MSG_EN[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Checking internet connection."
@@ -1833,7 +1832,7 @@ function isInternetAvailable() {
 
 	logEntry
 
-	wget -q --spider -t 1 -T 3 $GITHUB_URL
+	wget -q --spider -t 1 -T 3 $GITHUB_DOWNLOAD_URL
     local rc=$?
 	logExit $rc
     return $rc
