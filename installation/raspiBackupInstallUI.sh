@@ -107,8 +107,21 @@ if (( ${#requiredCmds[@]} > 0 )); then
 	fi
 fi
 
+# Note: No debug stmts possible
+# Set the download URLs to either github or any other download location
+function updateDownloadURLs() { # url
+	DOWNLOAD_URL_PREFIX="${1%/}"
+	PROPERTY_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/raspiBackup.properties"
+	BETA_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/beta/raspiBackup.sh"
+	INSTALLER_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/raspiBackupInstallUI.sh"
+}
+
 GITHUB_URL="https://github.com"
-MYHOMEURL=readonly MYHOMEURL="https://raw.githubusercontent.com/framps/raspiBackup/master/published"
+DOWNLOAD_URL_SUFFIX="framps/raspiBackup/master/published"
+GITHUB_DOWNLOAD_URL="https://raw.githubusercontent.com"
+DOWNLOAD_URL_PREFIX="$GITHUB_DOWNLOAD_URL/$DOWNLOAD_URL_SUFFIX"
+
+updateDownloadURLs "$DOWNLOAD_URL_PREFIX"
 
 MYDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -136,12 +149,9 @@ MASQUERADE_STRING="@@@@"
 
 [[ -n $URLTARGET ]] && URLTARGET="/$URLTARGET"
 
-PROPERTY_URL="$MYHOMEURL${URLTARGET}/raspiBackup.properties"
-BETA_DOWNLOAD_URL="$MYHOMEURL${URLTARGET}/beta/raspiBackup.sh"
 PROPERTY_FILE_NAME="$MYNAME.properties"
 LATEST_TEMP_PROPERTY_FILE="/tmp/$PROPERTY_FILE_NAME"
 LOCAL_PROPERTY_FILE="$CURRENT_DIR/.$PROPERTY_FILE_NAME"
-INSTALLER_DOWNLOAD_URL="$MYHOMEURL${URLTARGET}/raspiBackupInstallUI.sh"
 STABLE_CODE_URL="$FILE_TO_INSTALL"
 INCLUDE_SERVICES_REGEX_FILE="/usr/local/etc/raspiBackup.iservices"
 EXCLUDE_SERVICES_REGEX_FILE="/usr/local/etc/raspiBackup.eservices"
@@ -302,6 +312,7 @@ CONFIG_MSG_LEVEL="0"
 CONFIG_CLONE_DEVICE=""
 CONFIG_CLONE_PARTUUID=""
 CONFIG_BACKUPTYPE="rsync"
+CONFIG_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX"
 CONFIG_KEEPBACKUPS="3"
 DEFAULT_CONFIG_SMART_RECYCLE="0"
 CONFIG_SMART_RECYCLE="$DEFAULT_CONFIG_SMART_RECYCLE"
@@ -1539,15 +1550,15 @@ Tab key: Jump to buttons at the bottom${NL}\
 ${NL}\
 Pfeiltasten: Bewege Schreibmarke zum nächsten Menueintrag, Listeneintrag oder Auswahlknopf${NL}\
 Leertaste: Selektiere/Deselektieren Einträge in einer Auswahliste${NL}\
-Tab Taste: Springe zu den unteren Auswahlknöpfen"
+Tab Taste: Springe zu dem nächsten Auswahlknopf"
 MSG_DE[$MSG_NAVIGATION]="Pfeiltasten: Bewege Schreibmarke zum nächsten Menueintrag, Listeneintrag oder Auswahlknopf${NL}\
 Leertaste: Selektiere/Deselektieren Einträge in einer Auswahliste${NL}\
 Tab Taste: Springe zu den unteren Auswahlknöpfen${NL}\
 ${NL}\
 Cursor keys: Move cursor to next menu or list item${NL}\
 Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom"
-MSG_FI[$MSG_NAVIGATION]="Nuolinäppäimet: Siirrä kursori seuraavaan valikon tai listan kohteeseen tai painikkeeseen${NL}\
+Tab key: Jump to next button"
+MSG_FI[$MSG_NAVIGATION]="Nuolinäppäimet: Siirrä kursori seuraavaan valikon tai listan kohteeseen${NL}\
 Välilyönti: Valitse/poista valinta${NL}\
 Sarkain: Kohdista alarivin painikkeisiin${NL}\
 ${NL}\
@@ -1691,20 +1702,17 @@ MSG_EN[$MSG_HELP]="In case you have any issue or question about $RASPIBACKUP_NAM
 1) Read the FAQ page https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) Visit https://framps.github.io/raspiBackupDoc/introduction for a lot more information about $RASPIBACKUP_NAME${NL}\
 3) Create an issue on github https://github.com/framps/raspiBackup/issues. That's my preference${NL}\
-4) Add comments on any webpage dealing with $RASPIBACKUP_NAME on $MYHOMEDOMAIN${NL}\
-5) Visit $RASPIBACKUP_NAME on Facebook"
+4) Visit $RASPIBACKUP_NAME on Facebook"
 MSG_DE[$MSG_HELP]="Falls es irgendwelche Fragen oder Probleme zu $RASPIBACKUP_NAME gibt bestehen folgende Möglichkeiten Hilfe zu bekommen${NL}
 1) Lies die FAQ Seite https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) Besuche https://framps.github.io/raspiBackupDoc/introduction um noch wesentlich detailiertere Informationen zu $RASPIBACKUP_NAME zu erhalten${NL}\
 3) Erstelle einen Fehlerbericht auf github https://github.com/framps/raspiBackup/issues. Gerne auch in Deutsch. Das ist meine Präferenz.${NL} \
-4) Erstelle einen Kommentar auf jeder Webseite zu $RASPIBACKUP_NAME auf $MYHOMEDOMAIN${NL}\
-5) Besuche $RASPIBACKUP_NAME auf Facebook"
+4) Besuche $RASPIBACKUP_NAME auf Facebook"
 MSG_FI[$MSG_HELP]="Jos sinulla on kysymyksiä tai ongelmia $RASPIBACKUP_NAME:n kanssa, käytä jotain seuraavista tavoista saadaksesi apua${NL}
 1) Lue FAQ-sivu osoitteessa https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) Käy osoitteessa https://framps.github.io/raspiBackupDoc/introduction ja lue paljon lisää $RASPIBACKUP_NAME-tietoa${NL}\
 3) Luo issue githubissa https://github.com/framps/raspiBackup/issues. Tätä suosin.${NL}\
-4) Lisää kommentti $RASPIBACKUP_NAME-verkkosivuilla osoitteessa $MYHOMEDOMAIN${NL}\
-5) Käy $RASPIBACKUP_NAME:n Facebook-sivulla"
+4) Käy $RASPIBACKUP_NAME:n Facebook-sivulla"
 MSG_FR[$MSG_HELP]="Si vous avez un problème ou une question concernant $RASPIBACKUP_NAME, utilisez simplement un des liens suivants pour obtenir une aide :${NL}
 1) Lisez la page FAQ https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) Visitez https://framps.github.io/raspiBackupDoc/introduction pour plus d'informations sur $RASPIBACKUP_NAME${NL}\
@@ -2446,7 +2454,7 @@ function logItem() { # message
 
 function downloadURL() { # fileName
 	logEntry "$1"
-	local u="$MYHOMEURL$URLTARGET/$1"
+	local u="$DOWNLOAD_URL_PREFIX$URLTARGET/$1"
 	echo "$u"
 	logExit "$u"
 }
@@ -3172,10 +3180,8 @@ function config_update_execute() {
 	sed -i -E "s/^(#?\s?)?DEFAULT_EMAIL=.*$/DEFAULT_EMAIL=\"$CONFIG_EMAIL\"/" "$CONFIG_ABS_FILE"
 	sed -i -E "s/^(#?\s?)?DEFAULT_MAIL_PROGRAM=.*$/DEFAULT_MAIL_PROGRAM=\"$CONFIG_MAIL_PROGRAM\"/" "$CONFIG_ABS_FILE"
 	sed -i -E "s/^(#?\s?)?DEFAULT_CLONE_PARTUUID=.*$/DEFAULT_CLONE_PARTUUID=\"$CONFIG_CLONE_PARTUUID\"/" "$CONFIG_ABS_FILE"
-	local c=$(sed 's_/_\\/_g' <<< "$CONFIG_CLONE_DEVICE")
-	sed -i -E "s/^(#?\s?)?DEFAULT_CLONE_DEVICE=.*$/DEFAULT_CLONE_DEVICE=\"$c\"/" "$CONFIG_ABS_FILE"
-	local f=$(sed 's_/_\\/_g' <<< "$CONFIG_BACKUPPATH")
-	sed -i -E "s/^(#?\s?)?DEFAULT_BACKUPPATH=.*$/DEFAULT_BACKUPPATH=\"$f\"/" "$CONFIG_ABS_FILE"
+	sed -i -E "s|^(#?\s?)?DEFAULT_CLONE_DEVICE=.*$|DEFAULT_CLONE_DEVICE=\"$CONFIG_CLONE_DEVICE\"|" "$CONFIG_ABS_FILE"
+	sed -i -E "s|^(#?\s?)?DEFAULT_BACKUPPATH=.*$|DEFAULT_BACKUPPATH=\"$CONFIG_BACKUPPATH\"|" "$CONFIG_ABS_FILE"
 
 	local pline sline
 	if [[ "$CONFIG_STOPSERVICES" != "$IGNORE_START_STOP_CHAR" && -n "$CONFIG_STOPSERVICES" ]]; then
@@ -6251,6 +6257,7 @@ function first_steps() {
 function show_help() {
 	echo $GIT_CODEVERSION
 	echo "$MYSELF ( -i [-e]? | -u | -U | -t [crond|systemd] )"
+	echo "-d: Install raspiBackup from <url>"
 	echo "-e: unattended (re)install of $RASPIBACKUP_NAME extensions"
 	echo "-i: unattended (re)install of $RASPIBACKUP_NAME"
 	echo "-h: display this help"
@@ -6331,7 +6338,7 @@ if [[ $1 == "--version" ]]; then
 	exit
 fi
 
-while getopts "t:h?usUei" opt; do
+while getopts "t:h?usUeid:" opt; do
     case "$opt" in
 	 h|\?)
        show_help
@@ -6351,6 +6358,21 @@ while getopts "t:h?usUei" opt; do
 		 ;;
 	s) MODE_SILENT=1
 		;;
+	d) if [[ -z $OPTARG ]]; then		# reset downloadurl to default (github) with empty argument "" to -d
+			updateDownloadURLs "$DOWNLOAD_URL_PREFIX"
+			CONFIG_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX"
+		else		
+			updateDownloadURLs "$OPTARG" # use https://cdn.jsdelivr.net/gh/framps/raspiBackup@master/published for example in China
+			CONFIG_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX"
+		fi
+		if grep -q "DEFAULT_DOWNLOAD_URL=" "$CONFIG_ABS_FILE"; then
+			sed -i -E "s|^(#?\s?)?DEFAULT_DOWNLOAD_URL=.*$|DEFAULT_DOWNLOAD_URL=\"$CONFIG_DOWNLOAD_URL\"|" "$CONFIG_ABS_FILE"
+		else
+			echo "" >> "$CONFIG_ABS_FILE"
+			echo "# Use a different download URL for raspiBackup other than github, e.g. https://cdn.jsdelivr.net/gh/framps/raspiBackup@master/published for example in China" >> "$CONFIG_ABS_FILE"
+			echo "DEFAULT_DOWNLOAD_URL=\"$CONFIG_DOWNLOAD_URL\"" >> "$CONFIG_ABS_FILE"
+		fi
+		;;
 
 	 t) case $OPTARG in
 			crond) USE_SYSTEMD=0
@@ -6365,7 +6387,7 @@ while getopts "t:h?usUei" opt; do
 				;;
 		 esac
 		 ;;
-	*)  echo "Unknown option $op"
+	*)  echo "Unknown option $opt"
 		 show_help
 		 exit 1
 		 ;;
