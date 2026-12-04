@@ -262,7 +262,7 @@ if [[ -n "${GPG_KEY_UID:-}" ]] ; then
 fi
 gpg --export "${export_options[@]}" "$GPG_KEYID" > "$REPO/${PACKAGE_NAME}-archive-keyring.gpg"
 gpg --armor --export "${export_options[@]}" "$GPG_KEYID" > "$REPO/${PACKAGE_NAME}-archive-keyring.asc"
-if ! gpg --show-keys --with-colons "$REPO/${PACKAGE_NAME}-archive-keyring.gpg" | grep -q '^uid:' ; then
+if ! grep -q '^uid:' < <(gpg --show-keys --with-colons "$REPO/${PACKAGE_NAME}-archive-keyring.gpg") ; then
     echo "Error: GPG_KEY_UID=\"$GPG_KEY_UID\" matches no user ID of key $GPG_KEYID"
     exit 1
 fi

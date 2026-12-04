@@ -307,7 +307,8 @@ EOF_SOURCES
 
 release_hold() {
     # apt-get install -y refuses to change a held package
-    if ! apt-mark showhold 2>/dev/null | grep -qx "${PACKAGE_NAME}" ; then
+    # no pipe: with pipefail grep -q can fail the pipe (SC2337)
+    if ! grep -qx "${PACKAGE_NAME}" < <(apt-mark showhold 2>/dev/null) ; then
         return 0
     fi
 
@@ -413,7 +414,7 @@ install_local_package() {
 report_legacy_installation() {
     # A former installation without apt is replaced by the package. dpkg overwrites its files
     # raspiBackup.sh and raspiBackupInstallUI.sh, postinst adds new options to the configuration.
-    if dpkg-query -W -f '${Status}' "${PACKAGE_NAME}" 2>/dev/null | grep -q " installed$" ; then
+    if grep -q " installed$" < <(dpkg-query -W -f '${Status}' "${PACKAGE_NAME}" 2>/dev/null) ; then
         return 0
     fi
     if [[ ! -f "${LEGACY_SCRIPT}" || -L "${LEGACY_SCRIPT}" ]] ; then

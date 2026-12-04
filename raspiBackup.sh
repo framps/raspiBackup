@@ -3417,7 +3417,7 @@ function downloadFile() { # url, targetFileName
 					httpCode="404"
 					rc=101
 			elif [[ ${httpCode:0:1} == "2" ]]; then
-				if head -n 1 "$f" | grep -q "^<!DOCTYPE html>"; then
+				if grep -q "^<!DOCTYPE html>" <<< "$(head -n 1 "$f")"; then	# no pipe: with pipefail grep -q can fail the pipe (SC2337)
 					httpCode="404"
 					rc=101
 				fi
@@ -3581,7 +3581,7 @@ function hasDefaultACLs() { # directory
 	local rc=2	# getfacl not found
 	logEntry "$1"
 	if hash "getfacl" 2>/dev/null; then
-		getfacl -p $1 | grep -q -E "^default" &>>$LOG_FILE
+		grep -q -E "^default" < <(getfacl -p $1) &>>$LOG_FILE	# no pipe: with pipefail grep -q can fail the pipe (SC2337)
 		rc=$?
 	else
 		logItem "getfacl not found"
@@ -5368,7 +5368,7 @@ function isLegacyInstallation() {
 }
 
 function isPackageHeld() {
-	apt-mark showhold "$PACKAGE_NAME" 2>/dev/null | grep -qx "$PACKAGE_NAME"
+	grep -qx "$PACKAGE_NAME" < <(apt-mark showhold "$PACKAGE_NAME" 2>/dev/null)	# no pipe: with pipefail grep -q can fail the pipe (SC2337)
 }
 
 function refreshPackageIndex() { # updates the package index of the raspiBackup repository once a day, errors are ignored
@@ -7651,7 +7651,7 @@ function inspect4Backup() {
 	logCommand "ls -1 /dev/sd*"
 	logCommand "ls -1 /dev/nvme*"
 
-	if mount | grep -q "^overlay.* on / type"; then
+	if grep -q "^overlay.* on / type" < <(mount); then	# no pipe: with pipefail grep -q can fail the pipe (SC2337)
 		writeToConsole $MSG_LEVEL_MINIMAL $OVERLAY_FILESYSTEM_NOT_SUPPORTED
 		exitError $RC_NOT_SUPPORTED
 	fi
@@ -8541,7 +8541,7 @@ function restorePartitionBasedBackup() {
 		RESTOREFILE="$RESTOREFILE/"
 	fi
 
-	if mount | grep -q "$RESTORE_DEVICE"; then
+	if grep -q "$RESTORE_DEVICE" < <(mount); then	# no pipe: with pipefail grep -q can fail the pipe (SC2337)
 		logItem "Umounting partitions on $RESTORE_DEVICE"
 		logItem "$(mount | grep "$RESTORE_DEVICE")"
 		local dev
