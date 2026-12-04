@@ -2459,10 +2459,13 @@ function repository_add_execute() { # add the signed raspiBackup apt repository,
 		return
 	fi
 
-	# accept the key only if it has the expected fingerprint and is valid, the keyring of root isn't touched
+	# accept the key only if it has the expected fingerprint and is valid, the keyring of root isn't touched.
+	# The fingerprint has to be the one of the primary key (the fpr record right after pub), and no other key may contain it:
+	# a key of somebody else with the public key as subkey has the same fingerprint, and the export would contain that key too
 	gpg --homedir "$gnupgHome" --batch --quiet --import "$gnupgHome/$keyName" &>>"$LOG_FILE"
 	local validity; validity="$(gpg --homedir "$gnupgHome" --batch --with-colons --list-keys "$REPO_OWNER_GPG_FINGERPRINT" 2>>"$LOG_FILE" \
-		| awk -F: -v fpr="$REPO_OWNER_GPG_FINGERPRINT" '$1 == "pub" { v = $2 } $1 == "fpr" && $10 == fpr { print v; exit }')"
+		| awk -F: -v fpr="$REPO_OWNER_GPG_FINGERPRINT" '$1 == "pub" { keys++; v = $2; primary = 1; next }
+			$1 == "fpr" && primary && $10 == fpr { valid = v } { primary = 0 } END { if (keys == 1) print valid }')"
 	logItem "Key validity: $validity"
 	if [[ -z "$validity" || "$validity" =~ [rei] ]] \
 		|| ! gpg --homedir "$gnupgHome" --batch --export "$REPO_OWNER_GPG_FINGERPRINT" > "$gnupgHome/keyring.gpg" 2>>"$LOG_FILE" \
@@ -2623,14 +2626,31 @@ function package_index_refresh() { # [all] - apt-get update of the raspiBackup r
 
 }
 
+function packageInstall() { # apt-get install arguments - a held package can't be changed: the hold is released for the install
+	# and set again if the install fails, otherwise apt upgrade would replace a version the user kept on purpose, e.g. with -R
+	local held=0 rc
+
+	if isPackageHeld; then
+		held=1
+		executeApt apt-mark unhold "$PACKAGE_NAME" || return 1
+	fi
+
+	executeApt apt-get install "$@"
+	rc=$?
+
+	if (( rc && held )); then
+		logItem "Install failed, holding $PACKAGE_NAME again"
+		executeApt apt-mark hold "$PACKAGE_NAME"
+	fi
+
+	return $rc
+}
+
 function package_version_execute() { # installs PACKAGE_TARGET_VERSION, holds it if PACKAGE_TARGET_HOLD is set
 
 	logEntry "$PACKAGE_TARGET_VERSION hold: $PACKAGE_TARGET_HOLD"
 
-	# a held package can't be changed
-	executeApt apt-mark unhold "$PACKAGE_NAME"
-
-	if ! executeApt apt-get install -y --allow-downgrades "$PACKAGE_NAME=$PACKAGE_TARGET_VERSION"; then
+	if ! packageInstall -y --allow-downgrades "$PACKAGE_NAME=$PACKAGE_TARGET_VERSION"; then
 		unrecoverableError $MSG_PACKAGE_INSTALL_FAILED "$PACKAGE_NAME=$PACKAGE_TARGET_VERSION"
 		logExit
 		return
@@ -2718,10 +2738,7 @@ function package_fix_execute() { # branch - installs the newest fix of the branc
 		exit 1
 	fi
 
-	# a held package can't be changed
-	executeApt apt-mark unhold "$PACKAGE_NAME"
-
-	if ! executeApt apt-get install -y --allow-downgrades "$dir/$latest"; then
+	if ! packageInstall -y --allow-downgrades "$dir/$latest"; then
 		rm -rf "$dir" &>>"$LOG_FILE"
 		unrecoverableError $MSG_PACKAGE_INSTALL_FAILED "$latest"
 		logExit
@@ -5736,14 +5753,9 @@ function package_upgrade_execute() { # updates the installed package to the late
 			logExit
 			return
 		fi
-		if ! executeApt apt-mark unhold "$PACKAGE_NAME"; then
-			unrecoverableError $MSG_PACKAGE_HOLD_FAILED "$PACKAGE_NAME"
-			logExit
-			return
-		fi
 	fi
 
-	if ! executeApt apt-get install -y --only-upgrade "$PACKAGE_NAME"; then
+	if ! packageInstall -y --only-upgrade "$PACKAGE_NAME"; then
 		unrecoverableError $MSG_PACKAGE_INSTALL_FAILED "$PACKAGE_NAME"
 		logExit
 		return
@@ -6545,13 +6557,13 @@ function first_steps() {
 
 function show_help() {
 	echo $GIT_CODEVERSION
-	echo "$MYSELF [-f] [-y] ( -b | -F <branch> | -i | -m | -R | -S | -u | -U | -V <version> | -t [crond|systemd] )"
+	# -f (ignored), -m (called by postinst), -s (menu without questions) and -t (timer) work, but aren't shown: only installation and versions
+	echo "$MYSELF [-y] ( -b | -F <branch> | -i | -R | -S | -u | -U | -V <version> )"
+	echo "$MYSELF -h | --version"
 	echo "-b: unattended install or update of the latest beta (alpha, beta or rc) of $RASPIBACKUP_NAME with apt. Asks before changing a held release"
-	echo "-f: ignored, the package index of the $RASPIBACKUP_NAME repository is updated on every call"
 	echo "-F <branch>: unattended install of the newest fix of a fix branch for testing, e.g. -F m_972. It's held until it's reverted to the release with -R or updated to the release with the fix with -U"
 	echo "-i: unattended install of $RASPIBACKUP_NAME with apt"
 	echo "-h: display this help"
-	echo "-m: add new options of the config template of package $PACKAGE_NAME to the config (called by the package after an update)"
 	echo "-R: unattended revert of $RASPIBACKUP_NAME with apt to the previous release, which is held until it's updated with -U or the update menu. Asks before reverting a held release again"
 	echo "-S: unattended revert of a beta (alpha, beta or rc) of $RASPIBACKUP_NAME with apt to the current release. Asks before changing a held release"
 	echo "-U: unattended update of $RASPIBACKUP_NAME with apt, migrates an installation without apt to the Debian package $PACKAGE_NAME. Asks before updating a held release"
@@ -6559,7 +6571,7 @@ function show_help() {
 	echo "    $RASPIBACKUP_NAME installed without apt is migrated to Debian package $PACKAGE_NAME, its configuration, extensions and timer are kept"
 	echo "-u: uninstall of $RASPIBACKUP_NAME with apt. Lists the files deleted in addition to the package, e.g. own extensions, and asks before"
 	echo "-y: answer the questions of the options with yes, e.g. for -u in scripts. Without -y and without a terminal they are answered with no"
-	echo "-t: use either crond or systemd for backup timer"
+	echo "--version: display the version"
 }
 
 function askYesNo() { # messagenumber messageparms - asks on the console, default is no, true if answered with yes

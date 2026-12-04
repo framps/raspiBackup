@@ -14,12 +14,11 @@ raspiBackupConfig \- configure, install and uninstall raspiBackup
 .B raspiBackupConfig
 .br
 .B raspiBackupConfig
-.BR \-b " | " \-i " | " \-m " | " \-R " | " \-S " | " \-u " | " \-U " | " \-F
+.RB [ \-y ]
+.BR \-b " | " \-i " | " \-R " | " \-S " | " \-u " | " \-U " | " \-F
 .IR branch " | "
 .B \-V
 .I version
-.RB [ \-t
-.BR crond | systemd ]
 .br
 .B raspiBackupConfig
 .BR \-h | \-\-version
@@ -84,9 +83,7 @@ Regular backups are run either by a
 timer or by
 .BR cron (8).
 systemd is used if it is available, unless a cron configuration already
-exists or
-.B \-t
-is given.
+exists.
 .PP
 .B raspiBackupConfig
 has to be run as root.
@@ -111,12 +108,6 @@ Only available if
 .B raspiBackup
 is installed as Debian package
 .BR raspibackup .
-.TP
-.B \-f
-Ignored, kept for compatibility. The package index of the
-.B raspiBackup
-apt repository is updated on every call, so new versions are seen
-immediately. The other repositories are only updated for an installation.
 .TP
 .BI \-F " branch"
 Unattended install of the newest fix of a fix branch, e.g.
@@ -156,18 +147,6 @@ apt repository, install the Debian package
 with
 .BR apt-get (8)
 and create a default configuration.
-.TP
-.B \-m
-Add new options of the configuration template installed by the Debian package
-.B raspibackup
-to
-.I /usr/local/etc/raspiBackup.conf
-and comment out options which no longer exist, as described for
-.BR \-U .
-Nothing is done if the configuration is up to date or
-.B raspiBackup
-isn't installed as Debian package.
-The package calls this option when it's updated.
 .TP
 .B \-R
 Unattended revert of
@@ -212,9 +191,6 @@ Only available if
 .B raspiBackup
 is installed as Debian package
 .BR raspibackup .
-.TP
-.BR \-t " crond" | systemd
-Use cron or systemd for regular backups.
 .TP
 .B \-u
 Unattended uninstall of
@@ -274,6 +250,11 @@ Only available if
 is installed as Debian package
 .BR raspibackup .
 .TP
+.B \-y
+Answer the questions of the options with yes, e.g. for
+.B \-u
+in scripts.
+.TP
 .B \-\-version
 Display the version and exit.
 .PP
@@ -304,8 +285,7 @@ or with
 .fi
 .RE
 .PP
-In both cases the package updates the configuration with
-.BR "raspiBackupConfig \-m" .
+In both cases the package adds new options to the configuration.
 If the configuration is still older than the installed configuration template,
 .B raspiBackupConfig
 offers to update it when it's started.

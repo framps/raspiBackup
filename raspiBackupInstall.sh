@@ -241,8 +241,12 @@ get_gpg_key() {
     mkdir -m 700 "${GNUPGHOME}"
     gpg --batch --quiet --import "${keyfile}" 2>/dev/null || true
 
+    # The fingerprint has to be the one of the primary key (the fpr record right after pub), and no other key may
+    # contain it: a key of somebody else with the public key as subkey has the same fingerprint, and the export
+    # below would contain that key too
     if ! gpg --batch --with-colons --list-keys "${REPO_OWNER_GPG_FINGERPRINT}" 2>/dev/null \
-            | grep -q "^fpr:::::::::${REPO_OWNER_GPG_FINGERPRINT}:" ; then
+            | awk -F: -v fpr="${REPO_OWNER_GPG_FINGERPRINT}" '$1 == "pub" { keys++; primary = 1; next }
+                $1 == "fpr" && primary && $10 == fpr { found = 1 } { primary = 0 } END { exit !(keys == 1 && found) }' ; then
         echo ""
         echo "??? The downloaded key doesn't have the expected fingerprint ${REPO_OWNER_GPG_FINGERPRINT}"
         echo "??? Somebody might have tampered with the key. Installation aborted!"

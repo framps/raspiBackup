@@ -43,8 +43,7 @@ Check these settings:
 | `REPO_BETA_SUITE` | `beta`, has to match `REPO_BETA_SUITE` in `raspiBackupInstall.sh`  |
 | `VERSION_RASPIBACKUP` | version inserted into `raspiBackup` and used for the package, empty = `VERSION` of `raspiBackup.sh` |
 | `DEB_REVISION` | Debian revision appended to the package version for a minor fix, e.g. `1` -> `0.7.5-1`, empty = none |
-| `FIXES` | fix branches in the package, e.g. `m_972 m_965`, empty = branches `m_<issue>` merged since the last tag, see [Tags and GitHub releases](#tags-and-github-releases) |
-| `GITHUB_RELEASES` | `1` = `publishRepo.sh` creates public GitHub releases, empty = git tags only. **Set it only when the apt repository is in production** |
+| `FIXES` | fix branches in the package, e.g. `m_972 m_965`, empty = branches `m_<issue>` merged since the last tag, see [Fix branches in the package](#fix-branches-in-the-package) |
 | `DEPRECATED` | published versions with a severe bug, e.g. `0.7.5 0.7.6~beta1`, see [Deprecate a version](#deprecate-a-version) |
 
 GitHub Pages is already enabled (repository settings -> Pages -> Deploy from a branch ->
@@ -63,9 +62,9 @@ git push
 build/makePackage.sh --dry-run          # optional: check version, suite and fix branches first
 build/makePackage.sh
 
-# 3. Publish the repository on GitHub Pages (branch gh-pages). Also tags the published
-#    version (v0.7.5) and, if GITHUB_RELEASES="1", creates its GitHub release
-build/publishRepo.sh --dry-run    # optional: check what is published, tagged and released first
+# 3. Publish the repository on GitHub Pages (branch gh-pages).
+#    raspiBackupInstall.sh is published from the committed code of BRANCH_TO_DEB too
+build/publishRepo.sh --dry-run    # optional: check what is published first
 build/publishRepo.sh
 
 # 4. Check after one or two minutes that the new version is online
@@ -94,15 +93,15 @@ installs the rebuild. Empty `DEB_REVISION` again for the next release.
 #### Check before building and publishing
 
 Both scripts have a `--dry-run` which changes nothing. It doesn't sign (no passphrase), doesn't
-touch `build/deb/` and `build/repo/` and doesn't commit, push or tag. Only `makePackage.log` is rewritten.
+touch `build/deb/` and `build/repo/` and doesn't commit or push. Only `makePackage.log` is rewritten.
 
 | Command | Shows | Warns if |
 |---------|-------|----------|
 | `build/makePackage.sh --dry-run [--no-repo] [<version>]`, `build/makePackage.sh --dry-run --fix <try>` | branch and commit, package version, versions of raspiBackup and raspiBackupConfig, fix branches (`Fixes`), last tag, target suite or for `--fix` the fix directory | the version is a build of a fix branch (`-m_972`) which would go into a suite, the version is already in `build/repo/`, or it's lower than the highest version of its suite in `build/repo/` (apt wouldn't install it as update) |
-| `build/publishRepo.sh --dry-run [--remove <version>] [--remove-fix <branch>]` | versions which would be published, marked `(new)`, removed versions, fixes for testers per branch, removed fixes, tags which would be created on which commit, GitHub releases with their notes, and whether they would be created (`GITHUB_RELEASES`) | a version can't be tagged (fix branch build, commit not available) |
+| `build/publishRepo.sh --dry-run [--remove <version>] [--remove-fix <branch>]` | versions which would be published, marked `(new)`, removed versions, fixes for testers per branch, removed fixes, the commit `raspiBackupInstall.sh` is published from | the local `raspiBackupInstall.sh` differs from the committed one, `BRANCH_TO_DEB` has no `raspiBackupInstall.sh` |
 
 `build/publishRepo.sh --no-push` is no dry run: it signs and updates `build/repo/` and creates the
-commit locally, only pushing, tagging and the GitHub releases are skipped.
+commit locally, only pushing is skipped.
 
 `makePackage.sh --dry-run` only knows the versions in the local `build/repo/`. The published ones are
 shown by `build/publishRepo.sh --dry-run` or `--list`.
@@ -139,17 +138,17 @@ Notes:
 - Neither `build/deb/` nor `build/repo/` are committed to `master`. The packages exist on
   `gh-pages` only.
 
-### Tags and GitHub releases
+### Fix branches in the package
 
 Which fix branch went into which version is recorded automatically, nothing has to be
 documented by hand. The branch number is the issue number: `m_972` fixes issue #972.
 
-**In the package.** `makePackage.sh` writes two own fields into the package:
+`makePackage.sh` writes two own fields into the package:
 
 | Field | Content |
 |-------|---------|
 | `Fixes` | fix branches in the package, e.g. `m_972 m_965`. `makePackage.sh` takes the branches `m_<issue>` merged since the last tag (`Merge branch 'm_972'`, `Merge pull request #.. from ../m_972`). Set `FIXES` in `build.conf` if that's wrong or incomplete, e.g. for a squash merge |
-| `Git-Commit` | commit the package was built from, `publishRepo.sh` tags it |
+| `Git-Commit` | commit the package was built from |
 
 They are also listed in the Debian changelog (`apt changelog raspibackup`). Every version in the
 repository shows them, on GitHub (`dists/stable/main/binary-armhf/Packages` on branch `gh-pages`)
@@ -159,39 +158,8 @@ and on every system with the repository:
 apt-cache show raspibackup | grep -E '^(Version|Fixes):'
 ```
 
-**Git tags.** After the push `publishRepo.sh` creates a signed tag `v<version>` on the commit of
-every published package which has no tag yet and pushes it. A tag can't contain `~`, so the
-tags look like the former ones: `v0.7.5`, `v0.7.5-1`, `v0.7.5-m1`, `v0.7.6-beta1`. Packages built
-before `makePackage.sh` recorded the commit aren't tagged. On GitHub every commit page lists the tags
-containing it, and two tags can be compared (`compare/v0.7.5...v0.7.5-m1`).
-
-**GitHub releases.** With `GITHUB_RELEASES="1"` in `build.conf`, `publishRepo.sh` also creates a
-GitHub release for every new tag:
-
-| Version | Release |
-|---------|---------|
-| release `0.7.5`, hotfix `0.7.5-m1` | release with the fixed issues, e.g. `- #972 (branch m_972)` |
-| beta `0.7.6~beta1` | pre-release |
-| minor fix `0.7.5-1` | none, only the tag: minor fixes aren't announced |
-| fix of a branch for one tester `0.7.5-m1+m972.1` | none and no tag: it's in no suite and never announced |
-| build of a fix branch `0.7.5-m-972` (`VERSION="0.7.5-m_972"` without `--fix`) | none and no tag. `makePackage.sh` and `buildRepo.sh` refuse to add it to a suite |
-
-> **Warning: GitHub releases are public.** They are shown to everybody on
-> https://github.com/framps/raspiBackup/releases, the page raspiBackup refers to in its update
-> messages and where the releases of the installations without apt are announced. Set
-> `GITHUB_RELEASES="1"` only when the apt repository is in production. Before that, leave it empty:
-> `publishRepo.sh` creates the tags only and says that no releases were created.
-> With `GITHUB_RELEASES="1"`, `publishRepo.sh` shows the same warning together with the releases
-> it would create and asks before creating them.
-
-Creating the releases requires the GitHub CLI: `sudo apt-get install gh` and `gh auth login`.
-If you answer no, or `gh` is missing, the tags exist anyway and a later `publishRepo.sh` doesn't
-create the releases again. Create them by hand:
-
-```
-gh release create v0.7.5-m1 --verify-tag --title "raspiBackup 0.7.5-m1" --notes "Fixes: #972 (branch m_972)"
-gh release create v0.7.6-beta1 --verify-tag --prerelease --title "raspiBackup 0.7.6~beta1" --notes "..."
-```
+Git tags and GitHub releases aren't created by the scripts, they are created manually. The last tag
+is the start for `Fixes` and the changelog of the next package.
 
 ### Deprecate a version
 
@@ -348,7 +316,7 @@ matter in which order fixes of different branches are released. Without the `-0`
 git switch m_972
 build/makePackage.sh --dry-run --fix 1      # shows the version of the fix
 build/makePackage.sh --fix 1                # -> repo/fixes/m_972/raspibackup_0.7.5-m1+m972.1_all.deb and .sig
-build/publishRepo.sh                  # publishes fixes/m_972 on gh-pages, no tag, no release
+build/publishRepo.sh                  # publishes fixes/m_972 on gh-pages
 
 # 2. Tell the tester: sudo raspiBackupConfig -F m_972
 
@@ -357,7 +325,7 @@ build/makePackage.sh --fix 2 && build/publishRepo.sh
 
 # 4. The fix works: merge it and release it as hotfix or with the next release
 git switch master && git merge m_972        # VERSION="0.7.5-m2" or "0.7.6"
-build/makePackage.sh && build/publishRepo.sh              # Fixes: m_972, tagged, GitHub release if enabled
+build/makePackage.sh && build/publishRepo.sh              # Fixes: m_972
 
 # 5. Tell the tester: sudo raspiBackupConfig -U
 #    After the tester updated, remove the fix
@@ -1229,7 +1197,7 @@ only installations without apt still read.
 ├── makePackage-debug.log  # build debug log
 ├── makePackage.sh      # build script, calls buildRepo.sh at the end
 ├── buildRepo.sh        # adds packages to the signed apt repository in repo/
-├── publishRepo.sh      # publishes repo/ and raspiBackupInstall.sh on GitHub Pages (branch gh-pages), tags versions
+├── publishRepo.sh      # publishes repo/ and raspiBackupInstall.sh on GitHub Pages (branch gh-pages)
 ├── common.sh           # common definitions for build and install
 ├── compareVersions.sh  # to test version up- and downgrade recognition
 ├── testPackageUpdates.sh # tests updates and reversals (release, beta, hotfix, fix of a branch for a tester, migration without apt) on a test system

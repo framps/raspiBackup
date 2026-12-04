@@ -96,15 +96,9 @@ DEB_REVISION=""
 
 # FIXES
 # Fix branches contained in the package, e.g. "m_972 m_965". Written into the package (field Fixes,
-# apt-cache show raspibackup) and into the GitHub release created by publishRepo.sh.
+# apt-cache show raspibackup) and into its changelog.
 # If empty then the branches m_<issue> merged since the last tag are used.
 FIXES=""
-
-# GITHUB_RELEASES
-# "1": publishRepo.sh creates a GitHub release for every published release, hotfix and beta.
-# GitHub releases are public, so set it only if the apt repository is in production.
-# Empty: publishRepo.sh only creates the git tags.
-GITHUB_RELEASES=""
 
 # DEPRECATED
 # Published versions with a severe bug, separated by blanks or commas, e.g. "0.7.5 0.7.6~beta1".
@@ -348,7 +342,7 @@ VERSION_FILES="_$(sed -E 's/_/./g' <<< "$VERSION")"
 
 # last release tag, used for the changelog and the fix branches
 last_tag=$(git -C "$GITSRC" describe --tags --abbrev=0 2>/dev/null || true)
-# commit of the package, publishRepo.sh tags it
+# commit of the package, field Git-Commit
 git_commit=$(git -C "$GITSRC" rev-parse HEAD)
 # fix branches merged since the last tag, e.g. "Merge branch 'm_972'" or "Merge pull request #1 from framps/m_972"
 if [[ -z "${FIXES:-}" && -n "$last_tag" ]]; then
@@ -522,7 +516,7 @@ export INSTALLED_SIZE
 chmod 644 "$TGT/DEBIAN/md5sums"
 # create DEBIAN package files and insert version number in control file
 envsubst < "$PACKAGE/DEBIAN/control"   > "$TGT/DEBIAN/control"
-# own fields, shown by apt-cache show and used by publishRepo.sh for the git tag and the GitHub release
+# own fields, shown by apt-cache show: the commit the package was built from and the fix branches it contains
 sed -i "/^Description:/i Git-Commit: $git_commit" "$TGT/DEBIAN/control"
 if [[ -n "$FIXES" ]]; then
     sed -i "/^Description:/i Fixes: $FIXES" "$TGT/DEBIAN/control"
