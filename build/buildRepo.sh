@@ -206,6 +206,8 @@ create_suite() {
 
     # Acquire-By-Hash avoids hash mismatches while CDN caches (e.g. GitHub) are partially outdated
     release="$(mktemp)"
+    # without the old index files, otherwise the new Release lists the outdated Release with its hash
+    rm -f "$REPO/$dist/Release" "$REPO/$dist/InRelease" "$REPO/$dist/Release.gpg"
     apt-ftparchive \
         -o APT::FTPArchive::Release::Origin="raspiBackup" \
         -o APT::FTPArchive::Release::Label="raspiBackup" \

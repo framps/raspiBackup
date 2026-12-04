@@ -397,8 +397,7 @@ apt update && apt upgrade
 
 The package adds new options of the configuration template to the configuration, existing values
 are kept. The previous configuration is saved as `raspiBackup.conf~` and `raspiBackup.conf.v<version>`.
-raspiBackup reports new versions after a backup and names `raspiBackupConfig -U` for the update,
-`apt upgrade` does the same. A held package isn't updated, release it first with `apt-mark unhold raspibackup`.
+When raspiBackup reports a new version after a backup, update it with `apt upgrade`. A held package isn't updated, release it first with `apt-mark unhold raspibackup`.
 
 If raspiBackup reports that a version has a severe bug, install a version without this mark.
 apt doesn't know the mark and might install it with `apt upgrade`:
@@ -439,7 +438,9 @@ Same as `raspiBackupInstall.sh`. `raspiBackupConfig` accepts the key only if it 
 
 ```
 curl -fsSL -o /tmp/raspibackup-archive-keyring.gpg https://framps.github.io/raspiBackup/raspibackup-archive-keyring.gpg
-gpg --show-keys /tmp/raspibackup-archive-keyring.gpg        # check: 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
+# has to print exactly one line: 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
+gpg --show-keys --with-colons /tmp/raspibackup-archive-keyring.gpg \
+    | awk -F: '$1 == "pub" { keys++ } $1 == "fpr" && primary { print $10 } { primary = ($1 == "pub") } END { if (keys != 1) print "??? " keys " keys, do not use it" }'
 install -m 644 /tmp/raspibackup-archive-keyring.gpg /usr/share/keyrings/raspibackup-archive-keyring.gpg
 cat > /etc/apt/sources.list.d/raspibackup.sources <<EOF
 Types: deb
@@ -684,6 +685,9 @@ build/publishRepo.sh
 
 # 4. Check after one or two minutes that the new version is online
 curl -fsS https://framps.github.io/raspiBackup/dists/stable/main/binary-armhf/Packages | grep -E '^(Version|Fixes):'
+
+# 5. Check that everything published is signed with your key and unchanged
+build/verifyPublished.sh
 ```
 
 The scripts in `build/` can be called from any directory, e.g. from the top directory of the repository
@@ -1075,6 +1079,24 @@ Publish the fingerprint on the website too, users take it from at least two plac
 23A2 E977 F377 FC31 CE44  DC9C 4B9E 02DB ACA4 DD24
 ```
 
+`build/verifyPublished.sh` downloads what users get and checks it against `GPG_KEYID` of `build.conf`.
+It changes nothing and needs no secret key, so it can run anytime, e.g. after every publish
+or regularly to notice changes on GitHub:
+
+| Checked | Error if |
+|---------|----------|
+| signing key | `raspibackup-archive-keyring.gpg` or `.asc` doesn't contain exactly the expected key |
+| commits of `gh-pages` | a commit isn't signed with the expected key |
+| `InRelease`, `Release`, `Release.gpg` of every suite | a signature isn't valid or not made with the expected key, `Release` differs from `InRelease` |
+| package indices | SHA256 or size doesn't match `InRelease` |
+| packages | SHA256 or version doesn't match the package index (`--no-debs` skips the download) |
+| fixes for one tester | a fix isn't signed with the expected key, `latest` names a missing fix |
+| `raspiBackupInstall.sh` | another fingerprint is built in, or it isn't in the git history |
+
+Warnings don't change the exit code: files on GitHub Pages which differ from `gh-pages` (not deployed yet),
+a published `raspiBackupInstall.sh` which is committed but not the current one of `BRANCH_TO_DEB`.
+`--url` checks another repository, `--fingerprint` expects another key.
+
 ### 2.11 Test the package
 
 `build/test/testPackageUpdates.sh` checks the whole life cycle of the package with real apt:
@@ -1282,6 +1304,7 @@ only installations without apt still read.
 ├── makePackage.sh      # build script, calls buildRepo.sh at the end
 ├── buildRepo.sh        # adds packages to the signed apt repository in repo/
 ├── publishRepo.sh      # publishes repo/ and raspiBackupInstall.sh on GitHub Pages (branch gh-pages)
+├── verifyPublished.sh  # checks the published repository: signatures, hashes, signed gh-pages commits
 ├── common.sh           # common definitions for build and install
 ├── compareVersions.sh  # to test version up- and downgrade recognition
 ├── testPackageUpdates.sh # tests updates and reversals (release, beta, hotfix, fix of a branch for a tester, migration without apt) on a test system

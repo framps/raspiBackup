@@ -303,15 +303,21 @@ and of the update menu can be done manually with
 .BR apt (8)
 as well.
 .SS Install the package
-Download the signing key and check that its fingerprint is
+Download the signing key and check it.
+The check has to print exactly one line, the fingerprint
 .BR 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24 .
-Don't continue if it differs.
+Don't continue if it prints anything else,
+e.g. a second key which would be trusted for the repository as well.
 .PP
 .RS
 .nf
-.B curl \-fsSL \-o /tmp/raspibackup\-archive\-keyring.gpg \e
-.B "    https://framps.github.io/raspiBackup/raspibackup\-archive\-keyring.gpg"
-.B gpg \-\-show\-keys /tmp/raspibackup\-archive\-keyring.gpg
+\fBcurl \-fsSL \-o /tmp/raspibackup\-archive\-keyring.gpg \e\fP
+\fB    https://framps.github.io/raspiBackup/raspibackup\-archive\-keyring.gpg\fP
+\fBgpg \-\-show\-keys \-\-with\-colons /tmp/raspibackup\-archive\-keyring.gpg \e\fP
+\fB    | awk \-F: '$1 == "pub" { keys++ }\fP
+\fB        $1 == "fpr" && primary { print $10 }\fP
+\fB        { primary = ($1 == "pub") }\fP
+\fB        END { if (keys != 1) print "??? " keys " keys, do not use it" }'\fP
 .fi
 .RE
 .PP
