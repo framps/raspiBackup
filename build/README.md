@@ -9,19 +9,634 @@ https://framps.github.io/raspiBackup        <- branch gh-pages, created by publi
 
 Contents of this file:
 
-1. [Publish a new release](#1-publish-a-new-release) (maintainer)
-2. [Install and update](#2-install-and-update) (users)
-3. [Beta versions](#3-beta-versions) (maintainer and users)
-4. [Revert to a previous release](#4-revert-to-a-previous-release) (users and maintainer)
-5. [How the package is verified](#5-how-the-package-is-verified)
-6. [Test the package](#6-test-the-package) (maintainer)
-7. [Files in this directory](#7-files-in-this-directory)
+1. [Users](#1-users): install, update, betas, revert, migration, apt only, files, verification
+2. [Maintainer](#2-maintainer): releases, betas, fixes, deprecated versions, test, files of `build/`
 
 ---
 
-## 1. Publish a new release
+## 1. Users
 
-### One time preparation
+### 1.1 Install
+
+```
+curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash
+```
+
+The script adds the repository and installs `raspibackup`. It isn't stored and isn't part of the package,
+its log is written to `/tmp/raspiBackupInstall.XXXXXX.log`. Options are passed with `bash -s -- <options>`. Then configure raspiBackup
+(backup path, backup type, timer, ...) with
+
+```
+sudo raspiBackupConfig
+```
+
+`raspiBackupConfig` detects the package installation. It offers the configuration.
+Users not familiar with apt can update and uninstall raspiBackup
+with `sudo raspiBackupConfig -U` and `sudo raspiBackupConfig -u` (asks before, `-y` answers yes). `-i` isn't available,
+the package is already installed. Every action of `raspiBackupConfig` and the apt commands
+with the same result are listed in
+[What raspiBackupConfig does, and the same with apt](#110-what-raspibackupconfig-does-and-the-same-with-apt).
+
+### 1.2 Install without any question
+
+```
+curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- -y          # latest release
+curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- -y --beta   # latest beta
+./raspiBackupInstall.sh -y raspibackup_1.0.deb                                                 # a local package and its .sig
+```
+
+`-y` answers all questions of the installer with yes: the installation itself, missing `curl` or
+`gnupg`, and the release of a hold. An installation without apt is migrated without a question, too
+(it's saved before, see [Migrate an installation without apt](#16-migrate-an-installation-without-apt)).
+`raspiBackupConfig` isn't started afterwards: there is a default configuration but no backup timer
+is enabled.
+
+Questions are read from the terminal and not from stdin, which is the script itself. So
+`yes | ...` doesn't work. `sudo` may still ask for a password, run the script as root then
+(`... | sudo bash -s -- -y`).
+
+`sudo raspiBackupConfig -u -y` uninstalls raspiBackup without a question. It also deletes the
+configuration and own extensions.
+
+### 1.3 The update menu
+
+The menu `M3 Manage versions` of `raspiBackupConfig` runs `apt-get update` and offers
+the apt commands described below:
+
+| Option | apt command | Available if |
+|--------|-------------|--------------|
+| `P1` Update current release | `apt-get install raspibackup=<candidate>` | apt's candidate is newer: the latest release, or for an installed beta the latest beta or the release which follows it |
+| `P2` Revert to previous release | `apt-get install --allow-downgrades raspibackup=<previous>` and `apt-mark hold` | a release is installed and an older one exists |
+| `P3` Install or update beta | `apt-get install raspibackup=<latest beta>` | a newer beta exists |
+| `P4` Revert from beta to current release | `apt-get install --allow-downgrades raspibackup=<latest stable>` | a beta is installed |
+| `P5` Install another version | `apt-get install --allow-downgrades raspibackup=<version>`, `apt-mark hold` unless it's the latest release or a newer latest beta | another version without a severe bug exists, the menu lists them |
+
+Every option removes a hold first. Afterwards `raspiBackupConfig` restarts with the installed version.
+
+Without the menu:
+
+- `sudo raspiBackupConfig -U` updates the installed release, or an installed beta to the latest
+  beta or the release which follows it, like `P1`.
+- `sudo raspiBackupConfig -R` reverts to the previous release and holds it, like `P2`.
+- `sudo raspiBackupConfig -b` installs or updates the latest beta, like `P3`.
+- `sudo raspiBackupConfig -S` reverts a beta to the current release, like `P4`.
+
+If the installed version is held, the options and the menu ask the same question before they
+change it. Without a terminal (e.g. cron) the options answer no. If the menu shows an item as
+not available, the option ends with an error (`-U` reports that the latest version is installed).
+
+The menu and the options update the package index of the raspiBackup repository on every call,
+so a new version is offered right after it was published (GitHub Pages may deliver the old index
+for a few minutes). The other repositories are only updated for an installation. `-f` is ignored.
+
+Updates afterwards:
+
+```
+sudo apt-get update && sudo apt-get upgrade
+```
+
+To test beta versions see [Beta versions](#14-beta-versions).
+
+### 1.4 Beta versions
+
+Betas are installed only on request. An installed beta is updated to newer betas and finally to
+the release which follows them. How the suites work is described in
+[Beta versions](#25-beta-versions) of the maintainer chapter.
+
+#### Install a beta
+
+New installation:
+
+```
+curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --beta
+```
+
+Existing installation:
+
+```
+sudo apt-get update
+sudo apt-get install -t beta raspibackup
+```
+
+If there is no beta in the repository, apt installs the current release instead.
+
+Installations made before the beta suite existed have only `Suites: stable` in
+`/etc/apt/sources.list.d/raspibackup.sources`. Change it to `Suites: stable beta`
+or run `raspiBackupInstall.sh` again. Otherwise apt doesn't know any beta.
+
+Check which version is installed and which ones are available:
+
+```
+apt-cache policy raspibackup
+```
+
+#### Upgrade a beta
+
+```
+sudo apt-get update && sudo apt-get upgrade
+```
+
+A beta tester gets every new beta and finally the release, e.g.
+`0.7.5~beta1 -> 0.7.5~beta2 -> 0.7.5`. After the release apt stays on `stable` again.
+To test the next beta install it again with `apt-get install -t beta raspibackup`.
+
+#### Revert a beta to the current release
+
+```
+sudo apt-get update
+sudo apt-get install raspibackup/stable
+```
+
+apt asks to confirm the downgrade. Afterwards `apt-get upgrade` doesn't install betas any
+more until a beta is installed again with `-t beta`.
+
+The configuration `/usr/local/etc/raspiBackup.conf` isn't reverted. If the beta updated
+it (`raspiBackupConfig` merges new options), the newer configuration is used by the release:
+new options are ignored and deleted options get their built-in default. Only a changed
+value of an option deleted by the beta is lost, the release uses its default then.
+The configuration before the last installation is saved as `raspiBackup.conf~`.
+
+### 1.5 Revert to a previous release
+
+#### Available versions
+
+Every published version stays in the repository until it is removed with
+`build/publishRepo.sh --remove <version>`, so any older release can be installed again.
+Stable versions are listed in the suite `stable`, beta versions in the suite `beta`.
+
+```
+# on a system with the repository (after sudo apt-get update)
+apt list -a raspibackup                 # all versions, the installed one is marked
+apt-cache madison raspibackup           # one line per version and suite
+
+# without apt, directly from the published indices
+curl -s https://framps.github.io/raspiBackup/dists/stable/main/binary-amd64/Packages | grep ^Version
+curl -s https://framps.github.io/raspiBackup/dists/beta/main/binary-amd64/Packages   | grep ^Version
+```
+
+#### Revert
+
+```
+# 1. List the available versions
+apt list -a raspibackup
+
+# 2. Install the previous version, e.g. 0.7.4
+sudo apt-get install --allow-downgrades raspibackup=0.7.4
+
+# 3. Keep apt from upgrading again to the faulty version
+sudo apt-mark hold raspibackup
+```
+
+As soon as a fixed version is available:
+
+```
+sudo apt-mark unhold raspibackup
+sudo apt-get update && sudo apt-get upgrade
+```
+
+The configuration `/usr/local/etc/raspiBackup.conf` isn't changed by a downgrade.
+Before every installation the previous configuration is saved as `raspiBackup.conf~` in
+the same directory.
+
+raspiBackup doesn't update itself or its configuration any more. The options `-U`, `-S`, `-V`
+and `--updateConfig` only print a message pointing to `raspiBackupConfig`, which updates, downgrades
+and reverts the package with apt and merges the configuration.
+
+### 1.6 Migrate an installation without apt
+
+raspiBackup installed with `raspiBackupInstallUI.sh` or `install.sh` doesn't get updates any more.
+Any of these commands replaces it by the package:
+
+```
+curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash   # reports the installation found and migrates it
+
+sudo raspiBackupInstallUI.sh                # update the installer in the update menu, then accept the migration
+sudo raspiBackupInstallUI.sh -U             # updates the installer, call it a second time to migrate
+```
+
+The migration adds the repository and installs the package. dpkg replaces `raspiBackup.sh` and
+`raspiBackupInstallUI.sh` in `/usr/local/bin` by links to `raspiBackup` and `raspiBackupConfig`
+because they aren't owned by any package. Kept are
+
+- the configuration `/usr/local/etc/raspiBackup.conf`, new options are added (saved as `raspiBackup.conf~` before)
+- the extensions `/usr/local/bin/raspiBackup_*.sh`
+- the systemd units in `/etc/systemd/system` or `/etc/cron.d/raspiBackup`, they still call
+  `/usr/local/bin/raspiBackup.sh`
+- the versions saved by former updates, `/usr/local/bin/raspiBackup.<version>.sh`.
+  They aren't needed any more and can be deleted.
+
+#### Revert the migration
+
+Before dpkg unpacks the package, `preinst` saves the former installation in
+`/var/backups/raspiBackup-legacy/files` (`raspiBackup.sh`, `raspiBackupInstallUI.sh`, extensions,
+configuration, systemd units or cron file, whether the timer was enabled) together with
+`revertMigration.sh`. The directory isn't deleted by `apt-get purge`. A later migration replaces it.
+
+```
+sudo /var/backups/raspiBackup-legacy/revertMigration.sh        # asks before it starts, -y doesn't ask
+```
+
+It needs neither the package nor network access and
+
+1. removes the package with `apt-get remove` (not purge) and its apt repository
+2. restores `raspiBackup.sh`, `raspiBackupInstallUI.sh` and their links `raspiBackup` and `raspiBackupInstallUI`
+3. restores the extensions and the configuration; the configuration of the package is kept as `raspiBackup.conf.package`
+4. restores the systemd units or the cron file and enables the timer again if it was enabled
+
+raspiBackup then runs as before the migration. It still reports the migration after the backup,
+because `published/` announces the package.
+
+Uninstall:
+
+```
+sudo apt-get remove raspibackup        # keeps the configuration, deletes the timer
+sudo apt-get purge raspibackup         # also deletes configuration and its saved copies, state and logs
+sudo rm /etc/apt/sources.list.d/raspibackup.sources /usr/share/keyrings/raspibackup-archive-keyring.gpg
+```
+
+`sudo raspiBackupConfig -u` deletes more files, see
+[Uninstall](#uninstall-raspibackupconfig--u-or-menu-uninstall) below.
+
+### 1.7 Files installed
+
+| File | |
+|------|-|
+| `/usr/local/bin/raspiBackup`, `raspiBackup.sh` | raspiBackup, `raspiBackup.sh` is a link for former installations |
+| `/usr/local/bin/raspiBackupConfig` | configuration |
+| `/usr/local/bin/raspiBackupInstallUI`, `raspiBackupInstallUI.sh` | links to `raspiBackupConfig`, the former installer |
+| `/usr/local/etc/raspiBackup.conf` | configuration, created on first installation from a template |
+| `/usr/local/share/raspibackup/` | configuration templates |
+| `/usr/local/share/raspibackup/extensions/` | sample extensions and their README |
+| `/usr/local/lib/systemd/system/raspiBackup.{service,timer}` | default systemd units |
+| `/etc/systemd/system/raspiBackup.{service,timer}` | units configured by `raspiBackupConfig`, take precedence |
+
+The configuration isn't managed by dpkg (no conffile), so dpkg never replaces it and there are
+no questions about it during `apt-get upgrade`. A configuration of a former installation with the
+curl script is used as it is. Before every update or version change the configuration is saved as `raspiBackup.conf~`.
+
+After every installation, update or version change, also a plain `apt-get upgrade`, `postinst`
+calls `raspiBackupConfig -m`. It adds new options of the template
+`/usr/local/share/raspibackup/raspiBackup_{en,de}.conf` to the configuration and comments out options
+which no longer exist, but only if the template has a newer config version than the configuration.
+Existing values aren't changed. The configuration before the merge is saved as
+`raspiBackup.conf.v<config version>`, `apt-get purge` deletes these copies like the configuration
+because they may contain passwords. A downgrade doesn't change it. If the merge fails, the package
+is installed anyway and `raspiBackupConfig` offers the merge when it's started.
+
+### 1.8 Files raspiBackup writes
+
+Besides the backups, raspiBackup keeps information in these files.
+
+#### State between runs: `/var/lib/raspiBackup/`
+
+Created when it's needed first, deleted by `apt-get purge` and `raspiBackupConfig -u`.
+
+| File | Content | Used for |
+|------|---------|----------|
+| `restore.reminder` | `<yyyymm> <count>`: month the reminder period started, number of reminders so far | reminder to test a restore every `RESTORE_REMINDER_INTERVAL` months (default 6), `RESTORE_REMINDER_REPEAT` times (default 3). Only if `RESTORE_REMINDER_INTERVAL` > 0 |
+| `report.counter` | number of reminders left | reminder about backups with the names used before release 0.7, `OLD_REMINDER_REPEAT` times (default 5) |
+| `package.reminder` | `<version> <count>`: last reported update, number of reports | an update is reported at most 3 times, every time while the installed version is deprecated. A newer version restarts the count. Package only |
+| `package.index` | only its time stamp | `apt-get update` of the raspiBackup repository at most once a day. Package only |
+
+#### Configuration
+
+| File | Written by |
+|------|------------|
+| `/usr/local/etc/raspiBackup.conf` | `postinst` from the template, `raspiBackupConfig` (menu, `-m` merge) |
+| `/usr/local/etc/raspiBackup.conf~` | `postinst`, copy of the existing configuration at every installation, update or version change |
+| `/usr/local/etc/raspiBackup.conf.v<config version>` | `raspiBackupConfig -m`, copy before a merge |
+| `~/.raspiBackup.conf`, `./.raspiBackup.conf`, option `-f <file>` | the user. Read after the one in `/usr/local/etc` and override its options. `~` is the home of the user who called `sudo` |
+
+raspiBackup itself only reads the configuration.
+
+#### Log and messages of a run
+
+raspiBackup writes the log (`.log`) and the messages (`.msg`) to `/tmp` while it runs and copies
+them at the end to the log target (`DEFAULT_LOG_OUTPUT`, option `-L`). A restore uses `.logr` and `.msgr`.
+
+| Log target | Files |
+|------------|-------|
+| `Backup` (default) | `<backup directory>/raspiBackup.log`, `raspiBackup.msg` |
+| `Varlog` | `/var/log/raspiBackup/<hostname>.log`, `.msg`, appended. Deleted by `apt-get purge` |
+| `Current` | `~/raspiBackup.log`, `~/raspiBackup.msg` of the calling user. Also used if the backup failed with target `Backup`, the backup directory was deleted or `-F` (fake) is used |
+| `-L <file>` | `<file>.log`, `<file>.msg` |
+
+#### In the backup directory
+
+Every backup contains, besides the data, the partition layout needed for a restore:
+`<hostname>-backup.sfdisk` and `.mbr`, for tar and rsync backups also the boot partition as
+`.img` (dd) or `.tmg` (tar). Partition oriented backups have `.blkid`, `.parted` and `.fdisk` in
+addition. In rsync backups unchanged files are hard links to the ones of the previous backup.
+
+#### Until the next reboot: `/tmp`
+
+| File | Content |
+|------|---------|
+| `/tmp/raspiBackup.vars` | after every run as root: `BACKUP_TARGETDIR`, `BACKUP_TARGETFILE`, `MSG_FILE` and `LOG_FILE` of the last run, e.g. for own scripts |
+| `/tmp/raspiBackup.properties` | properties file downloaded from `master`. Installations without apt only, the package gets new and deprecated versions from the repository |
+| `/tmp/raspiBackup.log`, `.msg`, `.logf`, `/tmp/<pid>.sfdisk`, `/tmp/raspiBackup_mnt*` | log, messages, mount points and partition table while raspiBackup runs, removed or moved at the end |
+
+#### Written by raspiBackupConfig and the package
+
+| File | Content |
+|------|---------|
+| `/etc/apt/sources.list.d/raspibackup.sources`, `/usr/share/keyrings/raspibackup-archive-keyring.gpg` | the apt repository and its key, `raspiBackupInstall.sh` and `raspiBackupConfig` (install, migration). Deleted by `raspiBackupConfig -u` |
+| `/etc/systemd/system/raspiBackup.{service,timer}`, `/etc/cron.d/raspiBackup` | the backup timer configured with `raspiBackupConfig` |
+| `/var/backups/raspiBackup-legacy/` | the installation without apt, saved by `preinst` during the migration, with `revertMigration.sh` |
+
+### 1.9 Use apt only (experienced users)
+
+raspiBackup can be installed, configured, updated and removed with apt and an editor,
+without `raspiBackupInstall.sh` and `raspiBackupConfig`. Commands need root, e.g. `sudo -i`.
+
+#### Add the repository
+
+```
+curl -fsSL -o /tmp/raspibackup-archive-keyring.gpg https://framps.github.io/raspiBackup/raspibackup-archive-keyring.gpg
+# has to print exactly one line: 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
+gpg --show-keys --with-colons /tmp/raspibackup-archive-keyring.gpg \
+    | awk -F: '$1 == "pub" { keys++ } $1 == "fpr" && primary { print $10 } { primary = ($1 == "pub") } END { if (keys != 1) print "??? " keys " keys, do not use it" }'
+install -m 644 /tmp/raspibackup-archive-keyring.gpg /usr/share/keyrings/raspibackup-archive-keyring.gpg
+cat > /etc/apt/sources.list.d/raspibackup.sources <<EOF
+Types: deb
+URIs: https://framps.github.io/raspiBackup
+Suites: stable beta
+Components: main
+Signed-By: /usr/share/keyrings/raspibackup-archive-keyring.gpg
+EOF
+apt update
+```
+
+Compare the fingerprint with a second source, see [How the package is verified](#111-how-the-package-is-verified).
+`Signed-By` trusts the key for this repository only. Betas are installed only on request,
+although `beta` is in `Suites:`, see [Beta versions](#14-beta-versions).
+
+#### Install and configure
+
+```
+apt install raspibackup
+```
+
+The package creates `/usr/local/etc/raspiBackup.conf` from the German template if `LANG` starts
+with `de`, otherwise from the English one. Edit it, at least `DEFAULT_BACKUPPATH`. All options
+are described in `man raspiBackup.conf` and in the comments of the file. Then enable the timer
+of the package, it starts a backup on Sundays at 05:00:
+
+```
+systemctl enable --now raspiBackup.timer
+systemctl edit raspiBackup.timer          # other time: [Timer] OnCalendar= and OnCalendar=<new time>
+```
+
+Sample extensions are linked by hand, see [Sample extensions](#sample-extensions).
+
+#### Update
+
+```
+apt update && apt upgrade
+```
+
+The package adds new options of the configuration template to the configuration, existing values
+are kept. The previous configuration is saved as `raspiBackup.conf~` and `raspiBackup.conf.v<version>`.
+raspiBackup reports new versions after a backup and names `raspiBackupConfig -U` for the update,
+`apt upgrade` does the same. A held package isn't updated, release it first with `apt-mark unhold raspibackup`.
+
+If raspiBackup reports that a version has a severe bug, install a version without this mark.
+apt doesn't know the mark and might install it with `apt upgrade`:
+
+```
+apt-cache show raspibackup | grep -E '^(Version|Deprecated):'     # Deprecated: yes = severe bug
+apt install raspibackup=<version>
+```
+
+#### Betas and other versions
+
+```
+apt install -t beta raspibackup                     # latest beta, apt upgrade updates it to newer betas and the release
+apt install raspibackup/stable                      # back from a beta to the current release
+apt list -a raspibackup                             # all versions in the repository
+apt install --allow-downgrades raspibackup=0.7.4    # an older version
+apt-mark hold raspibackup                           # keep it, apt upgrade doesn't replace it any more
+```
+
+Details in [Beta versions](#14-beta-versions) and [Revert to a previous release](#15-revert-to-a-previous-release).
+
+#### Uninstall
+
+```
+apt purge raspibackup       # also configuration, timers, state and logs. apt remove keeps the configuration
+rm -f /etc/apt/sources.list.d/raspibackup.sources /usr/share/keyrings/raspibackup-archive-keyring.gpg
+```
+
+### 1.10 What raspiBackupConfig does, and the same with apt
+
+`raspiBackupConfig` only runs apt and a few file operations. Everything can be done manually
+with the same result. Commands need root, e.g. `sudo -i`.
+
+#### Add the repository (`-i`, menu install, migration)
+
+Same as `raspiBackupInstall.sh`. `raspiBackupConfig` accepts the key only if it has the fingerprint
+`23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24`, is valid, and keeps only this key in the keyring.
+
+```
+curl -fsSL -o /tmp/raspibackup-archive-keyring.gpg https://framps.github.io/raspiBackup/raspibackup-archive-keyring.gpg
+gpg --show-keys /tmp/raspibackup-archive-keyring.gpg        # check: 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
+install -m 644 /tmp/raspibackup-archive-keyring.gpg /usr/share/keyrings/raspibackup-archive-keyring.gpg
+cat > /etc/apt/sources.list.d/raspibackup.sources <<EOF
+Types: deb
+URIs: https://framps.github.io/raspiBackup
+Suites: stable beta
+Components: main
+Signed-By: /usr/share/keyrings/raspibackup-archive-keyring.gpg
+EOF
+```
+
+An existing repository isn't changed. Only if `Suites:` misses `beta`, `raspiBackupConfig` adds it
+before every `apt-get update` (installations made before the beta suite existed).
+
+#### Install (`-i`, menu install)
+
+```
+apt-get update
+apt-get install raspibackup
+```
+
+`postinst` creates `/usr/local/etc/raspiBackup.conf` from the German template if `LANG` starts with `de`,
+otherwise from the English one. `raspiBackupConfig` uses the language selected in its menu instead.
+To change the language of a new configuration manually:
+
+```
+install -m 600 /usr/local/share/raspibackup/raspiBackup_de.conf /usr/local/etc/raspiBackup.conf   # replaces the configuration!
+```
+
+`raspiBackupConfig` also writes the selected settings into the configuration and creates a disabled timer:
+`/etc/systemd/system/raspiBackup.{service,timer}`, or `/etc/cron.d/raspiBackup` without systemd.
+Without `raspiBackupConfig` the default units of the package (Sundays at 05:00) are used:
+
+```
+systemctl enable --now raspiBackup.timer
+systemctl edit raspiBackup.timer          # other time: [Timer] OnCalendar= and OnCalendar=<new time>
+```
+
+#### Migrate an installation without apt (`-i`, `-U`, menu install)
+
+Add the repository and install the package, see above. `postinst` merges the new options into
+the existing configuration. Configuration, extensions and timers are kept, see
+[Migrate an installation without apt](#16-migrate-an-installation-without-apt).
+
+#### Update (`-U`, menu `P1`)
+
+```
+apt-mark unhold raspibackup               # only if held, raspiBackupConfig asks before
+apt-get update
+apt-get install --only-upgrade raspibackup   # or: apt-get upgrade
+```
+
+The menu `P1` installs `raspibackup=<candidate>` instead, which is the same version.
+`postinst` merges the configuration. `raspiBackupConfig` runs `apt-get update` of the raspiBackup
+repository only (`-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/raspibackup.sources`) once per call,
+for an installation of all repositories.
+
+#### Other versions (`-R`, `-b`, `-S`, `-V`, menu `P2`-`P5`)
+
+See the table above, [Beta versions](#14-beta-versions) and [Revert to a previous release](#15-revert-to-a-previous-release).
+Every option removes a hold first (`apt-mark unhold raspibackup`), `-R` and `P2` set it again
+(`apt-mark hold raspibackup`). `-V <version>` and `P5` install any version of the repository, e.g.
+`raspiBackupConfig -V 0.7.4` or `-V 0.7.5-beta1`, and hold it unless it's the latest release or the
+latest beta and newer than the release. A version with a severe bug (`DEPRECATED`) or one which isn't in the repository is refused.
+
+#### Fix of a branch (`-F m_972`)
+
+See [Fix of a branch for one tester](#26-fix-of-a-branch-for-one-tester). The repository URL is the
+one in `/etc/apt/sources.list.d/raspibackup.sources`.
+
+```
+url=https://framps.github.io/raspiBackup/fixes/m_972
+fix="$(curl -fsSL "$url/latest")"                 # file name of the newest try
+curl -fsSLO "$url/$fix" && curl -fsSLO "$url/$fix.sig"
+gpgv --keyring /usr/share/keyrings/raspibackup-archive-keyring.gpg "$fix.sig" "$fix"
+sudo apt-mark unhold raspibackup
+sudo apt-get install -y --allow-downgrades "./$fix"
+sudo apt-mark hold raspibackup
+```
+
+With a fix installed, `-U` and `P1` install the newest release (`apt-get install raspibackup=<version>`),
+not the candidate of apt, which can be a beta.
+
+#### Sample extensions
+
+`raspiBackupConfig` doesn't install them. Link the ones needed and enable them in the configuration:
+
+```
+ln -s /usr/local/share/raspibackup/extensions/raspiBackup_{mem,temp,disk}_{pre,post}.sh /usr/local/bin/
+# /usr/local/etc/raspiBackup.conf: DEFAULT_EXTENSIONS="mem temp disk"
+```
+
+`apt-get remove` and `purge` delete these links.
+
+#### Uninstall (`raspiBackupConfig -u` or menu uninstall)
+
+`apt-get purge` deletes the package, the timers in `/etc/systemd/system` and `/etc/cron.d`, the links
+to the sample extensions, `/usr/local/etc/raspiBackup.conf`, `raspiBackup.conf~` and `raspiBackup.conf.v*`,
+`/var/lib/raspiBackup` and `/var/log/raspiBackup`. `raspiBackupConfig -u` and the menu uninstall
+additionally delete the files below. Before they start, they list the ones which exist, except the
+configuration, and ask. Without a terminal `-u` answers no and deletes nothing, `-y` answers yes,
+e.g. in scripts:
+
+```
+apt-get purge raspibackup
+rm -f /etc/apt/sources.list.d/raspibackup.sources /usr/share/keyrings/raspibackup-archive-keyring.gpg
+# in addition by raspiBackupConfig -u:
+rm -f /usr/local/bin/raspiBackup_*.sh     # all extensions, also your own ones!
+rm -f /usr/local/etc/raspiBackup*         # e.g. raspiBackup.conf.package, .iservices, .eservices
+rm -f /usr/local/bin/raspiBackup*.*       # versions saved by former updates, e.g. raspiBackup.0.7.3.sh
+rm -f /tmp/raspiBackup*
+```
+
+Neither deletes `/var/backups/raspiBackup-legacy`, the backup of a migrated installation.
+
+### 1.11 How the package is verified
+
+```
+fingerprint built into raspiBackupInstall.sh  (REPO_OWNER_GPG_FINGERPRINT)
+  └─ accepts only that key from repo/raspibackup-archive-keyring.gpg
+     -> /usr/share/keyrings/raspibackup-archive-keyring.gpg
+     -> /etc/apt/sources.list.d/raspibackup.sources  (Signed-By: that keyring only)
+        └─ apt verifies the signature of dists/stable/InRelease
+           └─ SHA256 of Packages
+              └─ SHA256 of raspibackup_<version>_all.deb
+```
+
+A modified package, index or key on GitHub is rejected by apt, on the first installation
+and on every later `apt-get upgrade`. The only thing users have to trust is the fingerprint
+in the installation script:
+
+```
+23A2 E977 F377 FC31 CE44  DC9C 4B9E 02DB ACA4 DD24
+```
+
+`raspiBackupInstall.sh <file.deb>` installs a downloaded package without the repository.
+It verifies `<file.deb>.sig` against the same built-in fingerprint.
+
+#### Verify it yourself (experienced users)
+
+All checks compare against the fingerprint `23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24`.
+Take it from at least two places, e.g. this page and the website, and don't continue if they differ.
+Don't trust the green *Verified* badge on GitHub: it is shown for any key added to the
+GitHub account and for commits made in the web interface (signed by GitHub's key).
+
+1. Get the key by its fingerprint from keys.openpgp.org, independent of GitHub:
+
+   ```
+   gpg --keyserver hkps://keys.openpgp.org --recv-keys 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
+   ```
+
+2. Verify the installation script. It's published with a signed commit on the branch `gh-pages`.
+   The commit has to be signed (`G` or `U`) with the fingerprint above and the downloaded
+   script has to be identical to the one in the commit:
+
+   ```
+   git clone -q --depth 1 --branch gh-pages https://github.com/framps/raspiBackup.git rbk-pages
+   git -C rbk-pages log -1 --format='%G? %GF'
+   # U 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
+   curl -fsSLO https://framps.github.io/raspiBackup/raspiBackupInstall.sh
+   cmp raspiBackupInstall.sh rbk-pages/raspiBackupInstall.sh && echo identical
+   ```
+
+   `U` means good signature from a key you haven't certified yourself, that's fine.
+   `N` (no signature) or `B` (bad signature) or any other fingerprint: don't run the script.
+
+3. Verify the repository index. apt does this on every `apt update`, manually:
+
+   ```
+   curl -fsSLO https://framps.github.io/raspiBackup/dists/stable/InRelease
+   gpg --verify InRelease
+   # Good signature from "framps ..."  Primary key fingerprint: 23A2 E977 F377 FC31 ...
+   ```
+
+4. Verify the package. Its SHA256 has to be listed in `Packages`, whose SHA256 is listed in
+   the signed `InRelease`:
+
+   ```
+   arch=$(dpkg --print-architecture)
+   curl -fsSLO https://framps.github.io/raspiBackup/dists/stable/main/binary-$arch/Packages
+   sed -n '/^SHA256:/,/^[A-Z]/p' InRelease | grep "main/binary-$arch/Packages$"
+   sha256sum Packages                     # has to be the same SHA256 as the line above
+
+   apt-get download raspibackup
+   deb=$(ls raspibackup_*.deb)
+   awk -v RS= -v f="/$deb" 'index($0, f "\n")' Packages | grep '^SHA256:'
+   sha256sum "$deb"                       # has to be the same SHA256 as the line above
+   ```
+
+   `apt-get download` needs the repository added already. Without it download the `.deb`
+   listed under `Filename:` in `Packages` from `https://framps.github.io/raspiBackup/`.
+   For a beta use `beta` instead of `stable`.
+
+---
+
+## 2. Maintainer
+
+### 2.1 One time preparation
 
 ```
 # tools used by the build
@@ -43,13 +658,13 @@ Check these settings:
 | `REPO_BETA_SUITE` | `beta`, has to match `REPO_BETA_SUITE` in `raspiBackupInstall.sh`  |
 | `VERSION_RASPIBACKUP` | version inserted into `raspiBackup` and used for the package, empty = `VERSION` of `raspiBackup.sh` |
 | `DEB_REVISION` | Debian revision appended to the package version for a minor fix, e.g. `1` -> `0.7.5-1`, empty = none |
-| `FIXES` | fix branches in the package, e.g. `m_972 m_965`, empty = branches `m_<issue>` merged since the last tag, see [Fix branches in the package](#fix-branches-in-the-package) |
-| `DEPRECATED` | published versions with a severe bug, e.g. `0.7.5 0.7.6~beta1`, see [Deprecate a version](#deprecate-a-version) |
+| `FIXES` | fix branches in the package, e.g. `m_972 m_965`, empty = branches `m_<issue>` merged since the last tag, see [Fix branches in the package](#24-fix-branches-in-the-package) |
+| `DEPRECATED` | published versions with a severe bug, e.g. `0.7.5 0.7.6~beta1`, see [Deprecate a version](#27-deprecate-a-version) |
 
 GitHub Pages is already enabled (repository settings -> Pages -> Deploy from a branch ->
 `gh-pages`, `/ (root)`). Nothing else has to be done on GitHub.
 
-### Every release
+### 2.2 Every release
 
 ```
 # 1. Set a new, higher version in raspiBackup.sh, e.g. VERSION="0.7.5"
@@ -109,7 +724,7 @@ shown by `build/publishRepo.sh --dry-run` or `--list`.
 A fix branch build like `0.8.1-m-972` is dangerous in suite `stable`: apt reads it as release
 `0.8.1-m` plus revision `972`, so it sorts above every hotfix `0.8.1-m1`, `0.8.1-m2`, ... Users who
 installed it never get a hotfix of `0.8.1`. So `makePackage.sh` and `buildRepo.sh` refuse to add it to a
-suite. Build a fix for the tester with `--fix <try>`, see [Fix of a branch for one tester](#fix-of-a-branch-for-one-tester).
+suite. Build a fix for the tester with `--fix <try>`, see [Fix of a branch for one tester](#26-fix-of-a-branch-for-one-tester).
 
 Notes:
 
@@ -129,115 +744,16 @@ Notes:
   release candidates, users of an alpha also newer alphas. A pre-release is only reported if it's
   the newest one. The update menu of `raspiBackupConfig` (and `-b`) offers all of them.
   Deprecated versions are marked in the repository as well, see
-  [Deprecate a version](#deprecate-a-version). A package installation doesn't download
+  [Deprecate a version](#27-deprecate-a-version). A package installation doesn't download
   `raspiBackup.properties` any more, only installations without apt still read it.
-- All published versions stay in the repository (unless removed with `--remove`, see section 4),
+- All published versions stay in the repository (unless removed with `--remove`, see [Revert a faulty release](#28-revert-a-faulty-release)),
   so users can always go back.
   `publishRepo.sh` copies packages published earlier but missing locally back into `repo/`,
   so you can publish from any system.
 - Neither `build/deb/` nor `build/repo/` are committed to `master`. The packages exist on
   `gh-pages` only.
 
-### Fix branches in the package
-
-Which fix branch went into which version is recorded automatically, nothing has to be
-documented by hand. The branch number is the issue number: `m_972` fixes issue #972.
-
-`makePackage.sh` writes two own fields into the package:
-
-| Field | Content |
-|-------|---------|
-| `Fixes` | fix branches in the package, e.g. `m_972 m_965`. `makePackage.sh` takes the branches `m_<issue>` merged since the last tag (`Merge branch 'm_972'`, `Merge pull request #.. from ../m_972`). Set `FIXES` in `build.conf` if that's wrong or incomplete, e.g. for a squash merge |
-| `Git-Commit` | commit the package was built from |
-
-They are also listed in the Debian changelog (`apt changelog raspibackup`). Every version in the
-repository shows them, on GitHub (`dists/stable/main/binary-armhf/Packages` on branch `gh-pages`)
-and on every system with the repository:
-
-```
-apt-cache show raspibackup | grep -E '^(Version|Fixes):'
-```
-
-Git tags and GitHub releases aren't created by the scripts, they are created manually. The last tag
-is the start for `Fixes` and the changelog of the next package.
-
-### Deprecate a version
-
-A published version with a severe bug is marked as deprecated in the signed package index.
-apt itself has no such mark: the usual way is to publish a fixed version, which `apt upgrade`
-installs and raspiBackup reports. The mark in addition reaches the users who don't update or keep
-a version (`-R`, `apt-mark hold`), and keeps the version from being offered again.
-
-```
-# 1. List the version in build.conf, versions separated by blanks or commas
-DEPRECATED="0.7.5"
-
-# 2. Check and publish, publishRepo.sh recreates and signs the package index (buildRepo.sh).
-#    No package has to be built.
-build/publishRepo.sh --dry-run      # lists the versions with 'deprecated'
-build/publishRepo.sh
-```
-
-- `buildRepo.sh` adds the field `Deprecated: yes` to these versions in the package index
-  (`apt-cache show raspibackup=0.7.5`). The packages stay in the pool: apt has to know a version,
-  so its users get the warning.
-- An entry includes all versions derived from it: `0.7.5` deprecates `0.7.5-1`, `0.7.5-m1`,
-  `0.7.5~beta1`, `0.7.5~rc1`, ..., but not `0.7.50`. Debian versions and `VERSION` of raspiBackup
-  (`0.7.6-beta1`) are both accepted. `buildRepo.sh` warns about an entry which matches no version.
-- raspiBackup warns users of a deprecated version at the start of every run (RBK0135W, three times)
-  and sends the eMail even with `MAIL_ON_ERROR_ONLY`. Telegram, Pushover and Slack get 💀 in their
-  notification if they are configured to send messages. It never reports a deprecated version as
-  update or beta. `SKIP_DEPRECATED` in the configuration
-  of raspiBackup suppresses the warning for a version.
-- raspiBackup also tells users of a deprecated version how to get rid of it. If there is a newer
-  version which isn't deprecated, it reports it with `raspiBackupConfig -U` (menu `M3`, `P1`) after
-  every run, not only three times like other updates. Otherwise it offers to revert (RBK0368I) to
-  the version `raspiBackupConfig` installs: the previous release with `-R` (menu `P2`), for a
-  beta the release with `-S` (menu `P4`). Without such a version there is only the warning.
-- `raspiBackupConfig` never offers a deprecated version (menu `P1`-`P4`, `-U`, `-R`, `-b`, `-S`).
-  If `apt upgrade` would install a deprecated version, `-U` installs the newest one which isn't
-  deprecated. raspiBackup tells the user to update with `raspiBackupConfig -U` or menu `M3` (`P1`).
-  A plain `apt upgrade` still installs it, so publish a fixed version soon.
-- raspiBackup reads the mark from the local package index, which `apt-daily` and raspiBackup
-  itself (once a day) update. A changed mark reaches the users within a day.
-- Fixes of a branch for one tester (`-F`) aren't in the package index and are never deprecated.
-- Installations without apt still read `DEPRECATED` of `raspiBackup.properties` on `master`.
-
-### Installations without apt
-
-Installations with `raspiBackupInstallUI.sh` or `install.sh` don't know the apt repository. They
-read `published/` on `master`: `raspiBackup.properties` for new versions, `raspiBackup.sh` for
-`raspiBackup.sh -U` and `raspiBackupInstallUI.sh` for the update of the installer. To bring them
-to the package (see [Migrate an installation without apt](#migrate-an-installation-without-apt)),
-publish the current code there once after the first package release, and with every release
-which should be announced to them:
-
-```
-# 1. Use a version higher than the one of the installations without apt (0.7.4):
-#    VERSION in raspiBackup.sh and VERSION in properties/raspiBackup.properties. Commit and push them.
-#    publish.sh inserts VERSION of raspiBackup.sh into raspiBackupInstallUI.sh and as
-#    VERSION_INSTALLER into the properties, it's higher than the installer 0.5 out there.
-
-# 2. Publish raspiBackup.sh, raspiBackupConfig.sh (also as raspiBackupInstallUI.sh),
-#    the config templates and raspiBackup.properties into published/ and commit them on master
-./publish.sh master
-```
-
-Then
-
-- `raspiBackup.sh` reports the new version and `raspiBackup.sh -U` installs the current
-  `raspiBackup.sh`. Without the package it reports after every backup how to migrate (RBK0367W)
-  and `-U` shows the same instead of updating.
-- `raspiBackupInstallUI.sh` offers the update of the installer. The updated installer is
-  `raspiBackupConfig` and offers the migration at its start and in the update menu.
-- `install.sh` starts `raspiBackupConfig`, which offers the migration as well.
-
-### Beta versions
-
-Betas are built and published like a release but with a version like `0.7.5-beta1`,
-see [section 3](#3-beta-versions).
-
-### Version numbers
+### 2.3 Version numbers
 
 | Purpose                           | `VERSION`         | Debian version     | Where                                   |
 |-----------------------------------|-------------------|--------------------|-----------------------------------------|
@@ -245,7 +761,7 @@ see [section 3](#3-beta-versions).
 | release                           | `0.7.5`           | `0.7.5`            | suite `stable`                          |
 | minor fix, not reported          | `0.7.5`           | `0.7.5-1`          | suite `stable`, `DEB_REVISION="1"`      |
 | hotfix for all users              | `0.7.5-m1`        | `0.7.5-m1`         | suite `stable`                          |
-| fix of a branch for one tester    | `0.7.5-m_972`     | `0.7.5-m1+m972.1`  | in no suite, `repo/fixes/m_972`, see [below](#fix-of-a-branch-for-one-tester) |
+| fix of a branch for one tester    | `0.7.5-m_972`     | `0.7.5-m1+m972.1`  | in no suite, `repo/fixes/m_972`, see [below](#26-fix-of-a-branch-for-one-tester) |
 
 They sort in this order, so every version is replaced by the next public one:
 
@@ -284,7 +800,94 @@ They sort in this order, so every version is replaced by the next public one:
 | test version before `0.7.6`           | `0.7.6~beta1`      | as beta available            | `raspiBackupConfig -b`, `apt-get install -t beta`, `raspiBackupInstall.sh --beta` |
 | fix of a branch, tested by one user   | `0.7.5-m1+m972.1`  | no, never offered to others  | the tester with `raspiBackupConfig -F m_972`      |
 
-### Fix of a branch for one tester
+### 2.4 Fix branches in the package
+
+Which fix branch went into which version is recorded automatically, nothing has to be
+documented by hand. The branch number is the issue number: `m_972` fixes issue #972.
+
+`makePackage.sh` writes two own fields into the package:
+
+| Field | Content |
+|-------|---------|
+| `Fixes` | fix branches in the package, e.g. `m_972 m_965`. `makePackage.sh` takes the branches `m_<issue>` merged since the last tag (`Merge branch 'm_972'`, `Merge pull request #.. from ../m_972`). Set `FIXES` in `build.conf` if that's wrong or incomplete, e.g. for a squash merge |
+| `Git-Commit` | commit the package was built from |
+
+They are also listed in the Debian changelog (`apt changelog raspibackup`). Every version in the
+repository shows them, on GitHub (`dists/stable/main/binary-armhf/Packages` on branch `gh-pages`)
+and on every system with the repository:
+
+```
+apt-cache show raspibackup | grep -E '^(Version|Fixes):'
+```
+
+Git tags and GitHub releases aren't created by the scripts, they are created manually. The last tag
+is the start for `Fixes` and the changelog of the next package.
+
+### 2.5 Beta versions
+
+#### How it works
+
+The repository has two suites. Both share the packages in `pool/`:
+
+| Suite    | Contains                                    | Installed by apt                          |
+|----------|---------------------------------------------|-------------------------------------------|
+| `stable` | releases and hotfixes, e.g. `0.7.4`, `0.7.4-m972` | always, the default                 |
+| `beta`   | all versions containing `~`, e.g. `0.7.5~beta1`, `0.7.5~rc1` | only on request          |
+
+`buildRepo.sh` sorts the packages into the suites by their version. The `Release` file of
+`beta` is marked `NotAutomatic: yes` and `ButAutomaticUpgrades: yes`. So apt
+
+- never installs a beta by itself, not even with `apt-get upgrade`,
+- installs a beta only with `apt-get install -t beta raspibackup`,
+- keeps an installed beta updated to newer betas and finally to the release.
+
+`makePackage.sh` converts the suffixes `-alpha`, `-beta` and `-rc` of `VERSION` in `raspiBackup.sh`
+to `~alpha`, `~beta` and `~rc`, e.g. `0.7.5-beta1` to `0.7.5~beta1`. A `~` sorts before
+everything, even before the end of the version:
+
+```
+0.7.4 < 0.7.4-m972 < 0.7.5~beta1 < 0.7.5~beta2 < 0.7.5~rc1 < 0.7.5 < 0.7.5-m1
+```
+
+Without `~` a beta `0.7.5-beta1` would be newer than the release `0.7.5` and the release
+would never be installed on systems running the beta.
+
+#### Publish a beta
+
+```
+# 1. Set the beta version in raspiBackup.sh and commit it. Only committed changes are packaged!
+#    VERSION="0.7.5-beta1"
+git commit -am "Beta 0.7.5-beta1"
+git push
+
+# 2. Build, sign and add the package to the local repository. It goes into the suite beta.
+build/makePackage.sh
+
+# 3. Publish the repository on GitHub Pages
+build/publishRepo.sh
+
+# 4. Check after one or two minutes that the beta is online
+curl -fsS https://framps.github.io/raspiBackup/dists/beta/main/binary-armhf/Packages | grep ^Version
+```
+
+Next steps:
+
+| Step                         | `VERSION` in raspiBackup.sh | Result for beta testers on their next `apt-get upgrade` |
+|------------------------------|-----------------------------|---------------------------------------------------------|
+| fix bugs in the beta         | `0.7.5-beta2`, `0.7.5-beta3`, ... | get the new beta                                  |
+| release candidate (optional) | `0.7.5-rc1`                 | get the release candidate                               |
+| final release, see [Every release](#22-every-release) | `0.7.5`                     | get the release and are back on `stable`                |
+
+Notes:
+
+- **Every beta build needs a new, higher version** (`beta1`, `beta2`, ...). A rebuild with
+  the same version won't reach beta testers.
+- Nothing has to be removed from `beta` after the release. Old betas stay in the repository
+  but are never installed again, because the release is newer.
+- To give up a beta, publish the release or a new beta which contains the good code.
+  Beta testers can also revert themselves, see below.
+
+### 2.6 Fix of a branch for one tester
 
 A fix is developed on a fix branch `m_<issue>`, e.g. `m_972` for issue #972, with
 `VERSION="0.7.5-m_972"` in `raspiBackup.sh`. Before it's merged, the user who reported the issue
@@ -364,534 +967,53 @@ build/buildRepo.sh                          # re-create and re-sign the reposito
 git fetch origin gh-pages && git ls-tree -r --name-only FETCH_HEAD pool   # published versions
 ```
 
----
+### 2.7 Deprecate a version
 
-## 2. Install and update
-
-```
-curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash
-```
-
-The script adds the repository and installs `raspibackup`. It isn't stored and isn't part of the package,
-its log is written to `/tmp/raspiBackupInstall.XXXXXX.log`. Options are passed with `bash -s -- <options>`. Then configure raspiBackup
-(backup path, backup type, timer, ...) with
+A published version with a severe bug is marked as deprecated in the signed package index.
+apt itself has no such mark: the usual way is to publish a fixed version, which `apt upgrade`
+installs and raspiBackup reports. The mark in addition reaches the users who don't update or keep
+a version (`-R`, `apt-mark hold`), and keeps the version from being offered again.
 
 ```
-sudo raspiBackupConfig
-```
-
-`raspiBackupConfig` detects the package installation. It offers the configuration.
-Users not familiar with apt can update and uninstall raspiBackup
-with `sudo raspiBackupConfig -U` and `sudo raspiBackupConfig -u` (asks before, `-y` answers yes). `-i` isn't available,
-the package is already installed. Every action of `raspiBackupConfig` and the apt commands
-with the same result are listed in
-[What raspiBackupConfig does, and the same with apt](#what-raspibackupconfig-does-and-the-same-with-apt).
-
-### Install without any question
-
-```
-curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- -y          # latest release
-curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- -y --beta   # latest beta
-./raspiBackupInstall.sh -y raspibackup_1.0.deb                                                 # a local package and its .sig
-```
-
-`-y` answers all questions of the installer with yes: the installation itself, missing `curl` or
-`gnupg`, and the release of a hold. An installation without apt is migrated without a question, too
-(it's saved before, see [Migrate an installation without apt](#migrate-an-installation-without-apt)).
-`raspiBackupConfig` isn't started afterwards: there is a default configuration but no backup timer
-is enabled.
-
-Questions are read from the terminal and not from stdin, which is the script itself. So
-`yes | ...` doesn't work. `sudo` may still ask for a password, run the script as root then
-(`... | sudo bash -s -- -y`).
-
-`sudo raspiBackupConfig -u -y` uninstalls raspiBackup without a question. It also deletes the
-configuration and own extensions.
-
-### The update menu
-
-The menu `M3 Manage versions` of `raspiBackupConfig` runs `apt-get update` and offers
-the apt commands described below:
-
-| Option | apt command | Available if |
-|--------|-------------|--------------|
-| `P1` Update current release | `apt-get install raspibackup=<candidate>` | apt's candidate is newer: the latest release, or for an installed beta the latest beta or the release which follows it |
-| `P2` Revert to previous release | `apt-get install --allow-downgrades raspibackup=<previous>` and `apt-mark hold` | a release is installed and an older one exists |
-| `P3` Install or update beta | `apt-get install raspibackup=<latest beta>` | a newer beta exists |
-| `P4` Revert from beta to current release | `apt-get install --allow-downgrades raspibackup=<latest stable>` | a beta is installed |
-| `P5` Install another version | `apt-get install --allow-downgrades raspibackup=<version>`, `apt-mark hold` unless it's the latest release or a newer latest beta | another version without a severe bug exists, the menu lists them |
-
-Every option removes a hold first. Afterwards `raspiBackupConfig` restarts with the installed version.
-
-Without the menu:
-
-- `sudo raspiBackupConfig -U` updates the installed release, or an installed beta to the latest
-  beta or the release which follows it, like `P1`.
-- `sudo raspiBackupConfig -R` reverts to the previous release and holds it, like `P2`.
-- `sudo raspiBackupConfig -b` installs or updates the latest beta, like `P3`.
-- `sudo raspiBackupConfig -S` reverts a beta to the current release, like `P4`.
-
-If the installed version is held, the options and the menu ask the same question before they
-change it. Without a terminal (e.g. cron) the options answer no. If the menu shows an item as
-not available, the option ends with an error (`-U` reports that the latest version is installed).
-
-The menu and the options update the package index of the raspiBackup repository on every call,
-so a new version is offered right after it was published (GitHub Pages may deliver the old index
-for a few minutes). The other repositories are only updated for an installation. `-f` is ignored.
-
-Updates afterwards:
-
-```
-sudo apt-get update && sudo apt-get upgrade
-```
-
-To test beta versions see [section 3](#3-beta-versions).
-
-### Migrate an installation without apt
-
-raspiBackup installed with `raspiBackupInstallUI.sh` or `install.sh` doesn't get updates any more.
-Any of these commands replaces it by the package:
-
-```
-curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash   # reports the installation found and migrates it
-
-sudo raspiBackupInstallUI.sh                # update the installer in the update menu, then accept the migration
-sudo raspiBackupInstallUI.sh -U             # updates the installer, call it a second time to migrate
-```
-
-The migration adds the repository and installs the package. dpkg replaces `raspiBackup.sh` and
-`raspiBackupInstallUI.sh` in `/usr/local/bin` by links to `raspiBackup` and `raspiBackupConfig`
-because they aren't owned by any package. Kept are
-
-- the configuration `/usr/local/etc/raspiBackup.conf`, new options are added (saved as `raspiBackup.conf~` before)
-- the extensions `/usr/local/bin/raspiBackup_*.sh`
-- the systemd units in `/etc/systemd/system` or `/etc/cron.d/raspiBackup`, they still call
-  `/usr/local/bin/raspiBackup.sh`
-- the versions saved by former updates, `/usr/local/bin/raspiBackup.<version>.sh`.
-  They aren't needed any more and can be deleted.
-
-#### Revert the migration
-
-Before dpkg unpacks the package, `preinst` saves the former installation in
-`/var/backups/raspiBackup-legacy/files` (`raspiBackup.sh`, `raspiBackupInstallUI.sh`, extensions,
-configuration, systemd units or cron file, whether the timer was enabled) together with
-`revertMigration.sh`. The directory isn't deleted by `apt-get purge`. A later migration replaces it.
-
-```
-sudo /var/backups/raspiBackup-legacy/revertMigration.sh        # asks before it starts, -y doesn't ask
-```
-
-It needs neither the package nor network access and
-
-1. removes the package with `apt-get remove` (not purge) and its apt repository
-2. restores `raspiBackup.sh`, `raspiBackupInstallUI.sh` and their links `raspiBackup` and `raspiBackupInstallUI`
-3. restores the extensions and the configuration; the configuration of the package is kept as `raspiBackup.conf.package`
-4. restores the systemd units or the cron file and enables the timer again if it was enabled
-
-raspiBackup then runs as before the migration. It still reports the migration after the backup,
-because `published/` announces the package.
-
-Uninstall:
-
-```
-sudo apt-get remove raspibackup        # keeps the configuration, deletes the timer
-sudo apt-get purge raspibackup         # also deletes configuration and its saved copies, state and logs
-sudo rm /etc/apt/sources.list.d/raspibackup.sources /usr/share/keyrings/raspibackup-archive-keyring.gpg
-```
-
-`sudo raspiBackupConfig -u` deletes more files, see
-[Uninstall](#uninstall-raspibackupconfig--u-or-menu-uninstall) below.
-
-### Files installed
-
-| File | |
-|------|-|
-| `/usr/local/bin/raspiBackup`, `raspiBackup.sh` | raspiBackup, `raspiBackup.sh` is a link for former installations |
-| `/usr/local/bin/raspiBackupConfig` | configuration |
-| `/usr/local/bin/raspiBackupInstallUI`, `raspiBackupInstallUI.sh` | links to `raspiBackupConfig`, the former installer |
-| `/usr/local/etc/raspiBackup.conf` | configuration, created on first installation from a template |
-| `/usr/local/share/raspibackup/` | configuration templates |
-| `/usr/local/share/raspibackup/extensions/` | sample extensions and their README |
-| `/usr/local/lib/systemd/system/raspiBackup.{service,timer}` | default systemd units |
-| `/etc/systemd/system/raspiBackup.{service,timer}` | units configured by `raspiBackupConfig`, take precedence |
-
-The configuration isn't managed by dpkg (no conffile), so dpkg never replaces it and there are
-no questions about it during `apt-get upgrade`. A configuration of a former installation with the
-curl script is used as it is. Before every update or version change the configuration is saved as `raspiBackup.conf~`.
-
-After every installation, update or version change, also a plain `apt-get upgrade`, `postinst`
-calls `raspiBackupConfig -m`. It adds new options of the template
-`/usr/local/share/raspibackup/raspiBackup_{en,de}.conf` to the configuration and comments out options
-which no longer exist, but only if the template has a newer config version than the configuration.
-Existing values aren't changed. The configuration before the merge is saved as
-`raspiBackup.conf.v<config version>`, `apt-get purge` deletes these copies like the configuration
-because they may contain passwords. A downgrade doesn't change it. If the merge fails, the package
-is installed anyway and `raspiBackupConfig` offers the merge when it's started.
-
-### Files raspiBackup writes
-
-Besides the backups, raspiBackup keeps information in these files.
-
-#### State between runs: `/var/lib/raspiBackup/`
-
-Created when it's needed first, deleted by `apt-get purge` and `raspiBackupConfig -u`.
-
-| File | Content | Used for |
-|------|---------|----------|
-| `restore.reminder` | `<yyyymm> <count>`: month the reminder period started, number of reminders so far | reminder to test a restore every `RESTORE_REMINDER_INTERVAL` months (default 6), `RESTORE_REMINDER_REPEAT` times (default 3). Only if `RESTORE_REMINDER_INTERVAL` > 0 |
-| `report.counter` | number of reminders left | reminder about backups with the names used before release 0.7, `OLD_REMINDER_REPEAT` times (default 5) |
-| `package.reminder` | `<version> <count>`: last reported update, number of reports | an update is reported at most 3 times, every time while the installed version is deprecated. A newer version restarts the count. Package only |
-| `package.index` | only its time stamp | `apt-get update` of the raspiBackup repository at most once a day. Package only |
-
-#### Configuration
-
-| File | Written by |
-|------|------------|
-| `/usr/local/etc/raspiBackup.conf` | `postinst` from the template, `raspiBackupConfig` (menu, `-m` merge) |
-| `/usr/local/etc/raspiBackup.conf~` | `postinst`, copy of the existing configuration at every installation, update or version change |
-| `/usr/local/etc/raspiBackup.conf.v<config version>` | `raspiBackupConfig -m`, copy before a merge |
-| `~/.raspiBackup.conf`, `./.raspiBackup.conf`, option `-f <file>` | the user. Read after the one in `/usr/local/etc` and override its options. `~` is the home of the user who called `sudo` |
-
-raspiBackup itself only reads the configuration.
-
-#### Log and messages of a run
-
-raspiBackup writes the log (`.log`) and the messages (`.msg`) to `/tmp` while it runs and copies
-them at the end to the log target (`DEFAULT_LOG_OUTPUT`, option `-L`). A restore uses `.logr` and `.msgr`.
-
-| Log target | Files |
-|------------|-------|
-| `Backup` (default) | `<backup directory>/raspiBackup.log`, `raspiBackup.msg` |
-| `Varlog` | `/var/log/raspiBackup/<hostname>.log`, `.msg`, appended. Deleted by `apt-get purge` |
-| `Current` | `~/raspiBackup.log`, `~/raspiBackup.msg` of the calling user. Also used if the backup failed with target `Backup`, the backup directory was deleted or `-F` (fake) is used |
-| `-L <file>` | `<file>.log`, `<file>.msg` |
-
-#### In the backup directory
-
-Every backup contains, besides the data, the partition layout needed for a restore:
-`<hostname>-backup.sfdisk` and `.mbr`, for tar and rsync backups also the boot partition as
-`.img` (dd) or `.tmg` (tar). Partition oriented backups have `.blkid`, `.parted` and `.fdisk` in
-addition. In rsync backups unchanged files are hard links to the ones of the previous backup.
-
-#### Until the next reboot: `/tmp`
-
-| File | Content |
-|------|---------|
-| `/tmp/raspiBackup.vars` | after every run as root: `BACKUP_TARGETDIR`, `BACKUP_TARGETFILE`, `MSG_FILE` and `LOG_FILE` of the last run, e.g. for own scripts |
-| `/tmp/raspiBackup.properties` | properties file downloaded from `master`. Installations without apt only, the package gets new and deprecated versions from the repository |
-| `/tmp/raspiBackup.log`, `.msg`, `.logf`, `/tmp/<pid>.sfdisk`, `/tmp/raspiBackup_mnt*` | log, messages, mount points and partition table while raspiBackup runs, removed or moved at the end |
-
-#### Written by raspiBackupConfig and the package
-
-| File | Content |
-|------|---------|
-| `/etc/apt/sources.list.d/raspibackup.sources`, `/usr/share/keyrings/raspibackup-archive-keyring.gpg` | the apt repository and its key, `raspiBackupInstall.sh` and `raspiBackupConfig` (install, migration). Deleted by `raspiBackupConfig -u` |
-| `/etc/systemd/system/raspiBackup.{service,timer}`, `/etc/cron.d/raspiBackup` | the backup timer configured with `raspiBackupConfig` |
-| `/var/backups/raspiBackup-legacy/` | the installation without apt, saved by `preinst` during the migration, with `revertMigration.sh` |
-
-### What raspiBackupConfig does, and the same with apt
-
-`raspiBackupConfig` only runs apt and a few file operations. Everything can be done manually
-with the same result. Commands need root, e.g. `sudo -i`.
-
-#### Add the repository (`-i`, menu install, migration)
-
-Same as `raspiBackupInstall.sh`. `raspiBackupConfig` accepts the key only if it has the fingerprint
-`23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24`, is valid, and keeps only this key in the keyring.
-
-```
-curl -fsSL -o /tmp/raspibackup-archive-keyring.gpg https://framps.github.io/raspiBackup/raspibackup-archive-keyring.gpg
-gpg --show-keys /tmp/raspibackup-archive-keyring.gpg        # check: 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
-install -m 644 /tmp/raspibackup-archive-keyring.gpg /usr/share/keyrings/raspibackup-archive-keyring.gpg
-cat > /etc/apt/sources.list.d/raspibackup.sources <<EOF
-Types: deb
-URIs: https://framps.github.io/raspiBackup
-Suites: stable beta
-Components: main
-Signed-By: /usr/share/keyrings/raspibackup-archive-keyring.gpg
-EOF
-```
-
-An existing repository isn't changed. Only if `Suites:` misses `beta`, `raspiBackupConfig` adds it
-before every `apt-get update` (installations made before the beta suite existed).
-
-#### Install (`-i`, menu install)
-
-```
-apt-get update
-apt-get install raspibackup
-```
-
-`postinst` creates `/usr/local/etc/raspiBackup.conf` from the German template if `LANG` starts with `de`,
-otherwise from the English one. `raspiBackupConfig` uses the language selected in its menu instead.
-To change the language of a new configuration manually:
-
-```
-install -m 600 /usr/local/share/raspibackup/raspiBackup_de.conf /usr/local/etc/raspiBackup.conf   # replaces the configuration!
-```
-
-`raspiBackupConfig` also writes the selected settings into the configuration and creates a disabled timer:
-`/etc/systemd/system/raspiBackup.{service,timer}`, or `/etc/cron.d/raspiBackup` without systemd.
-Without `raspiBackupConfig` the default units of the package (Sundays at 05:00) are used:
-
-```
-systemctl enable --now raspiBackup.timer
-systemctl edit raspiBackup.timer          # other time: [Timer] OnCalendar= and OnCalendar=<new time>
-```
-
-#### Migrate an installation without apt (`-i`, `-U`, menu install)
-
-Add the repository and install the package, see above. `postinst` merges the new options into
-the existing configuration. Configuration, extensions and timers are kept, see
-[Migrate an installation without apt](#migrate-an-installation-without-apt).
-
-#### Update (`-U`, menu `P1`)
-
-```
-apt-mark unhold raspibackup               # only if held, raspiBackupConfig asks before
-apt-get update
-apt-get install --only-upgrade raspibackup   # or: apt-get upgrade
-```
-
-The menu `P1` installs `raspibackup=<candidate>` instead, which is the same version.
-`postinst` merges the configuration. `raspiBackupConfig` runs `apt-get update` of the raspiBackup
-repository only (`-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/raspibackup.sources`) once per call,
-for an installation of all repositories.
-
-#### Other versions (`-R`, `-b`, `-S`, `-V`, menu `P2`-`P5`)
-
-See the table above and [section 3](#3-beta-versions) and [section 4](#4-revert-to-a-previous-release).
-Every option removes a hold first (`apt-mark unhold raspibackup`), `-R` and `P2` set it again
-(`apt-mark hold raspibackup`). `-V <version>` and `P5` install any version of the repository, e.g.
-`raspiBackupConfig -V 0.7.4` or `-V 0.7.5-beta1`, and hold it unless it's the latest release or the
-latest beta and newer than the release. A version with a severe bug (`DEPRECATED`) or one which isn't in the repository is refused.
-
-#### Fix of a branch (`-F m_972`)
-
-See [Fix of a branch for one tester](#fix-of-a-branch-for-one-tester). The repository URL is the
-one in `/etc/apt/sources.list.d/raspibackup.sources`.
-
-```
-url=https://framps.github.io/raspiBackup/fixes/m_972
-fix="$(curl -fsSL "$url/latest")"                 # file name of the newest try
-curl -fsSLO "$url/$fix" && curl -fsSLO "$url/$fix.sig"
-gpgv --keyring /usr/share/keyrings/raspibackup-archive-keyring.gpg "$fix.sig" "$fix"
-sudo apt-mark unhold raspibackup
-sudo apt-get install -y --allow-downgrades "./$fix"
-sudo apt-mark hold raspibackup
-```
-
-With a fix installed, `-U` and `P1` install the newest release (`apt-get install raspibackup=<version>`),
-not the candidate of apt, which can be a beta.
-
-#### Sample extensions
-
-`raspiBackupConfig` doesn't install them. Link the ones needed and enable them in the configuration:
-
-```
-ln -s /usr/local/share/raspibackup/extensions/raspiBackup_{mem,temp,disk}_{pre,post}.sh /usr/local/bin/
-# /usr/local/etc/raspiBackup.conf: DEFAULT_EXTENSIONS="mem temp disk"
-```
-
-`apt-get remove` and `purge` delete these links.
-
-#### Uninstall (`raspiBackupConfig -u` or menu uninstall)
-
-`apt-get purge` deletes the package, the timers in `/etc/systemd/system` and `/etc/cron.d`, the links
-to the sample extensions, `/usr/local/etc/raspiBackup.conf`, `raspiBackup.conf~` and `raspiBackup.conf.v*`,
-`/var/lib/raspiBackup` and `/var/log/raspiBackup`. `raspiBackupConfig -u` and the menu uninstall
-additionally delete the files below. Before they start, they list the ones which exist, except the
-configuration, and ask. Without a terminal `-u` answers no and deletes nothing, `-y` answers yes,
-e.g. in scripts:
-
-```
-apt-get purge raspibackup
-rm -f /etc/apt/sources.list.d/raspibackup.sources /usr/share/keyrings/raspibackup-archive-keyring.gpg
-# in addition by raspiBackupConfig -u:
-rm -f /usr/local/bin/raspiBackup_*.sh     # all extensions, also your own ones!
-rm -f /usr/local/etc/raspiBackup*         # e.g. raspiBackup.conf.package, .iservices, .eservices
-rm -f /usr/local/bin/raspiBackup*.*       # versions saved by former updates, e.g. raspiBackup.0.7.3.sh
-rm -f /tmp/raspiBackup*
-```
-
-Neither deletes `/var/backups/raspiBackup-legacy`, the backup of a migrated installation.
-
----
-
-## 3. Beta versions
-
-### How it works
-
-The repository has two suites. Both share the packages in `pool/`:
-
-| Suite    | Contains                                    | Installed by apt                          |
-|----------|---------------------------------------------|-------------------------------------------|
-| `stable` | releases and hotfixes, e.g. `0.7.4`, `0.7.4-m972` | always, the default                 |
-| `beta`   | all versions containing `~`, e.g. `0.7.5~beta1`, `0.7.5~rc1` | only on request          |
-
-`buildRepo.sh` sorts the packages into the suites by their version. The `Release` file of
-`beta` is marked `NotAutomatic: yes` and `ButAutomaticUpgrades: yes`. So apt
-
-- never installs a beta by itself, not even with `apt-get upgrade`,
-- installs a beta only with `apt-get install -t beta raspibackup`,
-- keeps an installed beta updated to newer betas and finally to the release.
-
-`makePackage.sh` converts the suffixes `-alpha`, `-beta` and `-rc` of `VERSION` in `raspiBackup.sh`
-to `~alpha`, `~beta` and `~rc`, e.g. `0.7.5-beta1` to `0.7.5~beta1`. A `~` sorts before
-everything, even before the end of the version:
-
-```
-0.7.4 < 0.7.4-m972 < 0.7.5~beta1 < 0.7.5~beta2 < 0.7.5~rc1 < 0.7.5 < 0.7.5-m1
-```
-
-Without `~` a beta `0.7.5-beta1` would be newer than the release `0.7.5` and the release
-would never be installed on systems running the beta.
-
-### Publish a beta (maintainer)
-
-```
-# 1. Set the beta version in raspiBackup.sh and commit it. Only committed changes are packaged!
-#    VERSION="0.7.5-beta1"
-git commit -am "Beta 0.7.5-beta1"
-git push
-
-# 2. Build, sign and add the package to the local repository. It goes into the suite beta.
-build/makePackage.sh
-
-# 3. Publish the repository on GitHub Pages
+# 1. List the version in build.conf, versions separated by blanks or commas
+DEPRECATED="0.7.5"
+
+# 2. Check and publish, publishRepo.sh recreates and signs the package index (buildRepo.sh).
+#    No package has to be built.
+build/publishRepo.sh --dry-run      # lists the versions with 'deprecated'
 build/publishRepo.sh
-
-# 4. Check after one or two minutes that the beta is online
-curl -fsS https://framps.github.io/raspiBackup/dists/beta/main/binary-armhf/Packages | grep ^Version
 ```
 
-Next steps:
+- `buildRepo.sh` adds the field `Deprecated: yes` to these versions in the package index
+  (`apt-cache show raspibackup=0.7.5`). The packages stay in the pool: apt has to know a version,
+  so its users get the warning.
+- An entry includes all versions derived from it: `0.7.5` deprecates `0.7.5-1`, `0.7.5-m1`,
+  `0.7.5~beta1`, `0.7.5~rc1`, ..., but not `0.7.50`. Debian versions and `VERSION` of raspiBackup
+  (`0.7.6-beta1`) are both accepted. `buildRepo.sh` warns about an entry which matches no version.
+- raspiBackup warns users of a deprecated version at the start of every run (RBK0135W, three times)
+  and sends the eMail even with `MAIL_ON_ERROR_ONLY`. Telegram, Pushover and Slack get 💀 in their
+  notification if they are configured to send messages. It never reports a deprecated version as
+  update or beta. `SKIP_DEPRECATED` in the configuration
+  of raspiBackup suppresses the warning for a version.
+- raspiBackup also tells users of a deprecated version how to get rid of it. If there is a newer
+  version which isn't deprecated, it reports it with `raspiBackupConfig -U` (menu `M3`, `P1`) after
+  every run, not only three times like other updates. Otherwise it offers to revert (RBK0368I) to
+  the version `raspiBackupConfig` installs: the previous release with `-R` (menu `P2`), for a
+  beta the release with `-S` (menu `P4`). Without such a version there is only the warning.
+- `raspiBackupConfig` never offers a deprecated version (menu `P1`-`P4`, `-U`, `-R`, `-b`, `-S`).
+  If `apt upgrade` would install a deprecated version, `-U` installs the newest one which isn't
+  deprecated. raspiBackup tells the user to update with `raspiBackupConfig -U` or menu `M3` (`P1`).
+  A plain `apt upgrade` still installs it, so publish a fixed version soon.
+- raspiBackup reads the mark from the local package index, which `apt-daily` and raspiBackup
+  itself (once a day) update. A changed mark reaches the users within a day.
+- Fixes of a branch for one tester (`-F`) aren't in the package index and are never deprecated.
+- Installations without apt still read `DEPRECATED` of `raspiBackup.properties` on `master`.
 
-| Step                         | `VERSION` in raspiBackup.sh | Result for beta testers on their next `apt-get upgrade` |
-|------------------------------|-----------------------------|---------------------------------------------------------|
-| fix bugs in the beta         | `0.7.5-beta2`, `0.7.5-beta3`, ... | get the new beta                                  |
-| release candidate (optional) | `0.7.5-rc1`                 | get the release candidate                               |
-| final release, see section 1 | `0.7.5`                     | get the release and are back on `stable`                |
-
-Notes:
-
-- **Every beta build needs a new, higher version** (`beta1`, `beta2`, ...). A rebuild with
-  the same version won't reach beta testers.
-- Nothing has to be removed from `beta` after the release. Old betas stay in the repository
-  but are never installed again, because the release is newer.
-- To give up a beta, publish the release or a new beta which contains the good code.
-  Beta testers can also revert themselves, see below.
-
-### Install a beta (users)
-
-New installation:
-
-```
-curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --beta
-```
-
-Existing installation:
-
-```
-sudo apt-get update
-sudo apt-get install -t beta raspibackup
-```
-
-If there is no beta in the repository, apt installs the current release instead.
-
-Installations made before the beta suite existed have only `Suites: stable` in
-`/etc/apt/sources.list.d/raspibackup.sources`. Change it to `Suites: stable beta`
-or run `raspiBackupInstall.sh` again. Otherwise apt doesn't know any beta.
-
-Check which version is installed and which ones are available:
-
-```
-apt-cache policy raspibackup
-```
-
-### Upgrade a beta (users)
-
-```
-sudo apt-get update && sudo apt-get upgrade
-```
-
-A beta tester gets every new beta and finally the release, e.g.
-`0.7.5~beta1 -> 0.7.5~beta2 -> 0.7.5`. After the release apt stays on `stable` again.
-To test the next beta install it again with `apt-get install -t beta raspibackup`.
-
-### Revert a beta to the current release (users)
-
-```
-sudo apt-get update
-sudo apt-get install raspibackup/stable
-```
-
-apt asks to confirm the downgrade. Afterwards `apt-get upgrade` doesn't install betas any
-more until a beta is installed again with `-t beta`.
-
-The configuration `/usr/local/etc/raspiBackup.conf` isn't reverted. If the beta updated
-it (`raspiBackupConfig` merges new options), the newer configuration is used by the release:
-new options are ignored and deleted options get their built-in default. Only a changed
-value of an option deleted by the beta is lost, the release uses its default then.
-The configuration before the last installation is saved as `raspiBackup.conf~`.
-
----
-
-## 4. Revert to a previous release
-
-### Available versions
-
-Every published version stays in the repository until it is removed with
-`build/publishRepo.sh --remove <version>`, so any older release can be installed again.
-Stable versions are listed in the suite `stable`, beta versions in the suite `beta`.
-
-```
-# on a system with the repository (after sudo apt-get update)
-apt list -a raspibackup                 # all versions, the installed one is marked
-apt-cache madison raspibackup           # one line per version and suite
-
-# without apt, directly from the published indices
-curl -s https://framps.github.io/raspiBackup/dists/stable/main/binary-amd64/Packages | grep ^Version
-curl -s https://framps.github.io/raspiBackup/dists/beta/main/binary-amd64/Packages   | grep ^Version
-
-# maintainer: versions published on gh-pages with their suite and the ones in repo/ not yet published
-build/publishRepo.sh --list
-git log --format='%cd %b' FETCH_HEAD    # afterwards: "Versions:" and "Removed:" of each publish
-```
-
-### Users
-
-```
-# 1. List the available versions
-apt list -a raspibackup
-
-# 2. Install the previous version, e.g. 0.7.4
-sudo apt-get install --allow-downgrades raspibackup=0.7.4
-
-# 3. Keep apt from upgrading again to the faulty version
-sudo apt-mark hold raspibackup
-```
-
-As soon as a fixed version is available:
-
-```
-sudo apt-mark unhold raspibackup
-sudo apt-get update && sudo apt-get upgrade
-```
-
-The configuration `/usr/local/etc/raspiBackup.conf` isn't changed by a downgrade.
-Before every installation the previous configuration is saved as `raspiBackup.conf~` in
-the same directory.
-
-raspiBackup doesn't update itself or its configuration any more. The options `-U`, `-S`, `-V`
-and `--updateConfig` only print a message pointing to `raspiBackupConfig`, which updates, downgrades
-and reverts the package with apt and merges the configuration.
-
-### Maintainer
+### 2.8 Revert a faulty release
 
 Users with the faulty version only get rid of it with a new, **higher** version:
 
-- fix the bug and publish it as hotfix, e.g. `0.7.5-m1` (see section 1), or
+- fix the bug and publish it as hotfix, e.g. `0.7.5-m1` (see [Every release](#22-every-release)), or
 - if the fix takes longer, build the code of the last good version with a higher version
   number, e.g. the code of `0.7.4` as `0.7.5-m1`, and publish it. Users get the good code
   back with their next `apt-get upgrade`.
@@ -907,96 +1029,60 @@ The packages are removed and the indices re-signed in the same commit on `gh-pag
 published index never lists a missing package. Deleting a package only in `build/repo/` doesn't
 work, `publishRepo.sh` restores it from `gh-pages`.
 
----
-
-## 5. How the package is verified
+Versions published on `gh-pages` with their suite, and the ones in `build/repo/` not yet published:
 
 ```
-fingerprint built into raspiBackupInstall.sh  (REPO_OWNER_GPG_FINGERPRINT)
-  └─ accepts only that key from repo/raspibackup-archive-keyring.gpg
-     -> /usr/share/keyrings/raspibackup-archive-keyring.gpg
-     -> /etc/apt/sources.list.d/raspibackup.sources  (Signed-By: that keyring only)
-        └─ apt verifies the signature of dists/stable/InRelease
-           └─ SHA256 of Packages
-              └─ SHA256 of raspibackup_<version>_all.deb
+build/publishRepo.sh --list
+git log --format='%cd %b' FETCH_HEAD    # afterwards: "Versions:" and "Removed:" of each publish
 ```
 
-A modified package, index or key on GitHub is rejected by apt, on the first installation
-and on every later `apt-get upgrade`. The only thing users have to trust is the fingerprint
-in the installation script, so publish it on the website too:
+### 2.9 Installations without apt
+
+Installations with `raspiBackupInstallUI.sh` or `install.sh` don't know the apt repository. They
+read `published/` on `master`: `raspiBackup.properties` for new versions, `raspiBackup.sh` for
+`raspiBackup.sh -U` and `raspiBackupInstallUI.sh` for the update of the installer. To bring them
+to the package (see [Migrate an installation without apt](#16-migrate-an-installation-without-apt)),
+publish the current code there once after the first package release, and with every release
+which should be announced to them:
+
+```
+# 1. Use a version higher than the one of the installations without apt (0.7.4):
+#    VERSION in raspiBackup.sh and VERSION in properties/raspiBackup.properties. Commit and push them.
+#    publish.sh inserts VERSION of raspiBackup.sh into raspiBackupInstallUI.sh and as
+#    VERSION_INSTALLER into the properties, it's higher than the installer 0.5 out there.
+
+# 2. Publish raspiBackup.sh, raspiBackupConfig.sh (also as raspiBackupInstallUI.sh),
+#    the config templates and raspiBackup.properties into published/ and commit them on master
+./publish.sh master
+```
+
+Then
+
+- `raspiBackup.sh` reports the new version and `raspiBackup.sh -U` installs the current
+  `raspiBackup.sh`. Without the package it reports after every backup how to migrate (RBK0367W)
+  and `-U` shows the same instead of updating.
+- `raspiBackupInstallUI.sh` offers the update of the installer. The updated installer is
+  `raspiBackupConfig` and offers the migration at its start and in the update menu.
+- `install.sh` starts `raspiBackupConfig`, which offers the migration as well.
+
+### 2.10 Signing key and fingerprint
+
+Everything users install is verified against the fingerprint of the signing key built into
+`raspiBackupInstall.sh`, see [How the package is verified](#111-how-the-package-is-verified).
+Publish the fingerprint on the website too, users take it from at least two places:
 
 ```
 23A2 E977 F377 FC31 CE44  DC9C 4B9E 02DB ACA4 DD24
 ```
 
-`raspiBackupInstall.sh <file.deb>` installs a downloaded package without the repository.
-It verifies `<file.deb>.sig` against the same built-in fingerprint.
-
-### Verify it yourself (experienced users)
-
-All checks compare against the fingerprint `23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24`.
-Take it from at least two places, e.g. this page and the website, and don't continue if they differ.
-Don't trust the green *Verified* badge on GitHub: it is shown for any key added to the
-GitHub account and for commits made in the web interface (signed by GitHub's key).
-
-1. Get the key by its fingerprint from keys.openpgp.org, independent of GitHub:
-
-   ```
-   gpg --keyserver hkps://keys.openpgp.org --recv-keys 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
-   ```
-
-2. Verify the installation script. It's published with a signed commit on the branch `gh-pages`.
-   The commit has to be signed (`G` or `U`) with the fingerprint above and the downloaded
-   script has to be identical to the one in the commit:
-
-   ```
-   git clone -q --depth 1 --branch gh-pages https://github.com/framps/raspiBackup.git rbk-pages
-   git -C rbk-pages log -1 --format='%G? %GF'
-   # U 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
-   curl -fsSLO https://framps.github.io/raspiBackup/raspiBackupInstall.sh
-   cmp raspiBackupInstall.sh rbk-pages/raspiBackupInstall.sh && echo identical
-   ```
-
-   `U` means good signature from a key you haven't certified yourself, that's fine.
-   `N` (no signature) or `B` (bad signature) or any other fingerprint: don't run the script.
-
-3. Verify the repository index. apt does this on every `apt update`, manually:
-
-   ```
-   curl -fsSLO https://framps.github.io/raspiBackup/dists/stable/InRelease
-   gpg --verify InRelease
-   # Good signature from "framps ..."  Primary key fingerprint: 23A2 E977 F377 FC31 ...
-   ```
-
-4. Verify the package. Its SHA256 has to be listed in `Packages`, whose SHA256 is listed in
-   the signed `InRelease`:
-
-   ```
-   arch=$(dpkg --print-architecture)
-   curl -fsSLO https://framps.github.io/raspiBackup/dists/stable/main/binary-$arch/Packages
-   sed -n '/^SHA256:/,/^[A-Z]/p' InRelease | grep "main/binary-$arch/Packages$"
-   sha256sum Packages                     # has to be the same SHA256 as the line above
-
-   apt-get download raspibackup
-   deb=$(ls raspibackup_*.deb)
-   awk -v RS= -v f="/$deb" 'index($0, f "\n")' Packages | grep '^SHA256:'
-   sha256sum "$deb"                       # has to be the same SHA256 as the line above
-   ```
-
-   `apt-get download` needs the repository added already. Without it download the `.deb`
-   listed under `Filename:` in `Packages` from `https://framps.github.io/raspiBackup/`.
-   For a beta use `beta` instead of `stable`.
-
----
-
-## 6. Test the package
+### 2.11 Test the package
 
 `build/test/testPackageUpdates.sh` checks the whole life cycle of the package with real apt:
 it builds test versions, publishes them in a local signed repository (`file://`, temporary GPG
 key) and installs, updates, reverts and uninstalls them with apt, `raspiBackupInstall.sh` and
 `raspiBackupConfig`. What each section checks is listed by `./testPackageUpdates.sh -h`.
 
-### Requirements
+#### Requirements
 
 - **A test system only**, e.g. a spare Raspberry or a VM. The test installs, downgrades and purges
   the package `raspibackup` and its dependencies. It refuses to start if `raspibackup` or its
@@ -1011,7 +1097,7 @@ key) and installs, updates, reverts and uninstalls them with apt, `raspiBackupIn
 - It takes about 30 minutes on a CM4. The work directory needs only a few MB in `/var/tmp`
   (`-w` selects another directory, `/tmp` is a small tmpfs on Debian 13).
 
-### Run it
+#### Run it
 
 ```
 cd ~/github.com/framps/raspiBackup
@@ -1036,7 +1122,7 @@ background as above if the session might be closed. Check afterwards with `dpkg 
 `ls /etc/apt/sources.list.d/raspibackup.sources` whether package and repository are left, the
 next run refuses to start otherwise (`--force` removes them).
 
-### Output, report and log
+#### Output, report and log
 
 - `=== [n/11] ...` starts a section and tells what it checks.
 - `--- ...` is an action of the maintainer or a user.
@@ -1059,7 +1145,7 @@ which failed is right above the `FAIL` line, `grep -B1 '^rc=[1-9]' <log>` lists 
 `/var/tmp` isn't cleared on reboot, delete old reports and logs with
 `sudo rm /var/tmp/raspiBackupPkgTest.*.{report,log}`.
 
-### Tested version changes
+#### Tested version changes
 
 [`build/test/packageUpdatePaths.html`](test/packageUpdatePaths.html) shows every change of the
 installed version the test performs and checks: updates, downgrades, betas, alphas and release
@@ -1096,7 +1182,7 @@ The report next to the log adds result, checks and commit to the page. The versi
 with `dpkg --compare-versions`, so create it on a Debian based system. Commit the new page when
 the test changed.
 
-### Run it on GitHub
+#### Run it on GitHub
 
 Without a test system the test can run on a GitHub arm64 runner (Ubuntu). It needs the GitHub CLI
 `gh` authenticated with `gh auth login`:
@@ -1110,7 +1196,7 @@ It pushes a temporary branch `test-packageTest` with the workflow `packageTest.y
 result and deletes the branch. Report and log are downloaded to `build/test/packageTest-results/<run id>/`.
 `-n` only starts the test. Only committed and pushed changes are tested.
 
-### Test by hand with a test repository
+#### Test by hand with a test repository
 
 New versions, betas, deprecations and fixes can be tried on a real system before they are published,
 e.g. how `raspiBackupConfig` offers them and what raspiBackup reports after the backup. The test
@@ -1185,9 +1271,7 @@ to get the real key and repository back.
 This replaces the test of new versions with `URLTARGET` and a test `raspiBackup.properties`, which
 only installations without apt still read.
 
----
-
-## 7. Files in this directory
+### 2.12 Files in this directory
 
 ```
                                                                               set in       set in        in
