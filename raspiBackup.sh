@@ -67,7 +67,7 @@ function updateDownloadURLs() { # url
 # default, may be overwritten by config option DEFAULT_DOWNLOAD_URL
 
 GITHUB_URL="https://github.com"
-DOWNLOAD_URL_SUFFIX="framps/raspiBackup/master/published"
+DOWNLOAD_URL_SUFFIX="framps/raspiBackup/$BRANCH/published"
 GITHUB_DOWNLOAD_URL="https://raw.githubusercontent.com"
 DOWNLOAD_URL_PREFIX="$GITHUB_DOWNLOAD_URL/$DOWNLOAD_URL_SUFFIX"
 
