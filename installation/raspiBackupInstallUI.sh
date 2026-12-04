@@ -331,6 +331,7 @@ ROWS_MSGBOX=20
 ROWS_ABOUT=20
 ROWS_MENU=20
 WINDOW_COLS=60
+WINDOW_COLS_WIDE=$(( WINDOW_COLS * 2 )) # limited to the terminal width by calc_wt_size
 
 #
 # Messages
@@ -2485,15 +2486,84 @@ function finished() {
 	:
 }
 
-function center() { # <cols> <text>
-	local columns="$1" line width pad
+function charWidth() { # <char> - sets CHAR_WIDTH to the columns of the character on the screen: 2 for Chinese, 0 for combining characters
+	local c="$1" cp
+	if [[ "$c" == [\ -~] ]]; then
+		CHAR_WIDTH=1
+		return
+	fi
+	printf -v cp '%d' "'$c"
+	if (( (cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0xA4CF && cp != 0x303F) || (cp >= 0xAC00 && cp <= 0xD7A3) \
+		|| (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0xFE30 && cp <= 0xFE4F) || (cp >= 0xFF00 && cp <= 0xFF60) \
+		|| (cp >= 0xFFE0 && cp <= 0xFFE6) || (cp >= 0x1F300 && cp <= 0x1F64F) || (cp >= 0x1F900 && cp <= 0x1F9FF) \
+		|| (cp >= 0x20000 && cp <= 0x3FFFD) )); then
+		CHAR_WIDTH=2
+	elif (( (cp >= 0x0300 && cp <= 0x036F) || (cp >= 0x200B && cp <= 0x200F) )); then
+		CHAR_WIDTH=0
+	else
+		CHAR_WIDTH=1
+	fi
+}
+
+# Centers every line of the text in a whiptail window. Lines which are too long are wrapped before, otherwise whiptail
+# wraps them and the following lines start at the left border. Lines are wrapped at blanks and between Chinese characters,
+# but not before punctuation, e.g. 失败.
+function center() { # <columns of the window> <text>
+	local columns=$(( $1 - 4 )) # whiptail uses 2 columns on each side for border and margin
+	local line c i cur curWidth brk brkWidth prevWide rest out isNoLineStart
+	local -a lines
+	local noLineStart='[.,;:!?)%，。、；：！？）》」』】]'
 	shift 1
+
 	while IFS= read -r line; do
-		width=$(wc -L <<<"$line")          # display width: CJK = 2 columns
-		pad=$(( (columns - width) / 2 ))
-		(( pad < 0 )) && pad=0             # line wider than columns: no padding
-		printf "%*s%s\n" "$pad" "" "$line"
-	done <<<"$@"
+		line="${line#"${line%%[! ]*}"}" # leading blanks
+		line="${line%"${line##*[! ]}"}" # trailing blanks
+		lines=() cur="" curWidth=0 brk=0 brkWidth=0 prevWide=0
+		for (( i = 0; i < ${#line}; i++ )); do
+			c="${line:i:1}"
+			charWidth "$c"
+			isNoLineStart=0
+			# shellcheck disable=SC2053 # noLineStart is a pattern
+			[[ "$c" == $noLineStart ]] && isNoLineStart=1
+			if [[ "$c" == " " ]]; then
+				(( curWidth == 0 )) && continue # no blank at the begin of a wrapped line
+				brk=${#cur} brkWidth=$curWidth prevWide=0
+			elif (( (CHAR_WIDTH == 2 || prevWide) && curWidth > 0 && ! isNoLineStart )); then
+				brk=${#cur} brkWidth=$curWidth
+			fi
+			if (( curWidth > 0 && curWidth + CHAR_WIDTH > columns )); then
+				if (( brk > 0 )); then
+					out="${cur:0:brk}"
+					rest="${cur:brk}"
+					lines+=("${out%"${out##*[! ]}"}")
+					cur="${rest#"${rest%%[! ]*}"}"
+					curWidth=$(( curWidth - brkWidth - (${#rest} - ${#cur}) ))
+				else # no place to wrap: cut it
+					lines+=("$cur")
+					cur="" curWidth=0
+				fi
+				brk=0 brkWidth=0
+				[[ "$c" == " " ]] && continue
+			fi
+			cur+="$c"
+			(( curWidth += CHAR_WIDTH ))
+			(( prevWide = CHAR_WIDTH == 2 ))
+		done
+		lines+=("$cur")
+
+		for out in "${lines[@]}"; do
+			if [[ -z "$out" ]]; then
+				echo
+				continue
+			fi
+			curWidth=0
+			for (( i = 0; i < ${#out}; i++ )); do
+				charWidth "${out:i:1}"
+				(( curWidth += CHAR_WIDTH ))
+			done
+			printf '%*s%s\n' $(( curWidth < columns ? (columns - curWidth) / 2 : 0 )) "" "$out"
+		done
+	done <<< "$*"
 }
 
 function isTimerEnabled() {
@@ -3469,8 +3539,8 @@ function unrecoverableError() { # messagenumber messageparms
 	else
 		local m="$(getMessageText "$id" "$@")${NL}${NL}$d"
 		logItem "$m"
-		local t=$(center $(($WINDOW_COLS * 2)) "$m")
-		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $(($WINDOW_COLS * 2)) 1
+		local t=$(center $WINDOW_COLS_WIDE "$m")
+		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS_WIDE 1
 	fi
 	logExit
 
@@ -3484,6 +3554,12 @@ function calc_wt_size() {
 	# stderr is a tty and so only gives default 80, 24 values
 	WT_HEIGHT=20
 	WT_WIDTH=$(tput cols)
+
+	# a window wider than the terminal isn't centered and is cut off
+	WINDOW_COLS_WIDE=$(( WINDOW_COLS * 2 ))
+	if [[ -n "$WT_WIDTH" ]] && (( WT_WIDTH < WINDOW_COLS_WIDE )); then
+		WINDOW_COLS_WIDE=$(( WT_WIDTH > WINDOW_COLS ? WT_WIDTH : WINDOW_COLS ))
+	fi
 
 	if [ -z "$WT_WIDTH" ] || [ "$WT_WIDTH" -lt 60 ]; then
 		WT_WIDTH=80
@@ -3538,16 +3614,16 @@ function about_do() {
 	fi
 
 	local a="$(getMessageText $MSG_ABOUT "$RASPI_GIT_CODEVERSION")"
-	local t=$(center $(($WINDOW_COLS * 2)) "$a")
-	whiptail --msgbox "$t" --title "About" $ROWS_ABOUT $(($WINDOW_COLS * 2)) 1
+	local t=$(center $WINDOW_COLS_WIDE "$a")
+	whiptail --msgbox "$t" --title "About" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 	logExit
 }
 
 function navigation_do() {
 
 	local a="$(getMessageText $MSG_NAVIGATION)"
-	local t=$(center $(($WINDOW_COLS * 2)) "$a")
-	whiptail --msgbox "$t" --title "Navigation" $ROWS_ABOUT $(($WINDOW_COLS * 2)) 1
+	local t=$(center $WINDOW_COLS_WIDE "$a")
+	whiptail --msgbox "$t" --title "Navigation" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 }
 
 function do_finish() {
@@ -3587,9 +3663,9 @@ function do_finish() {
 
 function help() {
 	local a="$(getMessageText $MSG_HELP)"
-	local t=$(center $(($WINDOW_COLS * 2)) "$a")
+	local t=$(center $WINDOW_COLS_WIDE "$a")
 	local tt="$(getMessageText $TITLE_HELP)"
-	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $(($WINDOW_COLS * 2)) 1
+	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 }
 
 function trapWithArg() { # function trap1 trap2 ... trapn
@@ -4565,12 +4641,12 @@ function config_service_sequence_do() {
 		done
 
 		local m="$(getMessageText $MSG_SEQUENCE_OK)"
-		local t=$(center $(( $WINDOW_COLS*2 )) "$m")
+		local t=$(center $(( WT_WIDTH / 2 )) "$m")
 		local y="$(getMessageText $BUTTON_YES)"
 		local n="$(getMessageText $BUTTON_NO)"
 		local tt="$(getMessageText $TITLE_CONFIRM)"
 
-		ANSWER=$(whiptail --notags --checklist "$m" --title "$tt" --ok-button "$o1" --cancel-button "$c1" $WT_HEIGHT $(($WT_WIDTH/2)) 7 \
+		ANSWER=$(whiptail --notags --checklist "$t" --title "$tt" --ok-button "$o1" --cancel-button "$c1" $WT_HEIGHT $(($WT_WIDTH/2)) 7 \
 			"${tl[@]}" \
 			3>&1 1>&2 2>&3)
 		if [ $? -eq 0 ]; then
@@ -6166,9 +6242,9 @@ function unattendedInstall() {
 function first_steps() {
 	logEntry
 	local a="$(getMessageText $MSG_FIRST_STEPS)"
-	local t=$(center $(($WINDOW_COLS * 2)) "$a")
+	local t=$(center $WINDOW_COLS_WIDE "$a")
 	local tt="$(getMessageText $TITLE_FIRST_STEPS)"
-	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $(($WINDOW_COLS * 2)) 1
+	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 	logExit
 }
 
