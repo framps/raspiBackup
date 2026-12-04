@@ -116,7 +116,6 @@ function updateDownloadURLs() { # url
 	INSTALLER_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/raspiBackupInstallUI.sh"
 }
 
-GITHUB_URL="https://github.com"
 DOWNLOAD_URL_SUFFIX="framps/raspiBackup/master/published"
 GITHUB_DOWNLOAD_URL="https://raw.githubusercontent.com"
 DOWNLOAD_URL_PREFIX="$GITHUB_DOWNLOAD_URL/$DOWNLOAD_URL_SUFFIX"
@@ -2474,7 +2473,7 @@ function isInternetAvailable() {
 
 	logEntry
 
-	wget -q --spider -t 1 -T 3 $GITHUB_URL
+	wget -q --spider -t 1 -T 3 $GITHUB_DOWNLOAD_URL
     local rc=$?
 	logExit $rc
     return $rc
