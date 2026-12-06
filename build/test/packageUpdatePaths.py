@@ -48,7 +48,7 @@ def command(cmd):
     m = re.search(r"raspiBackupInstall\.sh(.*)", cmd)
     if m:
         options = m.group(1).split()
-        return "installer --beta" if "-b" in options or "--beta" in options else "installer"
+        return "installer -p" if "-p" in options or "--prerelease" in options else "installer"
     m = re.match(r"(?:env \S+ )*apt-get (?:-o \S+ )*(install|purge|remove|upgrade)\b(.*)", cmd)
     if m:
         verb, rest = m.group(1), m.group(2)
@@ -70,8 +70,8 @@ def command(cmd):
 # Where the test uses apt directly it's the equivalent option. apt upgrade is the update of the system,
 # e.g. by unattended-upgrades. apt install of a version and apt purge only prepare a state for the next check.
 USER_COMMANDS = {
-    "-U": "-U · M3 P1", "-R": "-R · M3 P2", "-b": "-b · M3 P3", "-S": "-S · M3 P4", "-V": "-V · M3 P5",
-    "apt install -t beta": "-b · M3 P3", "apt install /stable": "-S · M3 P4",
+    "-U": "-U · M3 P1", "-R": "-R · M3 P2", "-p": "-p · M3 P3", "-S": "-S · M3 P4", "-V": "-V · M3 P5",
+    "apt install -t beta": "-p · M3 P3", "apt install /stable": "-S · M3 P4",
     "apt upgrade": "system update",
     "apt install =ver": "test setup", "apt install": "test setup", "apt purge": "test setup", "apt remove": "test setup",
 }
@@ -279,7 +279,7 @@ svg text { font-family: var(--font-mono); }
     <h2>Covered paths</h2>
     <div class="legend" id="legend"></div>
     <div class="scroll"><table class="matrix" id="matrix"></table></div>
-    <p class="note">Rows: the installed version, columns: the version afterwards, cells: what a user does for this change. <code>-U · M3 P1</code> is option <code>-U</code> of <code>raspiBackupConfig</code> or entry P1 of its update menu M3 (P2 <code>-R</code>, P3 <code>-b</code>, P4 <code>-S</code>, P5 <code>-V</code>). Where the test uses apt directly, the equivalent option is shown. <em>system update</em> is the update of the whole system, e.g. by automatic updates, it updates raspiBackup too. <em>test setup</em> only prepares a state for the next check. Besides these changes the test checks refusals, e.g. <code>-R</code> below the oldest release, <code>-b</code> without a newer beta, <code>-S</code> on a release, <code>-V</code> with a version which isn't available or has a severe bug, and that nobody but the tester is offered a fix.</p>
+    <p class="note">Rows: the installed version, columns: the version afterwards, cells: what a user does for this change. <code>-U · M3 P1</code> is option <code>-U</code> of <code>raspiBackupConfig</code> or entry P1 of its update menu M3 (P2 <code>-R</code>, P3 <code>-p</code>, P4 <code>-S</code>, P5 <code>-V</code>). Where the test uses apt directly, the equivalent option is shown. <em>system update</em> is the update of the whole system, e.g. by automatic updates, it updates raspiBackup too. <em>test setup</em> only prepares a state for the next check. Besides these changes the test checks refusals, e.g. <code>-R</code> below the oldest release, <code>-p</code> without a newer pre-release, <code>-S</code> on a release, <code>-V</code> with a version which isn't available or has a severe bug, and that nobody but the tester is offered a fix.</p>
   </section>
 
   <section class="sections" id="sections"></section>

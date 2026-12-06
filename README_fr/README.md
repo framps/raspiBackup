@@ -44,7 +44,7 @@ raspiBackup est installé comme paquet Debian depuis son dépôt apt signé avec
 curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash
 ```
 
-Le script ajoute le dépôt et installe le paquet `raspibackup`. Rien n’est laissé dans le répertoire courant, le journal est écrit dans `/tmp`. Les options sont passées avec `bash -s --`, par exemple `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --beta` installe la dernière version bêta et `... | bash -s -- --help` affiche toutes les options. Ensuite raspiBackup est configuré avec
+Le script ajoute le dépôt et installe le paquet `raspibackup`. Rien n’est laissé dans le répertoire courant, le journal est écrit dans `/tmp`. Les options sont passées avec `bash -s --`, par exemple `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease` installe la préversion la plus récente (bêta, release candidate ou alpha) et `... | bash -s -- --help` affiche toutes les options. Ensuite raspiBackup est configuré avec
 
 ```
 sudo raspiBackupConfig

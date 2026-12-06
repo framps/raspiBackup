@@ -90,7 +90,7 @@ if [[ -e /bin/grep ]]; then
 	export PATH="$PATH"
 fi
 
-IS_BETA=$(( ! $(grep -iqE "alpha|beta" <<< "$VERSION"; echo $?) ))
+IS_BETA=$(( ! $(grep -iqE "alpha|beta|-rc" <<< "$VERSION"; echo $?) ))	# all pre-releases, e.g. 0.7.5-rc1
 IS_DEV=$(( ! $(grep -iq dev <<< "$VERSION"; echo $?) ))
 IS_HOTFIX=$(( ! $(grep -iqE "hotfix|-m_" <<< "$VERSION"; echo $?) ))
 
@@ -1774,13 +1774,13 @@ MSG_ZH[$MSG_SENDING_EMAIL]="RBK0167I: 正在发送邮件"
 MSG_ES[$MSG_SENDING_EMAIL]="RBK0167I: Enviando correo electrónico"
 MSG_IT[$MSG_SENDING_EMAIL]="RBK0167I: Invio dell'email"
 MSG_BETAVERSION_AVAILABLE=168
-MSG_EN[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE $MYSELF beta version %s is available. Any help to test this beta is appreciated. Just upgrade to the new beta version with 'sudo apt update && sudo apt install -t beta raspibackup'. Restore to the current version with 'sudo apt install raspibackup/stable'"
-MSG_DE[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE $MYSELF Beta Version %s ist verfügbar. Hilfe beim Testen dieser Beta ist sehr willkommen. Einfach mit 'sudo apt update && sudo apt install -t beta raspibackup' auf die neue Beta Version upgraden. Die aktuelle Version kann mit 'sudo apt install raspibackup/stable' wiederhergestellt werden"
-MSG_FI[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE $MYSELF betaversio %s on saatavilla. Betatestaajien apua arvostetaan. Päivitä uuteen betaversioon komennolla 'sudo apt update && sudo apt install -t beta raspibackup'. Palaa nykyiseen versioon komennolla 'sudo apt install raspibackup/stable'"
-MSG_FR[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE La version bêta %s de $MYSELF est disponible. Une aide pour tester cette version bêta est la bienvenue. Passez simplement à la nouvelle version bêta avec 'sudo apt update && sudo apt install -t beta raspibackup'. La version actuelle peut être restaurée avec 'sudo apt install raspibackup/stable'"
-MSG_ZH[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE $MYSELF Beta版本 %s 已可用. 非常欢迎帮助测试此Beta版本. 只需使用 'sudo apt update && sudo apt install -t beta raspibackup' 升级到新的Beta版本. 可以使用 'sudo apt install raspibackup/stable' 恢复当前版本"
-MSG_ES[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE La versión beta %s de $MYSELF está disponible. Cualquier ayuda para probar esta versión beta es bienvenida. Actualice a la nueva versión beta con 'sudo apt update && sudo apt install -t beta raspibackup'. Vuelva a la versión actual con 'sudo apt install raspibackup/stable'"
-MSG_IT[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE È disponibile la versione beta %s di $MYSELF. Qualsiasi aiuto per testare questa beta è benvenuto. Basta aggiornare alla nuova versione beta con 'sudo apt update && sudo apt install -t beta raspibackup'. Ripristinare la versione attuale con 'sudo apt install raspibackup/stable'"
+MSG_EN[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE $MYSELF pre-release %s (alpha, beta or release candidate) is available. Any help to test this pre-release is appreciated. Install it with 'sudo raspiBackupConfig -p' or in menu M3 (P3) of 'sudo raspiBackupConfig'. Revert to the current release with 'sudo raspiBackupConfig -S' or in menu M3 (P4)"
+MSG_DE[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE $MYSELF Vorabversion %s (Alpha, Beta oder Release Candidate) ist verfügbar. Hilfe beim Testen dieser Vorabversion ist sehr willkommen. Installiere sie mit 'sudo raspiBackupConfig -p' oder im Menü M3 (P3) von 'sudo raspiBackupConfig'. Zurück zum aktuellen Release geht es mit 'sudo raspiBackupConfig -S' oder im Menü M3 (P4)"
+MSG_FI[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE $MYSELF esijulkaisu %s (alfa, beta tai julkaisuehdokas) on saatavilla. Apua tämän esijulkaisun testaamisessa arvostetaan. Asenna se komennolla 'sudo raspiBackupConfig -p' tai komennon 'sudo raspiBackupConfig' valikossa M3 (P3). Palaa nykyiseen julkaisuun komennolla 'sudo raspiBackupConfig -S' tai valikossa M3 (P4)"
+MSG_FR[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE La préversion %s (alpha, bêta ou release candidate) de $MYSELF est disponible. Une aide pour tester cette préversion est la bienvenue. Installez-la avec 'sudo raspiBackupConfig -p' ou dans le menu M3 (P3) de 'sudo raspiBackupConfig'. Revenez à la version actuelle avec 'sudo raspiBackupConfig -S' ou dans le menu M3 (P4)"
+MSG_ZH[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE $MYSELF 预发布版本 %s (Alpha, Beta 或候选发布版) 已可用. 非常欢迎帮助测试此预发布版本. 请使用 'sudo raspiBackupConfig -p' 或在 'sudo raspiBackupConfig' 的菜单 M3 (P3) 中安装. 可以使用 'sudo raspiBackupConfig -S' 或在菜单 M3 (P4) 中恢复到当前版本"
+MSG_ES[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE La versión preliminar %s (alfa, beta o release candidate) de $MYSELF está disponible. Cualquier ayuda para probar esta versión preliminar es bienvenida. Instálela con 'sudo raspiBackupConfig -p' o en el menú M3 (P3) de 'sudo raspiBackupConfig'. Vuelva a la versión actual con 'sudo raspiBackupConfig -S' o en el menú M3 (P4)"
+MSG_IT[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE È disponibile la versione preliminare %s (alpha, beta o release candidate) di $MYSELF. Qualsiasi aiuto per testare questa versione preliminare è benvenuto. Installarla con 'sudo raspiBackupConfig -p' o nel menu M3 (P3) di 'sudo raspiBackupConfig'. Tornare alla versione attuale con 'sudo raspiBackupConfig -S' o nel menu M3 (P4)"
 MSG_ROOT_PARTITION_NOT_FOUND=169
 MSG_EN[$MSG_ROOT_PARTITION_NOT_FOUND]="RBK0169E: Target root partition %s does not exist"
 MSG_DE[$MSG_ROOT_PARTITION_NOT_FOUND]="RBK0169E: Ziel Rootpartition %s existiert nicht"
@@ -6650,8 +6650,8 @@ function reportPackageNews() {
 
 	if grep -qxF -- "$installed" <<< "$betaVersions"; then
 		isBetaTester=1
-		# a new release first, pre-releases only if there is none. raspiBackupConfig offers all pre-releases,
-		# here alphas are reported to users of an alpha only and rcs to users of a pre-release only
+		# a new release first, pre-releases only if there is none. Alphas are reported to users of an alpha only
+		# and rcs to users of a pre-release only. raspiBackupConfig P3 offers the most current pre-release
 		update="$(withoutDeprecatedVersions <<< "$stableVersions" | highestVersion "$installed")"
 		if [[ -z "$update" ]]; then
 			update="$(reportedPreReleases "$installed" <<< "$betaVersions" | withoutDeprecatedVersions | highestVersion "$installed")"

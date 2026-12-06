@@ -33,7 +33,7 @@ Usage:
 
 Builds test packages with makePackage.sh, publishes them in a local signed apt repository
 (file://, signed with a temporary GPG key) and checks with apt, raspiBackupInstall.sh
-and raspiBackupConfig -U/-R/-b/-S/-F that
+and raspiBackupConfig -U/-R/-p/-S/-F that
 
     1. a release is updated to a new release and reverted to the previous one
     2. a beta is installed and updated only on request and reverted to the release
@@ -57,7 +57,8 @@ and raspiBackupConfig -U/-R/-b/-S/-F that
        suites, updates of testers, no updates for stable users, news and reversal.
        raspiBackup reports betas to users of a release. Users of a pre-release get a new release
        first, otherwise newer betas and rcs, users of an alpha also newer alphas.
-       raspiBackupConfig offers all of them.
+       raspiBackupConfig P3 offers the most current pre-release newer than the installed version and
+       the latest release, like option -p.
 
 Only committed changes are tested: the sources are cloned from git.
 
@@ -561,11 +562,11 @@ assertNews() { # description expected deprecated [skipDeprecated] - expected: me
 }
 
 offers() { # what the update menu M3 of the installed raspiBackupConfig offers, - for not available:
-            # "P1 <update> P2 <previous release> P3 <beta> P4 <revert beta to release>", same as options -U, -R, -b, -S
+            # "P1 <update> P2 <previous release> P3 <pre-release> P4 <revert beta to release>", same as options -U, -R, -p, -S
     (cd "$WORK" && bash -c 'source "$1" > /dev/null 2>&1 || exit 1
         LOG_FILE=/dev/null
         parsePackageVersions
-        echo "P1 ${PACKAGE_OFFER_UPDATE:--} P2 ${PACKAGE_VERSION_PREVIOUS:--} P3 ${PACKAGE_OFFER_BETA:--} P4 ${PACKAGE_OFFER_REVERT_BETA:--}"' \
+        echo "P1 ${PACKAGE_OFFER_UPDATE:--} P2 ${PACKAGE_VERSION_PREVIOUS:--} P3 ${PACKAGE_OFFER_PRE_RELEASE:--} P4 ${PACKAGE_OFFER_REVERT_BETA:--}"' \
         _ "$RASPIBACKUPCONFIG" 2>> "$LOG")
 }
 
@@ -689,7 +690,7 @@ rbcPurpose() { # options - what raspiBackupConfig does with these options
     case " $* " in
         *" -U "*) echo "update to the latest version" ;;
         *" -R "*) echo "revert to the previous release and hold it" ;;
-        *" -b "*) echo "install or update the latest beta" ;;
+        *" -p "*) echo "install or update the most current pre-release" ;;
         *" -S "*) echo "revert the beta to the release" ;;
         *" -F "*) echo "install the newest fix of the branch and hold it" ;;
         *" -V "*) echo "install this version, hold it unless it's the latest release or beta" ;;
@@ -716,7 +717,7 @@ rbcYes() { # options - raspiBackupConfig with a terminal answering yes
 
 installer() { # options - raspiBackupInstall.sh using the test repository and key
     local purpose="install the latest release"
-    [[ "${1:-}" == --beta ]] && purpose="install the latest beta"
+    [[ "${1:-}" == --prerelease ]] && purpose="install the most current pre-release"
     [[ "${1:-}" == *.deb ]] && purpose="install the downloaded ${1##*/}"
     step "user: raspiBackupInstall.sh${*:+ $*} ($purpose)"
     (cd "$WORK" && run env REPO_URL="$TEST_REPO_URL" REPO_OWNER_GPG_FINGERPRINT="$GPG_FPR" bash "$WORK/src/raspiBackupInstall.sh" -y "$@")
@@ -857,10 +858,10 @@ assertInstalled "$V_REL"
 assertRc 1 "release isn't reverted like a beta" rbc -S
 assertInstalled "$V_REL"
 
-assertRc 0 "install beta" rbc -b
+assertRc 0 "install beta" rbc -p
 assertInstalled "$D_BETA1"
 assertAvailable "nothing new to the beta tester, the reversal to the release" "" "P1 - P2 - P3 - P4 $V_REL"
-assertRc 1 "no newer beta" rbc -b
+assertRc 1 "no newer pre-release" rbc -p
 assertInstalled "$D_BETA1"
 assertRc 0 "revert beta to release" rbc -S
 assertInstalled "$V_REL"
@@ -879,7 +880,7 @@ assertInstalled "$V_REL"
 aptUpgrade
 assertInstalled "$V_REL"
 
-installer --beta && pass "installation of beta with raspiBackupInstall.sh --beta" || fail "installation with --beta"
+installer --prerelease && pass "installation of the most current pre-release with raspiBackupInstall.sh --prerelease" || fail "installation with --prerelease"
 assertInstalled "$D_BETA2"
 
 publish "$V_REL2"
@@ -970,7 +971,7 @@ publish "$V_REL3"
 aptUpgrade
 assertInstalled "$D_TRY2" held
 # the menu offers every beta above the installed version, also one older than the release
-assertAvailable "the release with the fix to the tester" "NEW_PACKAGE_VERSION_INSTALL $V_REL3 $D_TRY2" "P1 $V_REL3 P2 $V_FIX1 P3 $D_BETA3 P4 -"
+assertAvailable "the release with the fix to the tester, not its outdated beta" "NEW_PACKAGE_VERSION_INSTALL $V_REL3 $D_TRY2" "P1 $V_REL3 P2 $V_FIX1 P3 - P4 -"
 assertRc 0 "tester updates to the release with the fix" rbcYes -U
 assertInstalled "$V_REL3"
 
@@ -1018,7 +1019,7 @@ aptUpgrade
 assertInstalled "$V_REL5"
 
 publish "$V_BETA6"
-assertRc 0 "install beta" rbc -b
+assertRc 0 "install beta" rbc -p
 assertInstalled "$D_BETA6"
 publish "$V_FIX5"
 assertInSuite "$V_FIX5" stable
@@ -1132,7 +1133,7 @@ assertNews "betas of a deprecated release aren't reported" "NEW_VERSION_AVAILABL
 assertNews "deprecated beta isn't reported" "NEW_VERSION_AVAILABLE $V_REL8 $D_MINOR6" "$V_BETA9_1"
 
 deprecate ""          # the betas were deprecated by the checks above
-assertRc 0 "install beta" rbc -b
+assertRc 0 "install beta" rbc -p
 assertInstalled "$D_BETA9_1"
 assertNews "no news for beta tester" "" ""
 publish "$V_BETA9_2"
@@ -1428,8 +1429,8 @@ assertInstalled "$V_CONF"
 assertNews "alpha isn't reported to stable users" "" ""
 assertOffers "the alpha to stable users" "P1 - P2 $V_FIX8 P3 $D_ALPHA11_1 P4 -"
 
-# a tester installs the alpha and gets every newer pre-release
-assertRc 0 "install alpha" rbc -b
+# a tester installs the alpha, the most current pre-release, and gets every newer pre-release
+assertRc 0 "install alpha" rbc -p
 assertInstalled "$D_ALPHA11_1"
 assertNews "no news for alpha tester" "" ""
 
@@ -1465,8 +1466,8 @@ assertInstalled "$D_RC11_1"
 assertRc 0 "revert release candidate to release" rbc -S
 assertInstalled "$V_CONF"
 assertNews "release candidate isn't reported to stable users" "" ""
-assertOffers "the release candidate to stable users" "P1 - P2 $V_FIX8 P3 $D_RC11_1 P4 -"
-assertRc 0 "install release candidate again" rbc -b
+assertOffers "the most current pre-release, the release candidate, to stable users" "P1 - P2 $V_FIX8 P3 $D_RC11_1 P4 -"
+assertRc 0 "install the most current pre-release, the release candidate, again" rbc -p
 assertInstalled "$D_RC11_1"
 
 publish "$V_RC11_2"
@@ -1484,7 +1485,7 @@ aptUpgrade
 assertInstalled "$V_REL11"
 assertNews "no news after the release, older pre-releases aren't reported" "" ""
 assertOffers "the previous release only after the release" "P1 - P2 $V_CONF P3 - P4 -"
-assertRc 1 "no pre-release newer than the release" rbc -b
+assertRc 1 "no pre-release newer than the release" rbc -p
 assertInstalled "$V_REL11"
 assertRc 1 "release isn't reverted like a pre-release" rbc -S
 assertInstalled "$V_REL11"

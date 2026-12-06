@@ -1928,23 +1928,23 @@ MSG_ZH[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME 已迁移到
 MSG_ES[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME se ha migrado al paquete Debian %1. A partir de ahora, actualícelo con 'sudo apt-get update' y 'sudo apt-get upgrade' o con 'sudo raspiBackupConfig'. La migración se puede deshacer con 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh'."
 MSG_IT[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME è stato migrato al pacchetto Debian %1. D'ora in poi aggiornarlo con 'sudo apt-get update' e 'sudo apt-get upgrade' o con 'sudo raspiBackupConfig'. La migrazione può essere annullata con 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh'."
 
-MSG_PACKAGE_NO_BETA=$((SCNT++))
-MSG_EN[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: No beta of $RASPIBACKUP_NAME newer than %1 available."
-MSG_DE[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: Keine Beta von $RASPIBACKUP_NAME neuer als %1 verfügbar."
-MSG_FI[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: $RASPIBACKUP_NAME:n versiota %1 uudempaa betaa ei ole saatavilla."
-MSG_FR[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: Aucune bêta de $RASPIBACKUP_NAME plus récente que %1 disponible."
-MSG_ZH[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: 没有比 %1 更新的 $RASPIBACKUP_NAME 测试版可用."
-MSG_ES[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: No hay ninguna beta de $RASPIBACKUP_NAME más reciente que %1."
-MSG_IT[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: Nessuna beta di $RASPIBACKUP_NAME più recente di %1 disponibile."
+MSG_PACKAGE_NO_PRE_RELEASE=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: No pre-release of $RASPIBACKUP_NAME newer than %1 available."
+MSG_DE[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: Keine Vorabversion von $RASPIBACKUP_NAME neuer als %1 verfügbar."
+MSG_FI[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: $RASPIBACKUP_NAME:n versiota %1 uudempaa esijulkaisua ei ole saatavilla."
+MSG_FR[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: Aucune préversion de $RASPIBACKUP_NAME plus récente que %1 disponible."
+MSG_ZH[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: 没有比 %1 更新的 $RASPIBACKUP_NAME 预发布版本可用."
+MSG_ES[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: No hay ninguna versión preliminar de $RASPIBACKUP_NAME más reciente que %1."
+MSG_IT[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: Nessuna versione preliminare di $RASPIBACKUP_NAME più recente di %1 disponibile."
 
 MSG_PACKAGE_NO_REVERT_BETA=$((SCNT++))
-MSG_EN[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 can't be reverted to the current release. Only a beta newer than the current release can be reverted."
-MSG_DE[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 kann nicht auf das aktuelle Release zurückgesetzt werden. Nur eine Beta, die neuer als das aktuelle Release ist, kann zurückgesetzt werden."
-MSG_FI[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1:tä ei voi palauttaa nykyiseen julkaisuun. Vain nykyistä julkaisua uudemman betan voi palauttaa."
-MSG_FR[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 ne peut pas être ramené à la version actuelle. Seule une bêta plus récente que la version actuelle peut être ramenée."
-MSG_ZH[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 无法回退到当前版本. 只有比当前版本更新的测试版才能回退."
-MSG_ES[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 no puede volver a la versión publicada actual. Solo se puede volver desde una beta más reciente que la versión publicada actual."
-MSG_IT[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 non può essere riportato al rilascio attuale. Solo una beta più recente del rilascio attuale può essere riportata indietro."
+MSG_EN[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 can't be reverted to the current release. Only a pre-release newer than the current release can be reverted."
+MSG_DE[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 kann nicht auf das aktuelle Release zurückgesetzt werden. Nur eine Vorabversion, die neuer als das aktuelle Release ist, kann zurückgesetzt werden."
+MSG_FI[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1:tä ei voi palauttaa nykyiseen julkaisuun. Vain nykyistä julkaisua uudemman esijulkaisun voi palauttaa."
+MSG_FR[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 ne peut pas être ramené à la version actuelle. Seule une préversion plus récente que la version actuelle peut être ramenée."
+MSG_ZH[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 无法回退到当前版本. 只有比当前版本更新的预发布版本才能回退."
+MSG_ES[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 no puede volver a la versión publicada actual. Solo se puede volver desde una versión preliminar más reciente que la versión publicada actual."
+MSG_IT[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 non può essere riportato al rilascio attuale. Solo una versione preliminare più recente del rilascio attuale può essere riportata indietro."
 
 MSG_UNINSTALL_ALSO_DELETED=$((SCNT++))
 MSG_EN[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: Uninstall deletes the configuration, the timer and also: %1"
@@ -2588,22 +2588,22 @@ MENU_ES[$MENU_PACKAGE_PREVIOUS]='"P2" "Volver a la versión publicada anterior"'
 MENU_IT[$MENU_PACKAGE_PREVIOUS]='"P2" "Torna al rilascio precedente"'
 
 MENU_PACKAGE_BETA=$((MCNT++))
-MENU_EN[$MENU_PACKAGE_BETA]='"P3" "Install or update beta"'
-MENU_DE[$MENU_PACKAGE_BETA]='"P3" "Installiere oder aktualisiere Beta"'
-MENU_FI[$MENU_PACKAGE_BETA]='"P3" "Asenna tai päivitä beta"'
-MENU_FR[$MENU_PACKAGE_BETA]='"P3" "Installer ou mettre à jour la bêta"'
-MENU_ZH[$MENU_PACKAGE_BETA]='"P3" "安装或更新测试版"'
-MENU_ES[$MENU_PACKAGE_BETA]='"P3" "Instalar o actualizar la beta"'
-MENU_IT[$MENU_PACKAGE_BETA]='"P3" "Installa o aggiorna la beta"'
+MENU_EN[$MENU_PACKAGE_BETA]='"P3" "Install or update pre-release"'
+MENU_DE[$MENU_PACKAGE_BETA]='"P3" "Installiere oder aktualisiere Vorabversion"'
+MENU_FI[$MENU_PACKAGE_BETA]='"P3" "Asenna tai päivitä esijulkaisu"'
+MENU_FR[$MENU_PACKAGE_BETA]='"P3" "Installer ou mettre à jour une préversion"'
+MENU_ZH[$MENU_PACKAGE_BETA]='"P3" "安装或更新预发布版本"'
+MENU_ES[$MENU_PACKAGE_BETA]='"P3" "Instalar o actualizar una versión preliminar"'
+MENU_IT[$MENU_PACKAGE_BETA]='"P3" "Installa o aggiorna una versione preliminare"'
 
 MENU_PACKAGE_REVERT_BETA=$((MCNT++))
-MENU_EN[$MENU_PACKAGE_REVERT_BETA]='"P4" "Revert from beta to current release"'
-MENU_DE[$MENU_PACKAGE_REVERT_BETA]='"P4" "Von Beta zurück zum aktuellen Release"'
-MENU_FI[$MENU_PACKAGE_REVERT_BETA]='"P4" "Palaa betasta nykyiseen julkaisuun"'
-MENU_FR[$MENU_PACKAGE_REVERT_BETA]='"P4" "Revenir de la bêta à la version actuelle"'
-MENU_ZH[$MENU_PACKAGE_REVERT_BETA]='"P4" "从测试版回退到当前版本"'
-MENU_ES[$MENU_PACKAGE_REVERT_BETA]='"P4" "Volver de la beta a la versión publicada actual"'
-MENU_IT[$MENU_PACKAGE_REVERT_BETA]='"P4" "Torna dalla beta al rilascio attuale"'
+MENU_EN[$MENU_PACKAGE_REVERT_BETA]='"P4" "Revert from pre-release to current release"'
+MENU_DE[$MENU_PACKAGE_REVERT_BETA]='"P4" "Von Vorabversion zurück zum aktuellen Release"'
+MENU_FI[$MENU_PACKAGE_REVERT_BETA]='"P4" "Palaa esijulkaisusta nykyiseen julkaisuun"'
+MENU_FR[$MENU_PACKAGE_REVERT_BETA]='"P4" "Revenir de la préversion à la version actuelle"'
+MENU_ZH[$MENU_PACKAGE_REVERT_BETA]='"P4" "从预发布版本回退到当前版本"'
+MENU_ES[$MENU_PACKAGE_REVERT_BETA]='"P4" "Volver de la versión preliminar a la actual"'
+MENU_IT[$MENU_PACKAGE_REVERT_BETA]='"P4" "Torna dalla versione preliminare all'\''attuale"'
 
 MENU_PACKAGE_OTHER=$((MCNT++))
 MENU_EN[$MENU_PACKAGE_OTHER]='"P5" "Install another version"'
@@ -3415,7 +3415,7 @@ function packageOtherVersions() { # versions which can be installed instead of t
 }
 
 function packageHoldFor() { # version - 1 if the version has to be held, see parsePackageVersions
-	# the latest release and the latest beta aren't held, like -U, -b and -S, any other version is held like -R.
+	# the latest release and the latest beta aren't held, like -U, -p and -S, any other version is held like -R.
 	# A beta older than the latest release is held too, apt upgrade would replace it by the release
 	if [[ "$1" == "$PACKAGE_VERSION_STABLE" ]]; then
 		echo 0
@@ -3478,8 +3478,8 @@ function package_other_version_menu() { # update menu P5: select a version of th
 			note="latest release"
 		elif [[ "$v" == "$PACKAGE_VERSION_BETA" ]]; then
 			note="latest pre-release"
-		elif [[ "$v" =~ ~(alpha|beta|rc) ]]; then
-			note="${BASH_REMATCH[1]}"
+		elif [[ -n "$(preReleaseKind "$v")" ]]; then
+			note="$(preReleaseName "$v")"
 		elif [[ "$v" =~ -m[0-9]+$ ]]; then
 			note="hotfix"
 		elif [[ "$v" =~ -[0-9]+$ ]]; then
@@ -3505,20 +3505,20 @@ function package_other_version_menu() { # update menu P5: select a version of th
 
 }
 
-function package_beta_execute() { # installs or updates the latest beta, used by option -b like update menu P3
+function package_pre_release_execute() { # installs or updates the most current pre-release, used by option -p like update menu P3
 
 	logEntry
 
 	package_index_update_execute
 	parsePackageVersions
 
-	if [[ -z "$PACKAGE_OFFER_BETA" ]]; then
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_PACKAGE_NO_BETA "$PACKAGE_VERSION_INSTALLED"
+	if [[ -z "$PACKAGE_OFFER_PRE_RELEASE" ]]; then
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_PACKAGE_NO_PRE_RELEASE "$PACKAGE_PRE_RELEASE_NEWER_THAN"
 		logExit
 		exit 1
 	fi
 
-	package_change_execute "$PACKAGE_OFFER_BETA" 0 $MSG_PACKAGE_HELD_UPDATE
+	package_change_execute "$PACKAGE_OFFER_PRE_RELEASE" "$(packageHoldFor "$PACKAGE_OFFER_PRE_RELEASE")" $MSG_PACKAGE_HELD_UPDATE
 
 	logExit
 
@@ -3559,6 +3559,36 @@ function package_change_execute() { # version hold heldQuestion - installs the v
 
 	logExit
 
+}
+
+function preReleaseKind() { # debianVersion - alpha, beta or rc for a pre-release, empty for a release, same as in raspiBackup
+	[[ "$1" =~ ~(alpha|beta|rc) ]] && echo "${BASH_REMATCH[1]}"
+}
+
+function newestPreReleases() { # newerThan - newest alpha, beta and rc read from stdin which are newer than newerThan, newest first
+	local v kind rest
+	local -A newest=()
+	while read -r v; do
+		kind="$(preReleaseKind "$v")"
+		[[ -z "$kind" ]] && continue
+		dpkg --compare-versions "$v" gt "$1" || continue
+		if [[ -z "${newest[$kind]}" ]] || dpkg --compare-versions "$v" gt "${newest[$kind]}"; then
+			newest[$kind]="$v"
+		fi
+	done
+	rest="$(printf '%s\n' "${newest[@]}")"
+	while [[ -n "$rest" ]]; do
+		v="$(highestVersion <<< "$rest")"
+		echo "$v"
+		rest="$(grep -vxF -- "$v" <<< "$rest")"
+	done
+}
+
+function preReleaseName() { # debianVersion - alpha, beta or release candidate, used in the list of P5
+	local kind
+	kind="$(preReleaseKind "$1")"
+	[[ "$kind" == rc ]] && kind="release candidate"
+	echo "$kind"
 }
 
 function isBetaVersion() { # debianVersion - pre-releases 0.7.5~alpha1, 0.7.5~beta1 and 0.7.5~rc1 are in suite beta, a fix of a branch like 0.7.5-m1+m972.1 isn't
@@ -3627,9 +3657,9 @@ function parsePackageVersions() { # sets the installed version and the versions 
 		PACKAGE_VERSION_PREVIOUS="$(packageVersions "$REPO_SUITE" | withoutDeprecatedVersions | highestVersion "$PACKAGE_VERSION_INSTALLED")"
 	fi
 
-	# versions offered by the update menu P1-P4 and options -U, -R, -b and -S, empty if not available
+	# versions offered by the update menu P1-P4 and options -U, -R, -p and -S, empty if not available
 	local i="$PACKAGE_VERSION_INSTALLED"
-	PACKAGE_OFFER_UPDATE="" PACKAGE_OFFER_BETA="" PACKAGE_OFFER_REVERT_BETA=""
+	PACKAGE_OFFER_UPDATE="" PACKAGE_OFFER_PRE_RELEASE="" PACKAGE_OFFER_REVERT_BETA=""
 	if [[ -n "$PACKAGE_VERSION_CANDIDATE" ]] && dpkg --compare-versions "$PACKAGE_VERSION_CANDIDATE" gt "$i"; then
 		PACKAGE_OFFER_UPDATE="$PACKAGE_VERSION_CANDIDATE"
 	fi
@@ -3648,15 +3678,22 @@ function parsePackageVersions() { # sets the installed version and the versions 
 			PACKAGE_OFFER_UPDATE="$PACKAGE_VERSION_STABLE"
 		fi
 	fi
-	if [[ -n "$PACKAGE_VERSION_BETA" ]] && dpkg --compare-versions "$PACKAGE_VERSION_BETA" gt "$i"; then
-		PACKAGE_OFFER_BETA="$PACKAGE_VERSION_BETA"
+	# P3 and -p offer the most current pre-release newer than the installed version and the latest release (rc > beta >
+	# alpha of the same version). Pre-releases older than the latest release, even a deprecated one, are outdated like
+	# in raspiBackup
+	local latestRelease
+	PACKAGE_PRE_RELEASE_NEWER_THAN="$i"	# the installed version or the latest release, reported by -p without a pre-release
+	latestRelease="$(packageVersions "$REPO_SUITE" | highestVersion)"
+	if [[ -n "$latestRelease" ]] && dpkg --compare-versions "$latestRelease" gt "$i"; then
+		PACKAGE_PRE_RELEASE_NEWER_THAN="$latestRelease"
 	fi
+	PACKAGE_OFFER_PRE_RELEASE="$(packageVersions "$REPO_BETA_SUITE" | withoutDeprecatedVersions | newestPreReleases "$PACKAGE_PRE_RELEASE_NEWER_THAN" | head -n 1)"
 	if isBetaVersion "$i" && [[ -n "$PACKAGE_VERSION_STABLE" ]] && dpkg --compare-versions "$PACKAGE_VERSION_STABLE" lt "$i"; then
 		PACKAGE_OFFER_REVERT_BETA="$PACKAGE_VERSION_STABLE"
 	fi
 
 	logItem "installed: $PACKAGE_VERSION_INSTALLED candidate: $PACKAGE_VERSION_CANDIDATE stable: $PACKAGE_VERSION_STABLE previous: $PACKAGE_VERSION_PREVIOUS beta: $PACKAGE_VERSION_BETA"
-	logItem "offered update: $PACKAGE_OFFER_UPDATE beta: $PACKAGE_OFFER_BETA revert beta: $PACKAGE_OFFER_REVERT_BETA deprecated: ${PACKAGE_VERSIONS_DEPRECATED//$'\n'/ }"
+	logItem "offered update: $PACKAGE_OFFER_UPDATE pre-release: $PACKAGE_OFFER_PRE_RELEASE revert beta: $PACKAGE_OFFER_REVERT_BETA deprecated: ${PACKAGE_VERSIONS_DEPRECATED//$'\n'/ }"
 
 	logExit
 
@@ -6193,7 +6230,7 @@ function package_menu_versions_execute() { # determines the versions the update 
 		PACKAGE_OTHER_VERSIONS="$(packageOtherVersions)"
 		local v
 		for v in PACKAGE_VERSION_INSTALLED PACKAGE_VERSION_CANDIDATE PACKAGE_VERSION_STABLE PACKAGE_VERSION_BETA PACKAGE_VERSION_PREVIOUS \
-			PACKAGE_VERSIONS_DEPRECATED PACKAGE_OFFER_UPDATE PACKAGE_OFFER_BETA PACKAGE_OFFER_REVERT_BETA PACKAGE_OTHER_VERSIONS; do
+			PACKAGE_VERSIONS_DEPRECATED PACKAGE_OFFER_UPDATE PACKAGE_OFFER_PRE_RELEASE PACKAGE_OFFER_REVERT_BETA PACKAGE_OTHER_VERSIONS; do
 			printf '%s=%q\n' "$v" "${!v}"
 		done > "$PACKAGE_MENU_FILE"
 	fi
@@ -6224,8 +6261,8 @@ function package_update_menu() { # update, revert, install or revert a beta with
 		return 0
 	fi
 
-	# same versions as options -U, -R, -b and -S
-	local update="$PACKAGE_OFFER_UPDATE" previous="$PACKAGE_VERSION_PREVIOUS" beta="$PACKAGE_OFFER_BETA" revertBeta="$PACKAGE_OFFER_REVERT_BETA"
+	# same versions as options -U, -R, -p and -S
+	local update="$PACKAGE_OFFER_UPDATE" previous="$PACKAGE_VERSION_PREVIOUS" preRelease="$PACKAGE_OFFER_PRE_RELEASE" revertBeta="$PACKAGE_OFFER_REVERT_BETA"
 
 	local b1; b1=$(getMessageText $BUTTON_BACK)
 	local o1; o1=$(getMessageText $BUTTON_SELECT)
@@ -6244,7 +6281,7 @@ function package_update_menu() { # update, revert, install or revert a beta with
 
 	packageMenuItem m1 "$update"
 	packageMenuItem m2 "$previous"
-	packageMenuItem m3 "$beta"
+	packageMenuItem m3 "$preRelease"
 	packageMenuItem m4 "$revertBeta"
 	local others="$PACKAGE_OTHER_VERSIONS"
 	[[ -z "$others" ]] && m5[1]="${m5[1]} $(getMessageText $MSG_PACKAGE_NOT_AVAILABLE)"
@@ -6262,7 +6299,7 @@ function package_update_menu() { # update, revert, install or revert a beta with
 		case "$FUN" in
 			"$s1") [[ -n "$update" ]] && package_version_do "$update" 0 ;;
 			"$s2") [[ -n "$previous" ]] && package_version_do "$previous" 1 ;;
-			"$s3") [[ -n "$beta" ]] && package_version_do "$beta" 0 ;;
+			"$s3") [[ -n "$preRelease" ]] && package_version_do "$preRelease" "$(packageHoldFor "$preRelease")" ;;
 			"$s4") [[ -n "$revertBeta" ]] && package_version_do "$revertBeta" 0 ;;
 			"$s5") [[ -n "$others" ]] && package_other_version_menu ;;
 			*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
@@ -6288,7 +6325,7 @@ function package_version_do() { # version hold
 
 	local m older=0
 	dpkg --compare-versions "$1" lt "$PACKAGE_VERSION_INSTALLED" && older=1
-	if isPackageHeld; then	# same question as options -U, -R, -b, -S and -V
+	if isPackageHeld; then	# same question as options -U, -R, -p, -S and -V
 		if (( $2 && older )); then
 			m="$(getMessageText $MSG_PACKAGE_HELD_REVERT "$PACKAGE_VERSION_INSTALLED" "$1")"
 		else
@@ -7112,10 +7149,10 @@ function unattendedInstall() {
 		check4InternetAvailable
 		package_fix_execute "$FIX_BRANCH"
 		config_merge_package_execute
-	elif (( MODE_REVERT || MODE_BETA || MODE_REVERT_BETA || MODE_VERSION )); then
+	elif (( MODE_REVERT || MODE_PRE_RELEASE || MODE_REVERT_BETA || MODE_VERSION )); then
 		if (( ! PACKAGE_MODE )); then
 			local option="-R"
-			(( MODE_BETA )) && option="-b"
+			(( MODE_PRE_RELEASE )) && option="-p"
 			(( MODE_REVERT_BETA )) && option="-S"
 			(( MODE_VERSION )) && option="-V"
 			writeToConsole $MSG_LEVEL_MINIMAL $MSG_PACKAGE_REQUIRED "$option"
@@ -7126,8 +7163,8 @@ function unattendedInstall() {
 			package_revert_execute
 		elif (( MODE_VERSION )); then
 			package_version_option_execute "$VERSION_TARGET"
-		elif (( MODE_BETA )); then
-			package_beta_execute
+		elif (( MODE_PRE_RELEASE )); then
+			package_pre_release_execute
 		else
 			package_revert_beta_execute
 		fi
@@ -7191,14 +7228,14 @@ function first_steps() {
 function show_help() {
 	echo $GIT_CODEVERSION
 	# -f (ignored), -m (called by postinst), -s (menu without questions) and -t (timer) work, but aren't shown: only installation and versions
-	echo "$MYSELF [-y] ( -b | -F <branch> | -i | -R | -S | -u | -U | -V <version> )"
+	echo "$MYSELF [-y] ( -F <branch> | -i | -p | -R | -S | -u | -U | -V <version> )"
 	echo "$MYSELF -h | --version"
-	echo "-b: unattended install or update of the latest beta (alpha, beta or rc) of $RASPIBACKUP_NAME with apt. Asks before changing a held release"
+	echo "-p: unattended install or update of the most current pre-release (release candidate, beta or alpha) of $RASPIBACKUP_NAME newer than the latest release with apt. Asks before changing a held release"
 	echo "-F <branch>: unattended install of the newest fix of a fix branch for testing, e.g. -F m_972. It's held until it's reverted to the release with -R or updated to the release with the fix with -U"
 	echo "-i: unattended install of $RASPIBACKUP_NAME with apt"
 	echo "-h: display this help"
 	echo "-R: unattended revert of $RASPIBACKUP_NAME with apt to the previous release, which is held until it's updated with -U or the update menu. Asks before reverting a held release again"
-	echo "-S: unattended revert of a beta (alpha, beta or rc) of $RASPIBACKUP_NAME with apt to the current release. Asks before changing a held release"
+	echo "-S: unattended revert of a pre-release (release candidate, beta or alpha) of $RASPIBACKUP_NAME with apt to the current release. Asks before changing a held release"
 	echo "-U: unattended update of $RASPIBACKUP_NAME with apt, migrates an installation without apt to the Debian package $PACKAGE_NAME. Asks before updating a held release"
 	echo "    $RASPIBACKUP_NAME installed without apt is migrated to Debian package $PACKAGE_NAME, its configuration, extensions and timer are kept"
 	echo "-V <version>: unattended install of version <version> of $RASPIBACKUP_NAME with apt, e.g. -V 0.7.4 or -V 0.7.5-beta1. It's held unless it's the latest release or a newer latest beta, -U updates it. The update menu M3 (P5) lists the versions"
@@ -7244,7 +7281,7 @@ MODE_UPDATE=0 # force install
 MODE_REVERT=0 # revert the package to the previous release and hold it
 MODE_VERSION=0 # install a version of the repository, held unless it's the latest release or beta
 VERSION_TARGET="" # version of option -V
-MODE_BETA=0 # install or update the latest beta of the package
+MODE_PRE_RELEASE=0 # install or update the most current pre-release of the package
 MODE_REVERT_BETA=0 # revert a beta of the package to the current release
 MODE_FIX=0 # install the newest fix of a branch for testing and hold it
 FIX_BRANCH=""
@@ -7276,7 +7313,7 @@ fi
 
 ASSUME_YES=0 # -y answers questions of the options with yes
 
-while getopts "t:h?bfmusSUiRyF:V:" opt; do
+while getopts "t:h?pfmusSUiRyF:V:" opt; do
     case "$opt" in
 	 h|\?)
        show_help
@@ -7293,7 +7330,7 @@ while getopts "t:h?bfmusSUiRyF:V:" opt; do
     R) MODE_REVERT=1
 		 MODE_UNATTENDED=1
 		 ;;
-    b) MODE_BETA=1
+    p) MODE_PRE_RELEASE=1
 		 MODE_UNATTENDED=1
 		 ;;
     S) MODE_REVERT_BETA=1

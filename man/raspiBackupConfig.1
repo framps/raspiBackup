@@ -15,7 +15,7 @@ raspiBackupConfig \- configure, install and uninstall raspiBackup
 .br
 .B raspiBackupConfig
 .RB [ \-y ]
-.BR \-b " | " \-i " | " \-R " | " \-S " | " \-u " | " \-U " | " \-F
+.BR \-i " | " \-p " | " \-R " | " \-S " | " \-u " | " \-U " | " \-F
 .IR branch " | "
 .B \-V
 .I version
@@ -89,26 +89,6 @@ exists.
 has to be run as root.
 .SH OPTIONS
 .TP
-.B \-b
-Unattended install or update of the latest beta of
-.B raspiBackup
-with
-.BR apt-get (8),
-like the entry
-.B Install or update beta
-of the update menu.
-Afterwards
-.B \-U
-updates the beta to newer betas and finally to the next release.
-Fails if there is no beta newer than the installed version.
-If the installed version is held because it was reverted,
-.B \-b
-asks whether it should be changed anyway.
-Only available if
-.B raspiBackup
-is installed as Debian package
-.BR raspibackup .
-.TP
 .BI \-F " branch"
 Unattended install of the newest fix of a fix branch, e.g.
 .BR "\-F m_972" ,
@@ -148,6 +128,28 @@ with
 .BR apt-get (8)
 and create a default configuration.
 .TP
+.B \-p
+Unattended install or update of the most current pre-release of
+.B raspiBackup
+with
+.BR apt-get (8),
+like the entry
+.B Install or update pre-release
+of the update menu.
+The most current pre-release is the highest one newer than the installed version and the latest release.
+Of the same version a release candidate comes before a beta and a beta before an alpha.
+Afterwards
+.B \-U
+updates it to newer pre-releases and finally to the next release.
+Fails if there is no such pre-release.
+If the installed version is held because it was reverted,
+.B \-p
+asks whether it should be changed anyway.
+Only available if
+.B raspiBackup
+is installed as Debian package
+.BR raspibackup .
+.TP
 .B \-R
 Unattended revert of
 .B raspiBackup
@@ -169,17 +171,18 @@ Only available if
 .B raspiBackup
 is installed as Debian package
 .BR raspibackup .
-There is no previous release for a beta.
+There is no previous release for a pre-release, it's reverted with
+.BR \-S .
 .TP
 .B \-S
-Unattended revert of an installed beta of
+Unattended revert of an installed pre-release (release candidate, beta or alpha) of
 .B raspiBackup
 with
 .BR apt-get (8)
 to the current release, like the entry
-.B Revert from beta to current release
+.B Revert from pre-release to current release
 of the update menu.
-Fails if no beta is installed or the current release is newer than the beta,
+Fails if no pre-release is installed or the current release is newer than the pre-release,
 which is updated with
 .B \-U
 instead.
@@ -259,7 +262,7 @@ in scripts.
 Display the version and exit.
 .PP
 The questions of
-.BR \-b ", " \-R ", " \-S ", " \-U
+.BR \-p ", " \-R ", " \-S ", " \-U
 and
 .B \-V
 are answered with no if
@@ -298,7 +301,7 @@ are removed as well.
 All actions of
 .BR raspiBackupInstall.sh ,
 .BR "raspiBackupConfig \-i" ,
-.BR \-b ", " \-R ", " \-S ", " \-u " and " \-U
+.BR \-p ", " \-R ", " \-S ", " \-u " and " \-U
 and of the update menu can be done manually with
 .BR apt (8)
 as well.

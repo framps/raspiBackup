@@ -71,15 +71,16 @@ It executes the following steps (could be done manually as well, of course):
 apt verifies the repository signature and the package checksums then.
 Later updates are installed with 'sudo apt-get update && sudo apt-get upgrade'.
 
-The repository has the suites '${REPO_SUITE}' and '${REPO_BETA_SUITE}'. Betas are installed
-only on request and kept updated to newer betas and finally to the next release:
+The repository has the suites '${REPO_SUITE}' and '${REPO_BETA_SUITE}'. Pre-releases (alpha, beta,
+release candidate) are installed only on request and kept updated to newer pre-releases and
+finally to the next release:
 
-    sudo apt-get install -t ${REPO_BETA_SUITE} ${PACKAGE_NAME}       # install the latest beta
-    sudo apt-get install ${PACKAGE_NAME}/${REPO_SUITE}      # revert to the current version
+    sudo raspiBackupConfig -p      # install the most current pre-release
+    sudo raspiBackupConfig -S      # revert to the current release
 
 Usage:
 
-    ${MYSELF} [-v|--verbose] [-y|--yes] [-b|--beta] [-d|--download-url <url>] [<file.deb>]
+    ${MYSELF} [-v|--verbose] [-y|--yes] [-p|--prerelease] [-d|--download-url <url>] [<file.deb>]
 
 The option '-v|--verbose' lets the script print more details
 about the steps taken. In case the user would like to learn a bit or
@@ -87,7 +88,9 @@ to check the results manually...
 
 The option '-y|--yes' doesn't ask for confirmation.
 
-The option '-b|--beta' installs the latest beta instead of the current version.
+The option '-p|--prerelease' installs the most current pre-release instead of the current
+version, like 'raspiBackupConfig -p': the highest one newer than the current version, of the
+same version a release candidate before a beta before an alpha.
 
 The option '-d|--download-url <url>' downloads the key and the package from another
 location than GitHub, e.g. a mirror of the repository, and uses it as apt source
@@ -333,14 +336,40 @@ release_hold() {
     apt_run apt-mark unhold "${PACKAGE_NAME}" || return 42
 }
 
-install_from_repository() {
-    local version
-    local -a target=()
-    if (( BETA )) ; then
-        # without a beta in the repository apt falls back to the current version
-        target=(-t "${REPO_BETA_SUITE}")
+latest_pre_release() {
+    # The most current pre-release, like raspiBackupConfig -p: the highest version of the beta suite newer than
+    # the latest release. Of the same version a release candidate comes before a beta and a beta before an alpha
+    local suite v latest_release="" max=""
+    while read -r suite v ; do
+        if [[ "${suite}" == "${REPO_SUITE}" ]] ; then
+            if [[ -z "${latest_release}" ]] || dpkg --compare-versions "${v}" gt "${latest_release}" ; then
+                latest_release="${v}"
+            fi
+        elif [[ "${suite}" == "${REPO_BETA_SUITE}" && "${v}" == *"~"* ]] ; then
+            if [[ -z "${max}" ]] || dpkg --compare-versions "${v}" gt "${max}" ; then
+                max="${v}"
+            fi
+        fi
+    done < <(apt-cache madison "${PACKAGE_NAME}" \
+        | awk -F' [|] ' '{ gsub(/ /, "", $2); split($3, u, " "); split(u[2], s, "/"); print s[1], $2 }')
+    if [[ -n "${max}" && -n "${latest_release}" ]] && ! dpkg --compare-versions "${max}" gt "${latest_release}" ; then
+        max=""
     fi
-    version="$(apt-cache "${target[@]}" policy "${PACKAGE_NAME}" | awk '$1 == "Candidate:" { print $2 }')"
+    echo "${max}"
+}
+
+install_from_repository() {
+    local version pre_release
+    version="$(apt-cache policy "${PACKAGE_NAME}" | awk '$1 == "Candidate:" { print $2 }')"
+    if (( PRE_RELEASE )) ; then
+        pre_release="$(latest_pre_release)"
+        # without a pre-release newer than the latest release the current version is installed
+        if [[ -n "${pre_release}" ]] ; then
+            version="${pre_release}"
+        else
+            echo "--- No pre-release newer than the current version available, installing the current version"
+        fi
+    fi
     if [[ -z "${version}" || "${version}" == "(none)" ]] ; then
         echo "??? Package ${PACKAGE_NAME} not found in repository ${REPO_URL}"
         return 42
@@ -358,11 +387,11 @@ install_from_repository() {
     echo "--- Installing ${RASPIBACKUP} package and all dependencies"
     if (( VERBOSE )) ; then
         echo "    > using command:"
-        echo "    >     sudo apt-get install -y ${target[*]}${target:+ }${PACKAGE_NAME}"
+        echo "    >     sudo apt-get install -y ${PACKAGE_NAME}=${version}"
     fi
     # dependencies come from the system repositories which might be outdated
     apt_run apt-get update > /dev/null || true
-    apt_run apt-get install -y "${target[@]}" "${PACKAGE_NAME}" || return 42
+    apt_run apt-get install -y "${PACKAGE_NAME}=${version}" || return 42
 }
 
 verify_local_package() {
@@ -457,7 +486,7 @@ finish() {
 
 VERBOSE=0
 ASSUME_YES=0
-BETA=0
+PRE_RELEASE=0
 while (( $# > 0 )) ; do
     case "$1" in
            -h|--help) usage
@@ -471,7 +500,7 @@ while (( $# > 0 )) ; do
                       shift
                       continue
                       ;;
-           -b|--beta) BETA=1
+     -p|--prerelease) PRE_RELEASE=1
                       shift
                       continue
                       ;;

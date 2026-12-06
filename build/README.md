@@ -43,7 +43,7 @@ with the same result are listed in
 
 ```
 curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- -y          # latest release
-curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- -y --beta   # latest beta
+curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- -y -p       # most current pre-release
 ./raspiBackupInstall.sh -y raspibackup_1.0.deb                                                 # a local package and its .sig
 ```
 
@@ -69,8 +69,8 @@ the apt commands described below:
 |--------|-------------|--------------|
 | `P1` Update current release | `apt-get install raspibackup=<candidate>` | apt's candidate is newer: the latest release, or for an installed beta the latest beta or the release which follows it |
 | `P2` Revert to previous release | `apt-get install --allow-downgrades raspibackup=<previous>` and `apt-mark hold` | a release is installed and an older one exists |
-| `P3` Install or update beta | `apt-get install raspibackup=<latest beta>` | a newer beta exists |
-| `P4` Revert from beta to current release | `apt-get install --allow-downgrades raspibackup=<latest stable>` | a beta is installed |
+| `P3` Install or update pre-release | `apt-get install raspibackup=<most current pre-release>` | a pre-release newer than the installed version and the latest release exists. The most current one is offered, of the same version a release candidate before a beta before an alpha |
+| `P4` Revert from pre-release to current release | `apt-get install --allow-downgrades raspibackup=<latest stable>` | a pre-release is installed |
 | `P5` Install another version | `apt-get install --allow-downgrades raspibackup=<version>`, `apt-mark hold` unless it's the latest release or a newer latest beta | another version without a severe bug exists, the menu lists them |
 
 Every option removes a hold first. Afterwards `raspiBackupConfig` restarts with the installed version.
@@ -80,8 +80,9 @@ Without the menu:
 - `sudo raspiBackupConfig -U` updates the installed release, or an installed beta to the latest
   beta or the release which follows it, like `P1`.
 - `sudo raspiBackupConfig -R` reverts to the previous release and holds it, like `P2`.
-- `sudo raspiBackupConfig -b` installs or updates the latest beta, like `P3`.
-- `sudo raspiBackupConfig -S` reverts a beta to the current release, like `P4`.
+- `sudo raspiBackupConfig -p` installs or updates the most current pre-release, like `P3`. Any other
+  pre-release is installed with `P5` or `-V`, e.g. `sudo raspiBackupConfig -V 0.7.6-beta2`.
+- `sudo raspiBackupConfig -S` reverts a pre-release to the current release, like `P4`.
 
 If the installed version is held, the options and the menu ask the same question before they
 change it. Without a terminal (e.g. cron) the options answer no. If the menu shows an item as
@@ -101,16 +102,17 @@ To test beta versions see [Beta versions](#14-beta-versions).
 
 ### 1.4 Beta versions
 
-Betas are installed only on request. An installed beta is updated to newer betas and finally to
-the release which follows them. How the suites work is described in
+Pre-releases (alphas, betas and release candidates) are installed only on request. An installed
+pre-release is updated to newer pre-releases and finally to the release which follows them. How the suites work is described in
 [Beta versions](#25-beta-versions) of the maintainer chapter.
 
-#### Install a beta
+#### Install a pre-release
 
-New installation:
+New installation, with the most current pre-release (the highest one newer than the latest release,
+of the same version a release candidate before a beta before an alpha):
 
 ```
-curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --beta
+curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease
 ```
 
 Existing installation:
@@ -120,7 +122,8 @@ sudo apt-get update
 sudo apt-get install -t beta raspibackup
 ```
 
-If there is no beta in the repository, apt installs the current release instead.
+apt installs the highest version of the suite `beta`, `raspiBackupConfig -p` the most current
+pre-release. If there is no pre-release in the repository, apt installs the current release instead.
 
 Installations made before the beta suite existed have only `Suites: stable` in
 `/etc/apt/sources.list.d/raspibackup.sources`. Change it to `Suites: stable beta`
@@ -138,21 +141,21 @@ apt-cache policy raspibackup
 sudo apt-get update && sudo apt-get upgrade
 ```
 
-A beta tester gets every new beta and finally the release, e.g.
-`0.7.5~beta1 -> 0.7.5~beta2 -> 0.7.5`. After the release apt stays on `stable` again.
-To test the next beta install it again with `apt-get install -t beta raspibackup`.
+A tester gets every newer pre-release and finally the release, e.g.
+`0.7.5~beta1 -> 0.7.5~beta2 -> 0.7.5~rc1 -> 0.7.5`. After the release apt stays on `stable` again.
+To test the next pre-release install it again with `apt-get install -t beta raspibackup`.
 
-#### Revert a beta to the current release
+#### Revert a pre-release to the current release
 
 ```
 sudo apt-get update
 sudo apt-get install raspibackup/stable
 ```
 
-apt asks to confirm the downgrade. Afterwards `apt-get upgrade` doesn't install betas any
-more until a beta is installed again with `-t beta`.
+apt asks to confirm the downgrade. Afterwards `apt-get upgrade` doesn't install pre-releases any
+more until one is installed again with `-t beta`.
 
-The configuration `/usr/local/etc/raspiBackup.conf` isn't reverted. If the beta updated
+The configuration `/usr/local/etc/raspiBackup.conf` isn't reverted. If the pre-release updated
 it (`raspiBackupConfig` merges new options), the newer configuration is used by the release:
 new options are ignored and deleted options get their built-in default. Only a changed
 value of an option deleted by the beta is lost, the release uses its default then.
@@ -499,7 +502,7 @@ The menu `P1` installs `raspibackup=<candidate>` instead, which is the same vers
 repository only (`-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/raspibackup.sources`) once per call,
 for an installation of all repositories.
 
-#### Other versions (`-R`, `-b`, `-S`, `-V`, menu `P2`-`P5`)
+#### Other versions (`-R`, `-p`, `-S`, `-V`, menu `P2`-`P5`)
 
 See the table above, [Beta versions](#14-beta-versions) and [Revert to a previous release](#15-revert-to-a-previous-release).
 Every option removes a hold first (`apt-mark unhold raspibackup`), `-R` and `P2` set it again
@@ -748,7 +751,9 @@ Notes:
   Users of a release get new releases and betas reported, no alphas and release candidates.
   Users of a pre-release get a new release reported first. If there is none, newer betas and
   release candidates, users of an alpha also newer alphas. A pre-release is only reported if it's
-  the newest one. The update menu of `raspiBackupConfig` (and `-b`) offers all of them.
+  the newest one. `P3` of `raspiBackupConfig` offers the most current pre-release newer than the
+  installed version and the latest release, like `-p` and `raspiBackupInstall.sh --prerelease`,
+  `P5` and `-V` any version.
   Deprecated versions are marked in the repository as well, see
   [Deprecate a version](#27-deprecate-a-version). A package installation doesn't download
   `raspiBackup.properties` any more, only installations without apt still read it.
@@ -804,7 +809,7 @@ They sort in this order, so every version is replaced by the next public one:
 | fix of `0.7.5`, silent                | `0.7.5-1`          | no                           | `apt upgrade`, `raspiBackupConfig -U`, new installation |
 | fix of `0.7.5` for everybody, announced | `0.7.5-m1`       | yes                          | `apt upgrade`, `raspiBackupConfig -U`, new installation |
 | next release                          | `0.7.6`            | yes                          | `apt upgrade`, `raspiBackupConfig -U`, new installation |
-| test version before `0.7.6`           | `0.7.6~beta1`      | as beta available            | `raspiBackupConfig -b`, `apt-get install -t beta`, `raspiBackupInstall.sh --beta` |
+| test version before `0.7.6`           | `0.7.6~beta1`      | as beta available            | `raspiBackupConfig -p`, `apt-get install -t beta`, `raspiBackupInstall.sh --prerelease` |
 | fix of a branch, tested by one user   | `0.7.5-m1+m972.1`  | no, never offered to others  | the tester with `raspiBackupConfig -F m_972`      |
 
 ### 2.4 Fix branches in the package
@@ -1006,8 +1011,8 @@ build/publishRepo.sh
   version which isn't deprecated, it reports it with `raspiBackupConfig -U` (menu `M3`, `P1`) after
   every run, not only three times like other updates. Otherwise it offers to revert (RBK0368I) to
   the version `raspiBackupConfig` installs: the previous release with `-R` (menu `P2`), for a
-  beta the release with `-S` (menu `P4`). Without such a version there is only the warning.
-- `raspiBackupConfig` never offers a deprecated version (menu `P1`-`P4`, `-U`, `-R`, `-b`, `-S`).
+  pre-release the release with `-S` (menu `P4`). Without such a version there is only the warning.
+- `raspiBackupConfig` never offers a deprecated version (menu `P1`-`P4`, `-U`, `-R`, `-p`, `-S`).
   If `apt upgrade` would install a deprecated version, `-U` installs the newest one which isn't
   deprecated. raspiBackup tells the user to update with `raspiBackupConfig -U` or menu `M3` (`P1`).
   A plain `apt upgrade` still installs it, so publish a fixed version soon.
