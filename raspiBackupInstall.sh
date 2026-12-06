@@ -40,7 +40,7 @@ readonly PACKAGE_NAME=raspibackup
 # readonly after the options are parsed, -d sets another download location
 REPO_URL="${REPO_URL:-https://${REPO_OWNER}.github.io/${RASPIBACKUP}}"
 readonly REPO_SUITE="${REPO_SUITE:-stable}"
-readonly REPO_BETA_SUITE="${REPO_BETA_SUITE:-beta}"
+readonly REPO_PRE_RELEASE_SUITE="${REPO_PRE_RELEASE_SUITE:-prerelease}"
 readonly REPO_COMPONENT="${REPO_COMPONENT:-main}"
 
 readonly KEYRING="/usr/share/keyrings/${PACKAGE_NAME}-archive-keyring.gpg"
@@ -71,7 +71,7 @@ It executes the following steps (could be done manually as well, of course):
 apt verifies the repository signature and the package checksums then.
 Later updates are installed with 'sudo apt-get update && sudo apt-get upgrade'.
 
-The repository has the suites '${REPO_SUITE}' and '${REPO_BETA_SUITE}'. Pre-releases (alpha, beta,
+The repository has the suites '${REPO_SUITE}' and '${REPO_PRE_RELEASE_SUITE}'. Pre-releases (alpha, beta,
 release candidate) are installed only on request and kept updated to newer pre-releases and
 finally to the next release:
 
@@ -111,7 +111,7 @@ Additionally the download source can be modified by setting the environment:
     REPO_OWNER_GPG_FINGERPRINT   | 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
     REPO_URL                     | https://<REPO_OWNER>.github.io/${RASPIBACKUP}, option -d takes precedence
     REPO_SUITE                   | stable
-    REPO_BETA_SUITE              | beta
+    REPO_PRE_RELEASE_SUITE              | beta
     REPO_COMPONENT               | main
 
 To uninstall ${RASPIBACKUP} and remove the repository:
@@ -292,7 +292,7 @@ add_repository() {
     $SUDO tee "${SOURCES}" > /dev/null <<-EOF_SOURCES
 Types: deb
 URIs: ${REPO_URL}
-Suites: ${REPO_SUITE} ${REPO_BETA_SUITE}
+Suites: ${REPO_SUITE} ${REPO_PRE_RELEASE_SUITE}
 Components: ${REPO_COMPONENT}
 Signed-By: ${KEYRING}
 EOF_SOURCES
@@ -337,7 +337,7 @@ release_hold() {
 }
 
 latest_pre_release() {
-    # The most current pre-release, like raspiBackupConfig -p: the highest version of the beta suite newer than
+    # The most current pre-release, like raspiBackupConfig -p: the highest version of the pre-release suite newer than
     # the latest release. Of the same version a release candidate comes before a beta and a beta before an alpha
     local suite v latest_release="" max=""
     while read -r suite v ; do
@@ -345,7 +345,7 @@ latest_pre_release() {
             if [[ -z "${latest_release}" ]] || dpkg --compare-versions "${v}" gt "${latest_release}" ; then
                 latest_release="${v}"
             fi
-        elif [[ "${suite}" == "${REPO_BETA_SUITE}" && "${v}" == *"~"* ]] ; then
+        elif [[ "${suite}" == "${REPO_PRE_RELEASE_SUITE}" && "${v}" == *"~"* ]] ; then
             if [[ -z "${max}" ]] || dpkg --compare-versions "${v}" gt "${max}" ; then
                 max="${v}"
             fi
