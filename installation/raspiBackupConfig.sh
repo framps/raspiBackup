@@ -13,7 +13,7 @@
 #	  ES - majegarza (review) - https://github.com/majegarza
 #
 # ES and IT messages were translated by Claude (Anthropic)
-# FI and FR messages were partly translated by Claude (Anthropic)
+# FI, FR and ZH messages were partly translated by Claude (Anthropic)
 #
 #######################################################################################################################
 #
@@ -1652,9 +1652,7 @@ MSG_IT[$MSG_SENSITIVE_WARNING]="| ===>  Molte informazioni sensibili sono masche
 
 MSG_SENSITIVE_SEPARATOR=$((SCNT++))
 MSG_EN[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
-# shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
 MSG_ES[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
-# shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
 MSG_IT[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
 MSG_DE[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
 MSG_FI[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
@@ -1667,6 +1665,8 @@ MSG_DE[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME ist als Debian Paket installiert.
 MSG_FI[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME on asennettu Debian-pakettina. Asenna ja päivitä se komennoilla 'sudo apt-get update' ja 'sudo apt-get upgrade'."
 MSG_FR[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME est installé en tant que paquet Debian. Installez-le et mettez-le à jour avec 'sudo apt-get update' et 'sudo apt-get upgrade'."
 MSG_ZH[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME 已作为Debian软件包安装. 请使用 'sudo apt-get update' 和 'sudo apt-get upgrade' 进行安装和更新."
+MSG_ES[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME está instalado como paquete Debian. Instálelo y actualícelo con 'sudo apt-get update' y 'sudo apt-get upgrade'."
+MSG_IT[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME è installato come pacchetto Debian. Installarlo e aggiornarlo con 'sudo apt-get update' e 'sudo apt-get upgrade'."
 
 MSG_REPOSITORY_ADD_FAILED=$((SCNT++))
 MSG_EN[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: Adding apt repository %1 failed. Key not found or invalid."
@@ -1674,6 +1674,8 @@ MSG_DE[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: Hinzufügen des apt Reposit
 MSG_FI[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: apt-pakettivaraston %1 lisääminen epäonnistui. Avainta ei löytynyt tai se on virheellinen."
 MSG_FR[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: L'ajout du dépôt apt %1 a échoué. Clé introuvable ou invalide."
 MSG_ZH[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: 添加apt软件源 %1 失败. 密钥未找到或无效."
+MSG_ES[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: Error al añadir el repositorio apt %1. Clave no encontrada o no válida."
+MSG_IT[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: Aggiunta del repository apt %1 non riuscita. Chiave non trovata o non valida."
 
 MSG_PACKAGE_INSTALL_FAILED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: Installation of package %1 with apt-get failed."
@@ -1681,6 +1683,8 @@ MSG_DE[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: Installation des Pakets %1
 MSG_FI[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: Paketin %1 asennus apt-get-komennolla epäonnistui."
 MSG_FR[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: L'installation du paquet %1 avec apt-get a échoué."
 MSG_ZH[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: 使用apt-get安装软件包 %1 失败."
+MSG_ES[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: Error en la instalación del paquete %1 con apt-get."
+MSG_IT[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: Installazione del pacchetto %1 con apt-get non riuscita."
 
 MSG_PACKAGE_UNINSTALL_FAILED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: Uninstall of package %1 with apt-get failed."
@@ -1688,6 +1692,8 @@ MSG_DE[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: Deinstallation des Paket
 MSG_FI[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: Paketin %1 poisto apt-get-komennolla epäonnistui."
 MSG_FR[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: La désinstallation du paquet %1 avec apt-get a échoué."
 MSG_ZH[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: 使用apt-get卸载软件包 %1 失败."
+MSG_ES[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: Error en la desinstalación del paquete %1 con apt-get."
+MSG_IT[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: Disinstallazione del pacchetto %1 con apt-get non riuscita."
 
 MSG_PACKAGE_INDEX_UPDATE_FAILED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: Update of the package index with apt-get update failed."
@@ -1695,6 +1701,8 @@ MSG_DE[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: Aktualisierung des Pa
 MSG_FI[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: Pakettihakemiston päivitys komennolla apt-get update epäonnistui."
 MSG_FR[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: La mise à jour de l'index des paquets avec apt-get update a échoué."
 MSG_ZH[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: 使用apt-get update更新软件包索引失败."
+MSG_ES[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: Error al actualizar el índice de paquetes con apt-get update."
+MSG_IT[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: Aggiornamento dell'indice dei pacchetti con apt-get update non riuscito."
 
 MSG_PACKAGE_INDEX_UPDATING=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Updating the package index..."
@@ -1702,6 +1710,8 @@ MSG_DE[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Der Paketindex wird aktual
 MSG_FI[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Päivitetään pakettihakemistoa..."
 MSG_FR[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Mise à jour de l'index des paquets..."
 MSG_ZH[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: 正在更新软件包索引..."
+MSG_ES[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Actualizando el índice de paquetes..."
+MSG_IT[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Aggiornamento dell'indice dei pacchetti..."
 
 MSG_PACKAGE_VERSION_UNKNOWN=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: Version %1 of $RASPIBACKUP_NAME isn't available. Available versions: %2"
@@ -1709,6 +1719,8 @@ MSG_DE[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: Version %1 von $RASPIBACK
 MSG_FI[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: Kohteen $RASPIBACKUP_NAME versiota %1 ei ole saatavilla. Saatavilla olevat versiot: %2"
 MSG_FR[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: La version %1 de $RASPIBACKUP_NAME n'est pas disponible. Versions disponibles : %2"
 MSG_ZH[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: $RASPIBACKUP_NAME 的版本 %1 不可用. 可用版本: %2"
+MSG_ES[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: La versión %1 de $RASPIBACKUP_NAME no está disponible. Versiones disponibles: %2"
+MSG_IT[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: La versione %1 di $RASPIBACKUP_NAME non è disponibile. Versioni disponibili: %2"
 
 MSG_PACKAGE_VERSION_DEPRECATED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: Version %1 of $RASPIBACKUP_NAME has a severe bug and isn't installed."
@@ -1716,6 +1728,8 @@ MSG_DE[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: Version %1 von $RASPIB
 MSG_FI[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: Kohteen $RASPIBACKUP_NAME versiossa %1 on vakava bugi, eikä sitä asenneta."
 MSG_FR[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: La version %1 de $RASPIBACKUP_NAME a un bogue grave et n'est pas installée."
 MSG_ZH[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: $RASPIBACKUP_NAME 的版本 %1 有严重错误, 不会被安装."
+MSG_ES[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: La versión %1 de $RASPIBACKUP_NAME tiene un error grave y no se instala."
+MSG_IT[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: La versione %1 di $RASPIBACKUP_NAME ha un errore grave e non viene installata."
 
 MSG_PACKAGE_VERSION_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 is already installed."
@@ -1723,6 +1737,8 @@ MSG_DE[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 is
 MSG_FI[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 on jo asennettu."
 MSG_FR[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 est déjà installé."
 MSG_ZH[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 已经安装."
+MSG_ES[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 ya está instalado."
+MSG_IT[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 è già installato."
 
 MSG_PACKAGE_VERSION_KEPT=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 was installed and is kept at this version. Use the update menu or option -U of $MYSELF to update it."
@@ -1730,6 +1746,8 @@ MSG_DE[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 wurde i
 MSG_FI[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 asennettiin ja pidetään tässä versiossa. Päivitä se päivitysvalikolla tai komennon $MYSELF valinnalla -U."
 MSG_FR[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 a été installé et reste à cette version. Mettez-le à jour avec le menu de mise à jour ou l'option -U de $MYSELF."
 MSG_ZH[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 已安装并保持在此版本. 使用更新菜单或 $MYSELF 的选项 -U 进行更新."
+MSG_ES[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 se ha instalado y se mantiene en esta versión. Actualícelo con el menú de actualización o la opción -U de $MYSELF."
+MSG_IT[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 è stato installato e viene mantenuto a questa versione. Aggiornarlo con il menu di aggiornamento o l'opzione -U di $MYSELF."
 
 MSG_PACKAGE_HOLD_FAILED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold of package %1 failed."
@@ -1737,6 +1755,8 @@ MSG_DE[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold des Pakets %1 f
 MSG_FI[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: Paketin %1 apt-mark hold epäonnistui."
 MSG_FR[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold du paquet %1 a échoué."
 MSG_ZH[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: 软件包 %1 的apt-mark hold失败."
+MSG_ES[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: Error en apt-mark hold del paquete %1."
+MSG_IT[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold del pacchetto %1 non riuscito."
 
 MSG_PACKAGE_ALREADY_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 is already installed. Use option -U to update it."
@@ -1744,6 +1764,8 @@ MSG_DE[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 is
 MSG_FI[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 on jo asennettu. Päivitä se valitsimella -U."
 MSG_FR[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 est déjà installé. Utilisez l'option -U pour le mettre à jour."
 MSG_ZH[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 已安装. 请使用选项 -U 进行更新."
+MSG_ES[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 ya está instalado. Use la opción -U para actualizarlo."
+MSG_IT[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 è già installato. Usare l'opzione -U per aggiornarlo."
 
 MSG_PACKAGE_UPGRADED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME updated from %1 to %2."
@@ -1751,6 +1773,8 @@ MSG_DE[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME von %1 auf %2 
 MSG_FI[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME päivitetty versiosta %1 versioon %2."
 MSG_FR[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME mis à jour de %1 vers %2."
 MSG_ZH[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME 已从 %1 更新到 %2."
+MSG_ES[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME actualizado de %1 a %2."
+MSG_IT[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME aggiornato da %1 a %2."
 
 MSG_PACKAGE_UP_TO_DATE=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 is already the latest version."
@@ -1758,6 +1782,8 @@ MSG_DE[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 ist berei
 MSG_FI[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 on jo uusin versio."
 MSG_FR[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 est déjà la version la plus récente."
 MSG_ZH[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 已是最新版本."
+MSG_ES[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 ya es la versión más reciente."
+MSG_IT[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 è già la versione più recente."
 
 MSG_PACKAGE_HELD=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME was reverted to %1 and is kept at this version. Use the update menu or option -U of $MYSELF to update it."
@@ -1765,6 +1791,8 @@ MSG_DE[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME wurde auf %1 zurü
 MSG_FI[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME palautettiin versioon %1 ja pidetään tässä versiossa. Päivitä se $MYSELF:n versiovalikosta tai valitsimella -U."
 MSG_FR[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME a été ramené à %1 et reste à cette version. Utilisez le menu de version ou l'option -U de $MYSELF pour le mettre à jour."
 MSG_ZH[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME 已回退到 %1 并保持在此版本. 请使用 $MYSELF 的版本菜单或选项 -U 进行更新."
+MSG_ES[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME ha vuelto a %1 y se mantiene en esta versión. Use el menú de actualización o la opción -U de $MYSELF para actualizarlo."
+MSG_IT[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME è stato riportato a %1 e viene mantenuto a questa versione. Usare il menu di aggiornamento o l'opzione -U di $MYSELF per aggiornarlo."
 
 MSG_PACKAGE_NOT_AVAILABLE=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_NOT_AVAILABLE]="(Not available)"
@@ -1772,6 +1800,8 @@ MSG_DE[$MSG_PACKAGE_NOT_AVAILABLE]="(Nicht verfügbar)"
 MSG_FI[$MSG_PACKAGE_NOT_AVAILABLE]="(Ei saatavilla)"
 MSG_FR[$MSG_PACKAGE_NOT_AVAILABLE]="(Non disponible)"
 MSG_ZH[$MSG_PACKAGE_NOT_AVAILABLE]="(不可用)"
+MSG_ES[$MSG_PACKAGE_NOT_AVAILABLE]="(No disponible)"
+MSG_IT[$MSG_PACKAGE_NOT_AVAILABLE]="(Non disponibile)"
 
 MSG_PACKAGE_CONFIRM_VERSION=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_CONFIRM_VERSION]="Replace $RASPIBACKUP_NAME %1 with %2?"
@@ -1779,6 +1809,8 @@ MSG_DE[$MSG_PACKAGE_CONFIRM_VERSION]="Soll $RASPIBACKUP_NAME %1 durch %2 ersetzt
 MSG_FI[$MSG_PACKAGE_CONFIRM_VERSION]="Korvataanko $RASPIBACKUP_NAME %1 versiolla %2?"
 MSG_FR[$MSG_PACKAGE_CONFIRM_VERSION]="Remplacer $RASPIBACKUP_NAME %1 par %2 ?"
 MSG_ZH[$MSG_PACKAGE_CONFIRM_VERSION]="是否将 $RASPIBACKUP_NAME %1 替换为 %2?"
+MSG_ES[$MSG_PACKAGE_CONFIRM_VERSION]="¿Reemplazar $RASPIBACKUP_NAME %1 por %2?"
+MSG_IT[$MSG_PACKAGE_CONFIRM_VERSION]="Sostituire $RASPIBACKUP_NAME %1 con %2?"
 
 MSG_PACKAGE_CONFIRM_PREVIOUS=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_CONFIRM_PREVIOUS]="Revert $RASPIBACKUP_NAME %1 to %2?${NL}${NL}Select 'Yes' to revert."
@@ -1786,6 +1818,8 @@ MSG_DE[$MSG_PACKAGE_CONFIRM_PREVIOUS]="Soll $RASPIBACKUP_NAME %1 auf %2 zurückg
 MSG_FI[$MSG_PACKAGE_CONFIRM_PREVIOUS]="Palautetaanko $RASPIBACKUP_NAME %1 versioon %2?${NL}${NL}Valitse 'Kyllä' palauttaaksesi."
 MSG_FR[$MSG_PACKAGE_CONFIRM_PREVIOUS]="Ramener $RASPIBACKUP_NAME %1 à %2 ?${NL}${NL}Sélectionnez 'Oui' pour revenir en arrière."
 MSG_ZH[$MSG_PACKAGE_CONFIRM_PREVIOUS]="是否将 $RASPIBACKUP_NAME %1 回退到 %2?${NL}${NL}选择 'Yes' 进行回退."
+MSG_ES[$MSG_PACKAGE_CONFIRM_PREVIOUS]="¿Volver de $RASPIBACKUP_NAME %1 a %2?${NL}${NL}Seleccione 'Sí' para volver."
+MSG_IT[$MSG_PACKAGE_CONFIRM_PREVIOUS]="Riportare $RASPIBACKUP_NAME %1 a %2?${NL}${NL}Selezionare 'Sì' per tornare indietro."
 
 MSG_CONFIG_MERGED=$((SCNT++))
 MSG_EN[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: Configuration %1 updated from version %2 to %3. Previous configuration saved in %4."
@@ -1793,6 +1827,8 @@ MSG_DE[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: Konfiguration %1 von Version %2 auf
 MSG_FI[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: Asetukset %1 päivitetty versiosta %2 versioon %3. Edelliset asetukset tallennettu kohteeseen %4."
 MSG_FR[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: Configuration %1 mise à jour de la version %2 vers %3. Configuration précédente sauvegardée dans %4."
 MSG_ZH[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: 配置 %1 已从版本 %2 更新到 %3. 先前的配置已保存到 %4."
+MSG_ES[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: Configuración %1 actualizada de la versión %2 a la %3. Configuración anterior guardada en %4."
+MSG_IT[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: Configurazione %1 aggiornata dalla versione %2 alla %3. Configurazione precedente salvata in %4."
 
 MSG_CONFIG_OPTION_ADDED=$((SCNT++))
 MSG_EN[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: New option %1 added to the configuration."
@@ -1800,6 +1836,8 @@ MSG_DE[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: Neue Option %1 zur Konfigurat
 MSG_FI[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: Uusi valinta %1 lisätty asetuksiin."
 MSG_FR[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: Nouvelle option %1 ajoutée à la configuration."
 MSG_ZH[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: 新选项 %1 已添加到配置中."
+MSG_ES[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: Nueva opción %1 añadida a la configuración."
+MSG_IT[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: Nuova opzione %1 aggiunta alla configurazione."
 
 MSG_CONFIG_OPTION_DELETED=$((SCNT++))
 MSG_EN[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: Option %1 is obsolete and was commented out in the configuration."
@@ -1807,6 +1845,8 @@ MSG_DE[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: Option %1 ist veraltet und 
 MSG_FI[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: Valinta %1 on vanhentunut ja se kommentoitiin pois asetuksista."
 MSG_FR[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: L'option %1 est obsolète et a été mise en commentaire dans la configuration."
 MSG_ZH[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: 选项 %1 已过时, 已在配置中注释掉."
+MSG_ES[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: La opción %1 está obsoleta y se ha comentado en la configuración."
+MSG_IT[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: L'opzione %1 è obsoleta ed è stata commentata nella configurazione."
 
 MSG_CONFIG_MERGE_FAILED=$((SCNT++))
 MSG_EN[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: Configuration %1 could not be updated with %2."
@@ -1814,6 +1854,8 @@ MSG_DE[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: Konfiguration %1 konnte nicht
 MSG_FI[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: Asetuksia %1 ei voitu päivittää tiedostolla %2."
 MSG_FR[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: La configuration %1 n'a pas pu être mise à jour avec %2."
 MSG_ZH[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: 无法使用 %2 更新配置 %1."
+MSG_ES[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: No se pudo actualizar la configuración %1 con %2."
+MSG_IT[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: Impossibile aggiornare la configurazione %1 con %2."
 
 MSG_CONFIG_MERGE_PENDING=$((SCNT++))
 MSG_EN[$MSG_CONFIG_MERGE_PENDING]="${MSG_PRF}0047I: Configuration %1 has version %2 but the installed configuration template has version %3.${NL}${NL}\
@@ -1826,6 +1868,10 @@ MSG_FR[$MSG_CONFIG_MERGE_PENDING]="${MSG_PRF}0047I: La configuration %1 est en v
 Mettre à jour la configuration maintenant ? Les nouvelles options sont ajoutées, les options obsolètes sont mises en commentaire et les valeurs existantes sont conservées."
 MSG_ZH[$MSG_CONFIG_MERGE_PENDING]="${MSG_PRF}0047I: 配置 %1 的版本为 %2, 但已安装的配置模板版本为 %3.${NL}${NL}\
 现在更新配置吗? 将添加新选项, 注释掉过时的选项, 并保留现有的值."
+MSG_ES[$MSG_CONFIG_MERGE_PENDING]="${MSG_PRF}0047I: La configuración %1 tiene la versión %2, pero la plantilla de configuración instalada tiene la versión %3.${NL}${NL}\
+¿Actualizar la configuración ahora? Se añaden las opciones nuevas, se comentan las opciones obsoletas y se conservan los valores existentes."
+MSG_IT[$MSG_CONFIG_MERGE_PENDING]="${MSG_PRF}0047I: La configurazione %1 ha la versione %2, ma il modello di configurazione installato ha la versione %3.${NL}${NL}\
+Aggiornare ora la configurazione? Le nuove opzioni vengono aggiunte, quelle obsolete commentate e i valori esistenti mantenuti."
 
 
 MSG_PACKAGE_NO_PREVIOUS=$((SCNT++))
@@ -1834,6 +1880,8 @@ MSG_DE[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: Kein vorheriges Release von $
 MSG_FI[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: $RASPIBACKUP_NAME %1:lle ei ole saatavilla edellistä julkaisua."
 MSG_FR[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: Aucune version précédente de $RASPIBACKUP_NAME %1 disponible."
 MSG_ZH[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: $RASPIBACKUP_NAME %1 没有可用的上一个版本."
+MSG_ES[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: No hay ninguna versión publicada anterior a $RASPIBACKUP_NAME %1."
+MSG_IT[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: Nessun rilascio precedente di $RASPIBACKUP_NAME %1 disponibile."
 
 MSG_PACKAGE_REQUIRED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: Option %1 requires $RASPIBACKUP_NAME to be installed as Debian package $PACKAGE_NAME."
@@ -1841,6 +1889,8 @@ MSG_DE[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: Option %1 erfordert, dass $RASPI
 MSG_FI[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: Valinta %1 edellyttää, että $RASPIBACKUP_NAME on asennettu Debian-pakettina $PACKAGE_NAME."
 MSG_FR[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: L'option %1 nécessite que $RASPIBACKUP_NAME soit installé en tant que paquet Debian $PACKAGE_NAME."
 MSG_ZH[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: 选项 %1 要求 $RASPIBACKUP_NAME 以Debian软件包 $PACKAGE_NAME 的形式安装."
+MSG_ES[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: La opción %1 requiere que $RASPIBACKUP_NAME esté instalado como paquete Debian $PACKAGE_NAME."
+MSG_IT[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: L'opzione %1 richiede che $RASPIBACKUP_NAME sia installato come pacchetto Debian $PACKAGE_NAME."
 
 MSG_PACKAGE_HELD_UPDATE=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME was reverted to %1 and is kept at this version. Update it to %2 anyway?"
@@ -1848,6 +1898,8 @@ MSG_DE[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME wurde auf %
 MSG_FI[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME palautettiin versioon %1 ja pidetään tässä versiossa. Päivitetäänkö se silti versioon %2?"
 MSG_FR[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME a été ramené à %1 et reste à cette version. Le mettre quand même à jour vers %2 ?"
 MSG_ZH[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME 已回退到 %1 并保持在此版本. 仍要更新到 %2 吗?"
+MSG_ES[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME ha vuelto a %1 y se mantiene en esta versión. ¿Actualizarlo a %2 de todos modos?"
+MSG_IT[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME è stato riportato a %1 e viene mantenuto a questa versione. Aggiornarlo comunque a %2?"
 
 MSG_PACKAGE_HELD_REVERT=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME was already reverted to %1 and is kept at this version. Revert it to %2 anyway?"
@@ -1855,6 +1907,8 @@ MSG_DE[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME wurde berei
 MSG_FI[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME palautettiin jo versioon %1 ja pidetään tässä versiossa. Palautetaanko se silti versioon %2?"
 MSG_FR[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME a déjà été ramené à %1 et reste à cette version. Le ramener quand même à %2 ?"
 MSG_ZH[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME 已回退到 %1 并保持在此版本. 仍要回退到 %2 吗?"
+MSG_ES[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME ya ha vuelto a %1 y se mantiene en esta versión. ¿Volver a %2 de todos modos?"
+MSG_IT[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME è già stato riportato a %1 e viene mantenuto a questa versione. Riportarlo comunque a %2?"
 
 MSG_MIGRATE_QUESTION=$((SCNT++))
 MSG_EN[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME is installed without apt and doesn't get any updates.${NL}${NL}Migrate it now to the Debian package $PACKAGE_NAME?${NL}${NL}The configuration, the extensions and the backup timer are kept."
@@ -1862,6 +1916,8 @@ MSG_DE[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME ist ohne apt installiert und er
 MSG_FI[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME on asennettu ilman apt:ia eikä saa päivityksiä.${NL}${NL}Siirretäänkö se nyt Debian-pakettiin $PACKAGE_NAME?${NL}${NL}Asetukset, laajennukset ja varmuuskopioajastin säilytetään."
 MSG_FR[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME est installé sans apt et ne reçoit aucune mise à jour.${NL}${NL}Le migrer maintenant vers le paquet Debian $PACKAGE_NAME ?${NL}${NL}La configuration, les extensions et le minuteur de sauvegarde sont conservés."
 MSG_ZH[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME 未通过apt安装, 不会获得任何更新.${NL}${NL}现在迁移到Debian软件包 $PACKAGE_NAME 吗?${NL}${NL}配置, 扩展和备份定时器将被保留."
+MSG_ES[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME está instalado sin apt y no recibe actualizaciones.${NL}${NL}¿Migrarlo ahora al paquete Debian $PACKAGE_NAME?${NL}${NL}La configuración, las extensiones y el temporizador de copia de seguridad se conservan."
+MSG_IT[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME è installato senza apt e non riceve aggiornamenti.${NL}${NL}Migrarlo ora al pacchetto Debian $PACKAGE_NAME?${NL}${NL}La configurazione, le estensioni e il timer del backup vengono mantenuti."
 
 MSG_MIGRATION_FINISHED=$((SCNT++))
 MSG_EN[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME was migrated to Debian package %1. Update it with 'sudo apt-get update' and 'sudo apt-get upgrade' or with 'sudo raspiBackupConfig' from now on. The migration can be reverted with 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh'."
@@ -1869,6 +1925,8 @@ MSG_DE[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME wurde auf da
 MSG_FI[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME siirrettiin Debian-pakettiin %1. Päivitä se tästä lähtien komennoilla 'sudo apt-get update' ja 'sudo apt-get upgrade' tai komennolla 'sudo raspiBackupConfig'. Siirron voi perua komennolla 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh'."
 MSG_FR[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME a été migré vers le paquet Debian %1. Mettez-le à jour désormais avec 'sudo apt-get update' et 'sudo apt-get upgrade' ou avec 'sudo raspiBackupConfig'. La migration peut être annulée avec 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh'."
 MSG_ZH[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME 已迁移到Debian软件包 %1. 今后请使用 'sudo apt-get update' 和 'sudo apt-get upgrade' 或 'sudo raspiBackupConfig' 进行更新. 可使用 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh' 撤销迁移."
+MSG_ES[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME se ha migrado al paquete Debian %1. A partir de ahora, actualícelo con 'sudo apt-get update' y 'sudo apt-get upgrade' o con 'sudo raspiBackupConfig'. La migración se puede deshacer con 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh'."
+MSG_IT[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME è stato migrato al pacchetto Debian %1. D'ora in poi aggiornarlo con 'sudo apt-get update' e 'sudo apt-get upgrade' o con 'sudo raspiBackupConfig'. La migrazione può essere annullata con 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh'."
 
 MSG_PACKAGE_NO_BETA=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: No beta of $RASPIBACKUP_NAME newer than %1 available."
@@ -1876,6 +1934,8 @@ MSG_DE[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: Keine Beta von $RASPIBACKUP_NAME 
 MSG_FI[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: $RASPIBACKUP_NAME:n versiota %1 uudempaa betaa ei ole saatavilla."
 MSG_FR[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: Aucune bêta de $RASPIBACKUP_NAME plus récente que %1 disponible."
 MSG_ZH[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: 没有比 %1 更新的 $RASPIBACKUP_NAME 测试版可用."
+MSG_ES[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: No hay ninguna beta de $RASPIBACKUP_NAME más reciente que %1."
+MSG_IT[$MSG_PACKAGE_NO_BETA]="${MSG_PRF}0053E: Nessuna beta di $RASPIBACKUP_NAME più recente di %1 disponibile."
 
 MSG_PACKAGE_NO_REVERT_BETA=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 can't be reverted to the current release. Only a beta newer than the current release can be reverted."
@@ -1883,6 +1943,8 @@ MSG_DE[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 kann 
 MSG_FI[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1:tä ei voi palauttaa nykyiseen julkaisuun. Vain nykyistä julkaisua uudemman betan voi palauttaa."
 MSG_FR[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 ne peut pas être ramené à la version actuelle. Seule une bêta plus récente que la version actuelle peut être ramenée."
 MSG_ZH[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 无法回退到当前版本. 只有比当前版本更新的测试版才能回退."
+MSG_ES[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 no puede volver a la versión publicada actual. Solo se puede volver desde una beta más reciente que la versión publicada actual."
+MSG_IT[$MSG_PACKAGE_NO_REVERT_BETA]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 non può essere riportato al rilascio attuale. Solo una beta più recente del rilascio attuale può essere riportata indietro."
 
 MSG_UNINSTALL_ALSO_DELETED=$((SCNT++))
 MSG_EN[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: Uninstall deletes the configuration, the timer and also: %1"
@@ -1890,40 +1952,87 @@ MSG_DE[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: Die Deinstallation löscht
 MSG_FI[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: Poisto poistaa asetukset, ajastimen ja lisäksi: %1"
 MSG_FR[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: La désinstallation supprime la configuration, le minuteur et aussi : %1"
 MSG_ZH[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: 卸载将删除配置, 定时器以及: %1"
+MSG_ES[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: La desinstalación borra la configuración, el temporizador y además: %1"
+MSG_IT[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: La disinstallazione elimina la configurazione, il timer e inoltre: %1"
 
 MSG_FIX_INVALID_BRANCH=$((SCNT++))
 MSG_EN[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 isn't a fix branch like m_972."
 MSG_DE[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 ist kein Fixbranch wie m_972."
+MSG_FI[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 ei ole korjaushaara kuten m_972."
+MSG_FR[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 n'est pas une branche de correctif comme m_972."
+MSG_ZH[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 不是像 m_972 这样的修复分支."
+MSG_ES[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 no es una rama de corrección como m_972."
+MSG_IT[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 non è un branch di correzione come m_972."
 
 MSG_FIX_NOT_FOUND=$((SCNT++))
 MSG_EN[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: No fix of branch %1 found in %2."
 MSG_DE[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: Kein Fix des Branches %1 in %2 gefunden."
+MSG_FI[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: Haaran %1 korjausta ei löytynyt kohteesta %2."
+MSG_FR[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: Aucun correctif de la branche %1 trouvé dans %2."
+MSG_ZH[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: 在 %2 中未找到分支 %1 的修复."
+MSG_ES[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: No se encontró ninguna corrección de la rama %1 en %2."
+MSG_IT[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: Nessuna correzione del branch %1 trovata in %2."
 
 MSG_FIX_INVALID=$((SCNT++))
 MSG_EN[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 isn't a fix of branch %2 signed with the key of the repository. It's not installed."
 MSG_DE[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 ist kein mit dem Schlüssel des Repositories signierter Fix des Branches %2. Er wird nicht installiert."
+MSG_FI[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 ei ole haaran %2 korjaus, joka on allekirjoitettu pakettivaraston avaimella. Sitä ei asenneta."
+MSG_FR[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 n'est pas un correctif de la branche %2 signé avec la clé du dépôt. Il n'est pas installé."
+MSG_ZH[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 不是使用软件源密钥签名的分支 %2 的修复. 不会安装."
+MSG_ES[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 no es una corrección de la rama %2 firmada con la clave del repositorio. No se instala."
+MSG_IT[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 non è una correzione del branch %2 firmata con la chiave del repository. Non viene installata."
 
 MSG_FIX_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: Fix %1 of branch %2 installed and kept at this version. Back to the release: raspiBackupConfig -R. After the fix is released: raspiBackupConfig -U."
 MSG_DE[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: Fix %1 des Branches %2 installiert, er bleibt auf dieser Version. Zurück zum Release: raspiBackupConfig -R. Wenn der Fix veröffentlicht ist: raspiBackupConfig -U."
+MSG_FI[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: Haaran %2 korjaus %1 asennettu ja se pidetään tässä versiossa. Takaisin julkaisuun: raspiBackupConfig -R. Kun korjaus on julkaistu: raspiBackupConfig -U."
+MSG_FR[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: Correctif %1 de la branche %2 installé et conservé dans cette version. Retour à la version publiée: raspiBackupConfig -R. Une fois le correctif publié: raspiBackupConfig -U."
+MSG_ZH[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: 已安装分支 %2 的修复 %1, 并将保持在此版本. 返回正式版本: raspiBackupConfig -R. 修复发布后: raspiBackupConfig -U."
+MSG_ES[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: Corrección %1 de la rama %2 instalada y mantenida en esta versión. Volver a la versión publicada: raspiBackupConfig -R. Cuando se publique la corrección: raspiBackupConfig -U."
+MSG_IT[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: Correzione %1 del branch %2 installata e mantenuta a questa versione. Ritorno al rilascio: raspiBackupConfig -R. Dopo il rilascio della correzione: raspiBackupConfig -U."
 
 MSG_FIX_REPLACE=$((SCNT++))
 MSG_EN[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: Fix %1 of a branch is installed and kept at this version. Replace it by %2?"
 MSG_DE[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: Fix %1 eines Branches ist installiert und bleibt auf dieser Version. Soll er durch %2 ersetzt werden?"
+MSG_FI[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: Haaran korjaus %1 on asennettu ja se pidetään tässä versiossa. Korvataanko se versiolla %2?"
+MSG_FR[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: Le correctif %1 d'une branche est installé et conservé dans cette version. Le remplacer par %2?"
+MSG_ZH[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: 已安装某分支的修复 %1, 并保持在此版本. 是否用 %2 替换?"
+MSG_ES[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: La corrección %1 de una rama está instalada y se mantiene en esta versión. ¿Reemplazarla por %2?"
+MSG_IT[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: La correzione %1 di un branch è installata e mantenuta a questa versione. Sostituirla con %2?"
 
 MSG_FIX_DOWNGRADE=$((SCNT++))
 MSG_EN[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: The installed version %1 is newer than fix %2, maybe the fix is released already. Install the fix anyway?"
 MSG_DE[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: Die installierte Version %1 ist neuer als Fix %2, vielleicht ist der Fix schon veröffentlicht. Soll der Fix trotzdem installiert werden?"
+MSG_FI[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: Asennettu versio %1 on uudempi kuin korjaus %2, ehkä korjaus on jo julkaistu. Asennetaanko korjaus silti?"
+MSG_FR[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: La version installée %1 est plus récente que le correctif %2, le correctif est peut-être déjà publié. Installer le correctif quand même?"
+MSG_ZH[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: 已安装的版本 %1 比修复 %2 更新, 该修复可能已经发布. 仍然安装此修复?"
+MSG_ES[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: La versión instalada %1 es más reciente que la corrección %2, quizás la corrección ya se ha publicado. ¿Instalar la corrección de todos modos?"
+MSG_IT[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: La versione installata %1 è più recente della correzione %2, forse la correzione è già stata rilasciata. Installare comunque la correzione?"
 
 MSG_FIX_ALREADY_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: Fix %1 is already installed."
 MSG_DE[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: Fix %1 ist bereits installiert."
+MSG_FI[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: Korjaus %1 on jo asennettu."
+MSG_FR[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: Le correctif %1 est déjà installé."
+MSG_ZH[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: 修复 %1 已经安装."
+MSG_ES[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: La corrección %1 ya está instalada."
+MSG_IT[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: La correzione %1 è già installata."
 MSG_APT_LOCK_WAIT=$((SCNT++))
 MSG_EN[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt is in use by process %1 (%2). Retrying in %3 seconds (waited %4 of at most %5 seconds)."
 MSG_DE[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt wird vom Prozess %1 (%2) benutzt. Neuer Versuch in %3 Sekunden (%4 von höchstens %5 Sekunden gewartet)."
+MSG_FI[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: Prosessi %1 (%2) käyttää apt:ia. Uusi yritys %3 sekunnin kuluttua (odotettu %4 / enintään %5 sekuntia)."
+MSG_FR[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt est utilisé par le processus %1 (%2). Nouvel essai dans %3 secondes (attendu %4 sur %5 secondes au maximum)."
+MSG_ZH[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt 正被进程 %1 (%2) 使用. %3 秒后重试 (已等待 %4 秒, 最多 %5 秒)."
+MSG_ES[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt está siendo usado por el proceso %1 (%2). Nuevo intento en %3 segundos (esperados %4 de un máximo de %5 segundos)."
+MSG_IT[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt è in uso dal processo %1 (%2). Nuovo tentativo tra %3 secondi (attesi %4 di al massimo %5 secondi)."
 MSG_APT_LOCK_TIMEOUT=$((SCNT++))
 MSG_EN[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: apt is still in use by process %1 (%2) after %3 seconds. Try again later."
 MSG_DE[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: apt wird nach %3 Sekunden immer noch vom Prozess %1 (%2) benutzt. Versuche es später noch einmal."
+MSG_FI[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: Prosessi %1 (%2) käyttää apt:ia yhä %3 sekunnin jälkeen. Yritä myöhemmin uudelleen."
+MSG_FR[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: apt est toujours utilisé par le processus %1 (%2) après %3 secondes. Réessayez plus tard."
+MSG_ZH[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: %3 秒后 apt 仍被进程 %1 (%2) 使用. 请稍后再试."
+MSG_ES[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: apt sigue siendo usado por el proceso %1 (%2) después de %3 segundos. Inténtelo de nuevo más tarde."
+MSG_IT[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: apt è ancora in uso dal processo %1 (%2) dopo %3 secondi. Riprovare più tardi."
 
 MSG_QUERY_CHARS_YES_NO=$((SCNT++))
 MSG_EN[$MSG_QUERY_CHARS_YES_NO]="(y/N)"
@@ -1931,6 +2040,8 @@ MSG_DE[$MSG_QUERY_CHARS_YES_NO]="(j/N)"
 MSG_FI[$MSG_QUERY_CHARS_YES_NO]="(k/E)"
 MSG_FR[$MSG_QUERY_CHARS_YES_NO]="(o/N)"
 MSG_ZH[$MSG_QUERY_CHARS_YES_NO]="(y/N)"
+MSG_ES[$MSG_QUERY_CHARS_YES_NO]="(s/N)"
+MSG_IT[$MSG_QUERY_CHARS_YES_NO]="(s/N)"
 
 MSG_ANSWER_CHARS_YES=$((SCNT++))
 MSG_EN[$MSG_ANSWER_CHARS_YES]="Yy"
@@ -1942,6 +2053,10 @@ MSG_FI[$MSG_ANSWER_CHARS_YES]="KkYy"
 MSG_FR[$MSG_ANSWER_CHARS_YES]="OoYy"
 # shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
 MSG_ZH[$MSG_ANSWER_CHARS_YES]="Yy"
+# shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
+MSG_ES[$MSG_ANSWER_CHARS_YES]="SsYy"
+# shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
+MSG_IT[$MSG_ANSWER_CHARS_YES]="SsYy"
 
 
 declare -A MENU_EN
@@ -2433,9 +2548,7 @@ MENU_DE[$MENU_DAYS_LONG]='"Täglich" "Sonntag" "Montag" "Dienstag" "Mittwoch" "D
 MENU_FI[$MENU_DAYS_LONG]='"Päivittäin" "Sunnuntai" "Maanantai" "Tiistai" "Keskiviikko" "Torstai" "Perjantai" "Lauantai"'
 MENU_FR[$MENU_DAYS_LONG]='"Journalier" "Dimanche" "Lundi" "Mardi" "Mercredi" "Jeudi" "Vendredi" "Samedi"'
 MENU_ZH[$MENU_DAYS_LONG]='"每天" "星期日" "星期一" "星期二" "星期三" "星期四" "星期五" "星期六"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
 MENU_ES[$MENU_DAYS_LONG]='"Diario" "Domingo" "Lunes" "Martes" "Miércoles" "Jueves" "Viernes" "Sábado"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
 MENU_IT[$MENU_DAYS_LONG]='"Giornaliero" "Domenica" "Lunedì" "Martedì" "Mercoledì" "Giovedì" "Venerdì" "Sabato"'
 
 MENU_PACKAGE_UPDATE=$((MCNT++))
@@ -2444,6 +2557,8 @@ MENU_DE[$MENU_PACKAGE_UPDATE]='"P1" "Aktualisiere aktuelles Release"'
 MENU_FI[$MENU_PACKAGE_UPDATE]='"P1" "Päivitä nykyinen julkaisu"'
 MENU_FR[$MENU_PACKAGE_UPDATE]='"P1" "Mettre à jour la version actuelle"'
 MENU_ZH[$MENU_PACKAGE_UPDATE]='"P1" "更新当前版本"'
+MENU_ES[$MENU_PACKAGE_UPDATE]='"P1" "Actualizar la versión publicada actual"'
+MENU_IT[$MENU_PACKAGE_UPDATE]='"P1" "Aggiorna il rilascio attuale"'
 
 MENU_PACKAGE_PREVIOUS=$((MCNT++))
 MENU_EN[$MENU_PACKAGE_PREVIOUS]='"P2" "Revert to previous release"'
@@ -2451,6 +2566,8 @@ MENU_DE[$MENU_PACKAGE_PREVIOUS]='"P2" "Zurück zum vorherigen Release"'
 MENU_FI[$MENU_PACKAGE_PREVIOUS]='"P2" "Palaa edelliseen julkaisuun"'
 MENU_FR[$MENU_PACKAGE_PREVIOUS]='"P2" "Revenir à la version précédente"'
 MENU_ZH[$MENU_PACKAGE_PREVIOUS]='"P2" "回退到上一个版本"'
+MENU_ES[$MENU_PACKAGE_PREVIOUS]='"P2" "Volver a la versión publicada anterior"'
+MENU_IT[$MENU_PACKAGE_PREVIOUS]='"P2" "Torna al rilascio precedente"'
 
 MENU_PACKAGE_BETA=$((MCNT++))
 MENU_EN[$MENU_PACKAGE_BETA]='"P3" "Install or update beta"'
@@ -2458,6 +2575,8 @@ MENU_DE[$MENU_PACKAGE_BETA]='"P3" "Installiere oder aktualisiere Beta"'
 MENU_FI[$MENU_PACKAGE_BETA]='"P3" "Asenna tai päivitä beta"'
 MENU_FR[$MENU_PACKAGE_BETA]='"P3" "Installer ou mettre à jour la bêta"'
 MENU_ZH[$MENU_PACKAGE_BETA]='"P3" "安装或更新测试版"'
+MENU_ES[$MENU_PACKAGE_BETA]='"P3" "Instalar o actualizar la beta"'
+MENU_IT[$MENU_PACKAGE_BETA]='"P3" "Installa o aggiorna la beta"'
 
 MENU_PACKAGE_REVERT_BETA=$((MCNT++))
 MENU_EN[$MENU_PACKAGE_REVERT_BETA]='"P4" "Revert from beta to current release"'
@@ -2465,6 +2584,8 @@ MENU_DE[$MENU_PACKAGE_REVERT_BETA]='"P4" "Von Beta zurück zum aktuellen Release
 MENU_FI[$MENU_PACKAGE_REVERT_BETA]='"P4" "Palaa betasta nykyiseen julkaisuun"'
 MENU_FR[$MENU_PACKAGE_REVERT_BETA]='"P4" "Revenir de la bêta à la version actuelle"'
 MENU_ZH[$MENU_PACKAGE_REVERT_BETA]='"P4" "从测试版回退到当前版本"'
+MENU_ES[$MENU_PACKAGE_REVERT_BETA]='"P4" "Volver de la beta a la versión publicada actual"'
+MENU_IT[$MENU_PACKAGE_REVERT_BETA]='"P4" "Torna dalla beta al rilascio attuale"'
 
 MENU_PACKAGE_OTHER=$((MCNT++))
 MENU_EN[$MENU_PACKAGE_OTHER]='"P5" "Install another version"'
@@ -2476,6 +2597,10 @@ MENU_FI[$MENU_PACKAGE_OTHER]='"P5" "Asenna toinen versio"'
 MENU_FR[$MENU_PACKAGE_OTHER]='"P5" "Installer une autre version"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
 MENU_ZH[$MENU_PACKAGE_OTHER]='"P5" "安装其他版本"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ES[$MENU_PACKAGE_OTHER]='"P5" "Instalar otra versión"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_IT[$MENU_PACKAGE_OTHER]='"P5" "Installa un'\''altra versione"'
 
 declare -A MSG_HEADER=(['I']="---" ['W']="!!!" ['E']="???")
 

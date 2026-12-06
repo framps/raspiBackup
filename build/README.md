@@ -23,7 +23,9 @@ curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash
 ```
 
 The script adds the repository and installs `raspibackup`. It isn't stored and isn't part of the package,
-its log is written to `/tmp/raspiBackupInstall.XXXXXX.log`. Options are passed with `bash -s -- <options>`. Then configure raspiBackup
+its log is written to `/tmp/raspiBackupInstall.XXXXXX.log`. Options are passed with `bash -s -- <options>`. `-d <url>` installs
+from a mirror of the repository at `<url>` instead of GitHub and uses it as apt source, the key is accepted only with
+the fingerprint built into the script. Then configure raspiBackup
 (backup path, backup type, timer, ...) with
 
 ```

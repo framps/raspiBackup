@@ -37,7 +37,8 @@ readonly REPO_OWNER_GPG_FINGERPRINT="${REPO_OWNER_GPG_FINGERPRINT:-23A2E977F377F
 readonly RASPIBACKUP=raspiBackup
 readonly PACKAGE_NAME=raspibackup
 
-readonly REPO_URL="${REPO_URL:-https://${REPO_OWNER}.github.io/${RASPIBACKUP}}"
+# readonly after the options are parsed, -d sets another download location
+REPO_URL="${REPO_URL:-https://${REPO_OWNER}.github.io/${RASPIBACKUP}}"
 readonly REPO_SUITE="${REPO_SUITE:-stable}"
 readonly REPO_BETA_SUITE="${REPO_BETA_SUITE:-beta}"
 readonly REPO_COMPONENT="${REPO_COMPONENT:-main}"
@@ -78,7 +79,7 @@ only on request and kept updated to newer betas and finally to the next release:
 
 Usage:
 
-    ${MYSELF} [-v|--verbose] [-y|--yes] [-b|--beta] [<file.deb>]
+    ${MYSELF} [-v|--verbose] [-y|--yes] [-b|--beta] [-d|--download-url <url>] [<file.deb>]
 
 The option '-v|--verbose' lets the script print more details
 about the steps taken. In case the user would like to learn a bit or
@@ -87,6 +88,13 @@ to check the results manually...
 The option '-y|--yes' doesn't ask for confirmation.
 
 The option '-b|--beta' installs the latest beta instead of the current version.
+
+The option '-d|--download-url <url>' downloads the key and the package from another
+location than GitHub, e.g. a mirror of the repository, and uses it as apt source
+in ${SOURCES}. The key is accepted only with the fingerprint above,
+wherever it's downloaded from. Example:
+
+    curl -fsSL <url>/raspiBackupInstall.sh | bash -s -- -d <url>
 
 The optional argument <file.deb> installs an already downloaded package
 without adding the repository. Its signature is expected in <file.deb>.sig
@@ -98,7 +106,7 @@ Additionally the download source can be modified by setting the environment:
     -----------------------------|-----------------------------------------
     REPO_OWNER                   | framps
     REPO_OWNER_GPG_FINGERPRINT   | 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
-    REPO_URL                     | https://<REPO_OWNER>.github.io/${RASPIBACKUP}
+    REPO_URL                     | https://<REPO_OWNER>.github.io/${RASPIBACKUP}, option -d takes precedence
     REPO_SUITE                   | stable
     REPO_BETA_SUITE              | beta
     REPO_COMPONENT               | main
@@ -467,6 +475,14 @@ while (( $# > 0 )) ; do
                       shift
                       continue
                       ;;
+   -d|--download-url) if [[ ! "$2" =~ ^(https?|file):// ]] ; then
+                          echo "Error: Option '$1' needs the URL of the repository, e.g. https://framps.github.io/${RASPIBACKUP}"
+                          exit 42
+                      fi
+                      REPO_URL="${2%/}"
+                      shift 2
+                      continue
+                      ;;
     esac
 
     if [[ "$1" =~ ^- ]] ; then
@@ -476,6 +492,7 @@ while (( $# > 0 )) ; do
 
     break
 done
+readonly REPO_URL
 
 LOCAL_DEB="$1"
 if [[ -n "${LOCAL_DEB}" && ! -f "${LOCAL_DEB}" ]] ; then
