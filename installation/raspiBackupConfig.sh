@@ -7,9 +7,13 @@
 # Visit http://www.linux-tips-and-tricks.de/raspiBackup for latest code and other details
 #
 # Credits to following people for their translation work
-#	  FI - teemue
-#	  ZH - GoogleBeEvil
-#	  FR - mgrafr
+#	  FI - teemue - https://github.com/teemue
+#	  ZH - GoogleBeEvil - https://github.com/GoogleBeEvil
+#	  FR - mgrafr - https://github.com/mgrafr
+#	  ES - majegarza (review) - https://github.com/majegarza
+#
+# ES and IT messages were translated by Claude (Anthropic)
+# FI and FR messages were partly translated by Claude (Anthropic)
 #
 #######################################################################################################################
 #
@@ -298,10 +302,12 @@ function containsElement () {
 # NLS: Either use system language if language is supported and use English otherwise
 #
 
-SUPPORTED_LANGUAGES=("EN" "DE" "FI" "FR" "ZH")
+SUPPORTED_LANGUAGES=("EN" "DE" "FI" "FR" "ZH" "ES" "IT")
 
+# use locale variables to determine language. Precedence is the same as for messages: LC_ALL, LC_MESSAGES, LANG
 [[ -z "${LANG}" ]] && LANG="en_US.UTF-8"
-LANG_EXT="${LANG^^*}"
+LANG_EXT="${LC_ALL:-${LC_MESSAGES:-$LANG}}"
+LANG_EXT="${LANG_EXT^^*}"
 LANG_SYSTEM="${LANG_EXT:0:2}"
 if ! containsElement "${LANG_SYSTEM^^*}" "${SUPPORTED_LANGUAGES[@]}"; then
 	LANG_SYSTEM="EN"
@@ -362,9 +368,11 @@ SCNT=0
 MSG_UNDEFINED=$((SCNT++))
 MSG_EN[$MSG_UNDEFINED]="${MSG_PRF}0000E: Undefined messageid."
 MSG_DE[$MSG_UNDEFINED]="${MSG_PRF}0000E: Unbekannte Meldungsid."
-MSG_FI[$MSG_UNDEFINED]="${MSG_PRF}0000E: Viestitunnus puuttuu."
+MSG_FI[$MSG_UNDEFINED]="${MSG_PRF}0000E: Määrittämätön viestitunnus."
 MSG_FR[$MSG_UNDEFINED]="${MSG_PRF}0000E: ID de message non défini."
-MSG_ZH[$MSG_UNDEFINED]="${MSG_PRF}0000E: 未定义的错误ID."
+MSG_ZH[$MSG_UNDEFINED]="${MSG_PRF}0000E: 未定义的消息ID."
+MSG_ES[$MSG_UNDEFINED]="${MSG_PRF}0000E: ID de mensaje no definido."
+MSG_IT[$MSG_UNDEFINED]="${MSG_PRF}0000E: ID messaggio non definito."
 
 MSG_VERSION=$((SCNT++))
 MSG_EN[$MSG_VERSION]="${MSG_PRF}0001I: %1"
@@ -372,13 +380,17 @@ MSG_DE[$MSG_VERSION]="${MSG_PRF}0001I: %1"
 MSG_FI[$MSG_VERSION]="${MSG_PRF}0001I: %1"
 MSG_FR[$MSG_VERSION]="${MSG_PRF}0001I: %1"
 MSG_ZH[$MSG_VERSION]="${MSG_PRF}0001I: %1"
+MSG_ES[$MSG_VERSION]="${MSG_PRF}0001I: %1"
+MSG_IT[$MSG_VERSION]="${MSG_PRF}0001I: %1"
 
 MSG_DOWNLOADING=$((SCNT++))
 MSG_EN[$MSG_DOWNLOADING]="${MSG_PRF}0002I: Downloading %1..."
 MSG_DE[$MSG_DOWNLOADING]="${MSG_PRF}0002I: %1 wird aus dem Netz geladen..."
 MSG_FI[$MSG_DOWNLOADING]="${MSG_PRF}0002I: Ladataan %1..."
-MSG_FR[$MSG_DOWNLOADING]="${MSG_PRF}0002I: Téléchargement %1..."
+MSG_FR[$MSG_DOWNLOADING]="${MSG_PRF}0002I: Téléchargement de %1..."
 MSG_ZH[$MSG_DOWNLOADING]="${MSG_PRF}0002I: 下载中 %1..."
+MSG_ES[$MSG_DOWNLOADING]="${MSG_PRF}0002I: Descargando %1..."
+MSG_IT[$MSG_DOWNLOADING]="${MSG_PRF}0002I: Download di %1..."
 
 MSG_DOWNLOAD_FAILED=$((SCNT++))
 MSG_EN[$MSG_DOWNLOAD_FAILED]="${MSG_PRF}0003E: Download of %1 failed. HTTP code: %2."
@@ -386,6 +398,8 @@ MSG_DE[$MSG_DOWNLOAD_FAILED]="${MSG_PRF}0003E: %1 kann nicht aus dem Netz gelade
 MSG_FI[$MSG_DOWNLOAD_FAILED]="${MSG_PRF}0003E: Kohteen %1 lataus epäonnistui. HTTP-koodi: %2."
 MSG_FR[$MSG_DOWNLOAD_FAILED]="${MSG_PRF}0003E: Le téléchargement de %1 a échoué. Code HTTP : %2."
 MSG_ZH[$MSG_DOWNLOAD_FAILED]="${MSG_PRF}0003E: 下载 %1 失败. HTTP-代码: %2."
+MSG_ES[$MSG_DOWNLOAD_FAILED]="${MSG_PRF}0003E: La descarga de %1 ha fallado. Código HTTP: %2."
+MSG_IT[$MSG_DOWNLOAD_FAILED]="${MSG_PRF}0003E: Download di %1 non riuscito. Codice HTTP: %2."
 
 MSG_INSTALLATION_FAILED=$((SCNT++))
 MSG_EN[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: Installation of %1 failed. Check %2."
@@ -393,6 +407,8 @@ MSG_DE[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: Installation von %1 fehlerhaf
 MSG_FI[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: Kohteen %1 asennus epäonnistui. Tarkista %2."
 MSG_FR[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: L'installation de %1 a échoué. Vérifiez %2."
 MSG_ZH[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: 安装 %1 失败. 检查 %2."
+MSG_ES[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: La instalación de %1 ha fallado. Revise %2."
+MSG_IT[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: Installazione di %1 non riuscita. Controllare %2."
 
 MSG_CHMOD_FAILED=$((SCNT++))
 MSG_EN[$MSG_CHMOD_FAILED]="${MSG_PRF}0006E: chmod of %1 failed."
@@ -400,20 +416,26 @@ MSG_DE[$MSG_CHMOD_FAILED]="${MSG_PRF}0006E: chmod von %1 nicht möglich."
 MSG_FI[$MSG_CHMOD_FAILED]="${MSG_PRF}0006E: chmod %1 epäonnistui."
 MSG_FR[$MSG_CHMOD_FAILED]="${MSG_PRF}0006E: chmod de %1 a échoué."
 MSG_ZH[$MSG_CHMOD_FAILED]="${MSG_PRF}0006E: chmod %1 失败."
+MSG_ES[$MSG_CHMOD_FAILED]="${MSG_PRF}0006E: chmod de %1 ha fallado."
+MSG_IT[$MSG_CHMOD_FAILED]="${MSG_PRF}0006E: chmod di %1 non riuscito."
 
 MSG_MOVE_FAILED=$((SCNT++))
 MSG_EN[$MSG_MOVE_FAILED]="${MSG_PRF}0007E: mv of %1 failed."
 MSG_DE[$MSG_MOVE_FAILED]="${MSG_PRF}0007E: mv von %1 nicht möglich."
 MSG_FI[$MSG_MOVE_FAILED]="${MSG_PRF}0007E: mv %1 epäonnistui."
-MSG_FR[$MSG_MOVE_FAILED]="${MSG_PRF}0007E: Impossible de faire mv à partir de %1."
+MSG_FR[$MSG_MOVE_FAILED]="${MSG_PRF}0007E: mv de %1 a échoué."
 MSG_ZH[$MSG_MOVE_FAILED]="${MSG_PRF}0007E: mv %1 失败."
+MSG_ES[$MSG_MOVE_FAILED]="${MSG_PRF}0007E: mv de %1 ha fallado."
+MSG_IT[$MSG_MOVE_FAILED]="${MSG_PRF}0007E: mv di %1 non riuscito."
 
 MSG_CLEANUP=$((SCNT++))
 MSG_EN[$MSG_CLEANUP]="${MSG_PRF}0008I: Cleaning up..."
 MSG_DE[$MSG_CLEANUP]="${MSG_PRF}0008I: Räume auf..."
 MSG_FI[$MSG_CLEANUP]="${MSG_PRF}0008I: Puhdistetaan..."
-MSG_FR[$MSG_CLEANUP]="${MSG_PRF}0008I: Nettoyer..."
+MSG_FR[$MSG_CLEANUP]="${MSG_PRF}0008I: Nettoyage..."
 MSG_ZH[$MSG_CLEANUP]="${MSG_PRF}0008I: 正在清理..."
+MSG_ES[$MSG_CLEANUP]="${MSG_PRF}0008I: Limpiando..."
+MSG_IT[$MSG_CLEANUP]="${MSG_PRF}0008I: Pulizia in corso..."
 
 MSG_INSTALLATION_FINISHED=$((SCNT++))
 MSG_EN[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: Installation of %1 finished successfully."
@@ -421,13 +443,17 @@ MSG_DE[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: Installation von %1 erfolgr
 MSG_FI[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: Kohde %1 asennettu onnistuneesti."
 MSG_FR[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: L'installation de %1 s'est terminée avec succès."
 MSG_ZH[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: 安装 %1 成功."
+MSG_ES[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: La instalación de %1 ha finalizado correctamente."
+MSG_IT[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: Installazione di %1 completata con successo."
 
 MSG_UPDATING_CONFIG=$((SCNT++))
 MSG_EN[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Updating configuration in %1..."
 MSG_DE[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Konfigurationsdatei %1 wird angepasst..."
 MSG_FI[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Päivitetään asetukset tiedostossa %1..."
 MSG_FR[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Mise à jour de la configuration dans %1..."
-MSG_ZH[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: 更新设置 %1..."
+MSG_ZH[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: 正在更新 %1 中的配置..."
+MSG_ES[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Actualizando la configuración en %1..."
+MSG_IT[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Aggiornamento della configurazione in %1..."
 
 MSG_DELETE_FILE=$((SCNT++))
 MSG_EN[$MSG_DELETE_FILE]="${MSG_PRF}0011I: Deleting %1..."
@@ -435,6 +461,8 @@ MSG_DE[$MSG_DELETE_FILE]="${MSG_PRF}0011I: Lösche %1..."
 MSG_FI[$MSG_DELETE_FILE]="${MSG_PRF}0011I: Poistetaan %1..."
 MSG_FR[$MSG_DELETE_FILE]="${MSG_PRF}0011I: Suppression de %1..."
 MSG_ZH[$MSG_DELETE_FILE]="${MSG_PRF}0011I: 删除 %1..."
+MSG_ES[$MSG_DELETE_FILE]="${MSG_PRF}0011I: Borrando %1..."
+MSG_IT[$MSG_DELETE_FILE]="${MSG_PRF}0011I: Eliminazione di %1..."
 
 MSG_UNINSTALL_FINISHED=$((SCNT++))
 MSG_EN[$MSG_UNINSTALL_FINISHED]="${MSG_PRF}0012I: Uninstall of %1 finished successfully."
@@ -442,6 +470,8 @@ MSG_DE[$MSG_UNINSTALL_FINISHED]="${MSG_PRF}0012I: Deinstallation von %1 erfolgre
 MSG_FI[$MSG_UNINSTALL_FINISHED]="${MSG_PRF}0012I: Kohteen %1 asennus poistettu onnistuneesti."
 MSG_FR[$MSG_UNINSTALL_FINISHED]="${MSG_PRF}0012I: La désinstallation de %1 s'est terminée avec succès."
 MSG_ZH[$MSG_UNINSTALL_FINISHED]="${MSG_PRF}0012I: 卸载 %1 成功."
+MSG_ES[$MSG_UNINSTALL_FINISHED]="${MSG_PRF}0012I: La desinstalación de %1 ha finalizado correctamente."
+MSG_IT[$MSG_UNINSTALL_FINISHED]="${MSG_PRF}0012I: Disinstallazione di %1 completata con successo."
 
 MSG_UNINSTALL_FAILED=$((SCNT++))
 MSG_EN[$MSG_UNINSTALL_FAILED]="${MSG_PRF}0013E: Delete of %1 failed."
@@ -449,6 +479,8 @@ MSG_DE[$MSG_UNINSTALL_FAILED]="${MSG_PRF}0013E: Löschen von %1 fehlerhaft beend
 MSG_FI[$MSG_UNINSTALL_FAILED]="${MSG_PRF}0013E: Kohteen %1 poisto epäonnistui."
 MSG_FR[$MSG_UNINSTALL_FAILED]="${MSG_PRF}0013E: Échec de la suppression de %1."
 MSG_ZH[$MSG_UNINSTALL_FAILED]="${MSG_PRF}0013E: 删除 %1 失败."
+MSG_ES[$MSG_UNINSTALL_FAILED]="${MSG_PRF}0013E: El borrado de %1 ha fallado."
+MSG_IT[$MSG_UNINSTALL_FAILED]="${MSG_PRF}0013E: Eliminazione di %1 non riuscita."
 
 MSG_CODE_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_CODE_INSTALLED]="${MSG_PRF}0015I: Created %1."
@@ -456,6 +488,8 @@ MSG_DE[$MSG_CODE_INSTALLED]="${MSG_PRF}0015I: %1 wurde erstellt."
 MSG_FI[$MSG_CODE_INSTALLED]="${MSG_PRF}0015I: Kohde %1 luotu."
 MSG_FR[$MSG_CODE_INSTALLED]="${MSG_PRF}0015I: %1 a été créé."
 MSG_ZH[$MSG_CODE_INSTALLED]="${MSG_PRF}0015I: 创建 %1."
+MSG_ES[$MSG_CODE_INSTALLED]="${MSG_PRF}0015I: %1 creado."
+MSG_IT[$MSG_CODE_INSTALLED]="${MSG_PRF}0015I: Creato %1."
 
 MSG_NOT_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_NOT_INSTALLED]="${MSG_PRF}0016I: %1 not installed."
@@ -463,6 +497,8 @@ MSG_DE[$MSG_NOT_INSTALLED]="${MSG_PRF}0016I: %1 nicht installiert."
 MSG_FI[$MSG_NOT_INSTALLED]="${MSG_PRF}0016I: %1 ei ole asennettu."
 MSG_FR[$MSG_NOT_INSTALLED]="${MSG_PRF}0016I: %1 non installé."
 MSG_ZH[$MSG_NOT_INSTALLED]="${MSG_PRF}0016I: %1 未安装."
+MSG_ES[$MSG_NOT_INSTALLED]="${MSG_PRF}0016I: %1 no está instalado."
+MSG_IT[$MSG_NOT_INSTALLED]="${MSG_PRF}0016I: %1 non installato."
 
 
 
@@ -472,6 +508,8 @@ MSG_DE[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Crondatei %1 wird erstel
 MSG_FI[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Luodaan cron-tiedosto %1..."
 MSG_FR[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Création du fichier cron %1..."
 MSG_ZH[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: 创建cron文件 %1..."
+MSG_ES[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Creando el archivo cron %1..."
+MSG_IT[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Creazione del file cron %1..."
 
 MSG_NO_INTERNET_CONNECTION_FOUND=$((SCNT++))
 MSG_EN[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Unable to connect to $MYHOMEDOMAIN. wget RC: %1"
@@ -479,6 +517,8 @@ MSG_DE[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Es kann nicht auf $M
 MSG_FI[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Yhdistäminen kohteeseen $MYHOMEDOMAIN epäonnistui. wget RC: %1"
 MSG_FR[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossible de se connecter à $MYHOMEDOMAIN. Code erreur wget : %1"
 MSG_ZH[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: 连接 $MYHOMEDOMAIN 失败. wget RC: %1"
+MSG_ES[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: No se puede conectar con $MYHOMEDOMAIN. wget RC: %1"
+MSG_IT[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossibile connettersi a $MYHOMEDOMAIN. wget RC: %1"
 
 MSG_CHECK_INTERNET_CONNECTION=$((SCNT++))
 MSG_EN[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Checking internet connection..."
@@ -486,20 +526,26 @@ MSG_DE[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Teste Internetverbindun
 MSG_FI[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Tarkistetaan verkkoyhteyttä..."
 MSG_FR[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Vérification de la connexion Internet..."
 MSG_ZH[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: 检查网络连接..."
+MSG_ES[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Comprobando la conexión a internet..."
+MSG_IT[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Verifica della connessione a internet..."
 
 MSG_SAMPLEEXTENSION_UNINSTALL_FAILED=$((SCNT++))
 MSG_EN[$MSG_SAMPLEEXTENSION_UNINSTALL_FAILED]="${MSG_PRF}0023E: Sample extension uninstall failed. %1"
 MSG_DE[$MSG_SAMPLEEXTENSION_UNINSTALL_FAILED]="${MSG_PRF}0023E: Beispielserweiterungsdeinstallation fehlgeschlagen. %1"
 MSG_FI[$MSG_SAMPLEEXTENSION_UNINSTALL_FAILED]="${MSG_PRF}0023E: Näytelisäosien asennuksen poisto epäonnistui. %1"
-MSG_FR[$MSG_SAMPLEEXTENSION_UNINSTALL_FAILED]="${MSG_PRF}0023E: Échec de la désinstallation de l'extension de l'exemple. %1"
-MSG_ZH[$MSG_SAMPLEEXTENSION_UNINSTALL_FAILED]="${MSG_PRF}0023E: 扩展卸载失败. %1"
+MSG_FR[$MSG_SAMPLEEXTENSION_UNINSTALL_FAILED]="${MSG_PRF}0023E: Échec de la désinstallation des exemples d'extensions. %1"
+MSG_ZH[$MSG_SAMPLEEXTENSION_UNINSTALL_FAILED]="${MSG_PRF}0023E: 示例扩展卸载失败. %1"
+MSG_ES[$MSG_SAMPLEEXTENSION_UNINSTALL_FAILED]="${MSG_PRF}0023E: La desinstalación de las extensiones de ejemplo ha fallado. %1"
+MSG_IT[$MSG_SAMPLEEXTENSION_UNINSTALL_FAILED]="${MSG_PRF}0023E: Disinstallazione delle estensioni di esempio non riuscita. %1"
 
 MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS=$((SCNT++))
 MSG_EN[$MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS]="${MSG_PRF}0024I: Sample extensions successfully deleted."
 MSG_DE[$MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS]="${MSG_PRF}0024I: Beispielserweiterungen erfolgreich gelöscht."
 MSG_FI[$MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS]="${MSG_PRF}0024I: Näytelisäosat poistettiin onnistuneesti."
 MSG_FR[$MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS]="${MSG_PRF}0024I: Exemples d'extensions supprimés avec succès."
-MSG_ZH[$MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS]="${MSG_PRF}0024I: 扩展已被删除."
+MSG_ZH[$MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS]="${MSG_PRF}0024I: 示例扩展已成功删除."
+MSG_ES[$MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS]="${MSG_PRF}0024I: Las extensiones de ejemplo se han borrado correctamente."
+MSG_IT[$MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS]="${MSG_PRF}0024I: Estensioni di esempio eliminate con successo."
 
 MSG_UNINSTALLING_CRON_TEMPLATE=$((SCNT++))
 MSG_EN[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Deleting cron file %1..."
@@ -507,55 +553,71 @@ MSG_DE[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Crondatei %1 wird gel�
 MSG_FI[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Poistetaan cron-tiedosto %1..."
 MSG_FR[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Suppression du fichier cron %1..."
 MSG_ZH[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: 删除cron文件 %1..."
+MSG_ES[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Borrando el archivo cron %1..."
+MSG_IT[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Eliminazione del file cron %1..."
 
 MSG_UPDATING_CRON=$((SCNT++))
 MSG_EN[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Updating cron configuration in %1..."
 MSG_DE[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Cron Konfigurationsdatei %1 wird angepasst..."
 MSG_FI[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Päivitetään cron-asetukset kohteessa %1..."
 MSG_FR[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Mise à jour de la configuration cron dans %1..."
-MSG_ZH[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: 更新cron文件 %1..."
+MSG_ZH[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: 正在更新 %1 中的cron配置..."
+MSG_ES[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Actualizando la configuración de cron en %1..."
+MSG_IT[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Aggiornamento della configurazione cron in %1..."
 
 MSG_MISSING_DIRECTORY=$((SCNT++))
 MSG_EN[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Missing required directory %1."
 MSG_DE[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Erforderliches Verzeichnis %1 existiert nicht."
 MSG_FI[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Vaadittu hakemisto %1 puuttuu."
 MSG_FR[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Le répertoire requis %1 n'existe pas."
-MSG_ZH[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: 缺少必要的路径 %1."
+MSG_ZH[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: 缺少必要的目录 %1."
+MSG_ES[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Falta el directorio necesario %1."
+MSG_IT[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Manca la directory richiesta %1."
 
 MSG_INSTALLING_SYSTEMD_TEMPLATE=$((SCNT++))
 MSG_EN[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Creating systemd file %1..."
 MSG_DE[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Systemddatei %1 wird erstellt..."
 MSG_FI[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Luodaan systemd-tiedosto %1..."
 MSG_FR[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Création du fichier systemd %1..."
-MSG_ZH[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: 正在创建systemd文件 %1..."
+MSG_ZH[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: 创建systemd文件 %1..."
+MSG_ES[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Creando el archivo systemd %1..."
+MSG_IT[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Creazione del file systemd %1..."
 
 MSG_UNINSTALLING_SYSTEMD_TEMPLATE=$((SCNT++))
 MSG_EN[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Deleting systemd file %1..."
 MSG_DE[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Systemddatei %1 wird gelöscht..."
 MSG_FI[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Poistetaan systemd-tiedosto %1..."
 MSG_FR[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Suppression du fichier systemd %1..."
-MSG_ZH[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: 正在删除systemd文件 %1..."
+MSG_ZH[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: 删除systemd文件 %1..."
+MSG_ES[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Borrando el archivo systemd %1..."
+MSG_IT[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Eliminazione del file systemd %1..."
 
 MSG_UPDATING_SYSTEMD=$((SCNT++))
 MSG_EN[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Updating systemd configuration in %1..."
 MSG_DE[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Systemd Konfigurationsdatei %1 wird angepasst..."
-MSG_FI[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Päivitetään systemd-asetukset tiedostossa %1..."
+MSG_FI[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Päivitetään systemd-asetukset kohteessa %1..."
 MSG_FR[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Mise à jour de la configuration systemd dans %1..."
 MSG_ZH[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: 正在更新 %1 中的systemd配置..."
+MSG_ES[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Actualizando la configuración de systemd en %1..."
+MSG_IT[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Aggiornamento della configurazione systemd in %1..."
 
 MSG_SYSTEMD_ENABLED=$((SCNT++))
 MSG_EN[$MSG_SYSTEMD_ENABLED]="${MSG_PRF}0032I: Systemd enabled."
 MSG_DE[$MSG_SYSTEMD_ENABLED]="${MSG_PRF}0032I: Systemd eingeschaltet."
 MSG_FI[$MSG_SYSTEMD_ENABLED]="${MSG_PRF}0032I: Systemd otettu käyttöön."
 MSG_FR[$MSG_SYSTEMD_ENABLED]="${MSG_PRF}0032I: Systemd activé."
-MSG_ZH[$MSG_SYSTEMD_ENABLED]="${MSG_PRF}0032I: 已启用systemd."
+MSG_ZH[$MSG_SYSTEMD_ENABLED]="${MSG_PRF}0032I: systemd已启用."
+MSG_ES[$MSG_SYSTEMD_ENABLED]="${MSG_PRF}0032I: Systemd activado."
+MSG_IT[$MSG_SYSTEMD_ENABLED]="${MSG_PRF}0032I: Systemd attivato."
 
 MSG_SYSTEMD_DISABLED=$((SCNT++))
 MSG_EN[$MSG_SYSTEMD_DISABLED]="${MSG_PRF}0033I: $RASPIBACKUP_NAME systemd timer disabled."
 MSG_DE[$MSG_SYSTEMD_DISABLED]="${MSG_PRF}0033I: $RASPIBACKUP_NAME systemd timer ausgeschaltet."
 MSG_FI[$MSG_SYSTEMD_DISABLED]="${MSG_PRF}0033I: $RASPIBACKUP_NAME systemd-ajastin poistettu käytöstä."
-MSG_FR[$MSG_SYSTEMD_DISABLED]="${MSG_PRF}0033I: Minuterie systemd de $RASPIBACKUP_NAME désactivée."
-MSG_ZH[$MSG_SYSTEMD_DISABLED]="${MSG_PRF}0033I: 已禁用 $RASPIBACKUP_NAME systemd定时器."
+MSG_FR[$MSG_SYSTEMD_DISABLED]="${MSG_PRF}0033I: Timer systemd de $RASPIBACKUP_NAME désactivé."
+MSG_ZH[$MSG_SYSTEMD_DISABLED]="${MSG_PRF}0033I: $RASPIBACKUP_NAME systemd定时器已禁用."
+MSG_ES[$MSG_SYSTEMD_DISABLED]="${MSG_PRF}0033I: Temporizador systemd de $RASPIBACKUP_NAME desactivado."
+MSG_IT[$MSG_SYSTEMD_DISABLED]="${MSG_PRF}0033I: Timer systemd di $RASPIBACKUP_NAME disattivato."
 
 MSG_TITLE=$((SCNT++))
 MSG_EN[$MSG_TITLE]="$RASPIBACKUP_NAME Installation and Configuration Tool V${VERSION}"
@@ -563,6 +625,8 @@ MSG_DE[$MSG_TITLE]="$RASPIBACKUP_NAME Installations- und Konfigurations Tool V${
 MSG_FI[$MSG_TITLE]="$RASPIBACKUP_NAME Asennus- ja määritystyökalu V${VERSION}"
 MSG_FR[$MSG_TITLE]="$RASPIBACKUP_NAME Outil d'installation et de configuration V${VERSION}"
 MSG_ZH[$MSG_TITLE]="$RASPIBACKUP_NAME 安装和设置工具 版本V${VERSION}"
+MSG_ES[$MSG_TITLE]="Herramienta de instalación y configuración de $RASPIBACKUP_NAME V${VERSION}"
+MSG_IT[$MSG_TITLE]="$RASPIBACKUP_NAME Strumento di installazione e configurazione V${VERSION}"
 
 BUTTON_FINISH=$((SCNT++))
 MSG_EN[$BUTTON_FINISH]="Finish"
@@ -570,6 +634,8 @@ MSG_DE[$BUTTON_FINISH]="Beenden"
 MSG_FI[$BUTTON_FINISH]="Lopeta"
 MSG_FR[$BUTTON_FINISH]="Terminer"
 MSG_ZH[$BUTTON_FINISH]="完成"
+MSG_ES[$BUTTON_FINISH]="Terminar"
+MSG_IT[$BUTTON_FINISH]="Fine"
 
 BUTTON_SELECT=$((SCNT++))
 MSG_EN[$BUTTON_SELECT]="Select"
@@ -577,6 +643,8 @@ MSG_DE[$BUTTON_SELECT]="Auswahl"
 MSG_FI[$BUTTON_SELECT]="Valitse"
 MSG_FR[$BUTTON_SELECT]="Valider"
 MSG_ZH[$BUTTON_SELECT]="选择"
+MSG_ES[$BUTTON_SELECT]="Seleccionar"
+MSG_IT[$BUTTON_SELECT]="Seleziona"
 
 BUTTON_BACK=$((SCNT++))
 MSG_EN[$BUTTON_BACK]="Back"
@@ -584,13 +652,17 @@ MSG_DE[$BUTTON_BACK]="Zurück"
 MSG_FI[$BUTTON_BACK]="Takaisin"
 MSG_FR[$BUTTON_BACK]="Retour"
 MSG_ZH[$BUTTON_BACK]="返回"
+MSG_ES[$BUTTON_BACK]="Atrás"
+MSG_IT[$BUTTON_BACK]="Indietro"
 
 SELECT_TIME=$((SCNT++))
 MSG_EN[$SELECT_TIME]="Enter time of backup in format hh:mm"
 MSG_DE[$SELECT_TIME]="Die Backupzeit im Format hh:mm eingeben"
 MSG_FI[$SELECT_TIME]="Syötä varmuuskopioinnin kellonaika muodossa hh:mm"
 MSG_FR[$SELECT_TIME]="Saisissez l'heure de la sauvegarde au format hh:mm"
-MSG_ZH[$SELECT_TIME]="输入以时间命名备份的格式 hh:mm"
+MSG_ZH[$SELECT_TIME]="输入备份时间, 格式为 hh:mm"
+MSG_ES[$SELECT_TIME]="Introduzca la hora de la copia de seguridad en formato hh:mm"
+MSG_IT[$SELECT_TIME]="Inserire l'ora del backup nel formato hh:mm"
 
 BUTTON_CANCEL=$((SCNT++))
 MSG_EN[$BUTTON_CANCEL]="Cancel"
@@ -598,6 +670,8 @@ MSG_DE[$BUTTON_CANCEL]="Abbruch"
 MSG_FI[$BUTTON_CANCEL]="Peruuta"
 MSG_FR[$BUTTON_CANCEL]="Annuler"
 MSG_ZH[$BUTTON_CANCEL]="取消"
+MSG_ES[$BUTTON_CANCEL]="Cancelar"
+MSG_IT[$BUTTON_CANCEL]="Annulla"
 
 BUTTON_OK=$((SCNT++))
 MSG_EN[$BUTTON_OK]="Ok"
@@ -605,13 +679,17 @@ MSG_DE[$BUTTON_OK]="Bestätigen"
 MSG_FI[$BUTTON_OK]="OK"
 MSG_FR[$BUTTON_OK]="Confirmer"
 MSG_ZH[$BUTTON_OK]="确认"
+MSG_ES[$BUTTON_OK]="Aceptar"
+MSG_IT[$BUTTON_OK]="Ok"
 
 MSG_QUESTION_UPDATE_CONFIG=$((SCNT++))
 MSG_EN[$MSG_QUESTION_UPDATE_CONFIG]="Do you want to save the updated $RASPIBACKUP_NAME configuration now?"
 MSG_DE[$MSG_QUESTION_UPDATE_CONFIG]="Soll die geänderte Konfiguration von $RASPIBACKUP_NAME jetzt gespeichert werden?"
 MSG_FI[$MSG_QUESTION_UPDATE_CONFIG]="Haluatko tallentaa päivitetyt $RASPIBACKUP_NAME-asetukset nyt?"
-MSG_FR[$MSG_QUESTION_UPDATE_CONFIG]="La configuration de $RASPIBACKUP_NAME a été modifiée, Enregistrer maintenant?"
-MSG_ZH[$MSG_QUESTION_UPDATE_CONFIG]="是否立刻更新 $RASPIBACKUP_NAME 设置?"
+MSG_FR[$MSG_QUESTION_UPDATE_CONFIG]="Voulez-vous enregistrer maintenant la configuration mise à jour de $RASPIBACKUP_NAME ?"
+MSG_ZH[$MSG_QUESTION_UPDATE_CONFIG]="是否立即保存更新后的 $RASPIBACKUP_NAME 配置?"
+MSG_ES[$MSG_QUESTION_UPDATE_CONFIG]="¿Desea guardar ahora la configuración actualizada de $RASPIBACKUP_NAME?"
+MSG_IT[$MSG_QUESTION_UPDATE_CONFIG]="Salvare ora la configurazione aggiornata di $RASPIBACKUP_NAME?"
 
 MSG_QUESTION_IGNORE_MISSING_STARTSTOP=$((SCNT++))
 MSG_EN[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="No services are stopped before the backup is started.${NL}${NL}Inconsistent backups may be created.${NL}${NL}Are you sure?"
@@ -619,55 +697,71 @@ MSG_DE[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Es werden keine Services vor dem
 MSG_FI[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Palveluita ei ole valittu pysäytettäväksi ennen varmuuskopiointia.${NL}${NL}Tämä voi johtaa varmuuskopioiden epäyhtenäisyyteen.${NL}${NL}Oletko varma?"
 MSG_FR[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Aucun service ne sera arrêté avant le démarrage de la sauvegarde.${NL}${NL}Les sauvegardes peuvent être incohérentes.${NL}${NL}Êtes-vous sûr ?"
 MSG_ZH[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="备份前没有停止任何服务.${NL}${NL}可能会创建不一致的备份.${NL}${NL}是否继续?"
+MSG_ES[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="No se detiene ningún servicio antes de iniciar la copia de seguridad.${NL}${NL}Se pueden crear copias de seguridad inconsistentes.${NL}${NL}¿Está seguro?"
+MSG_IT[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Non viene arrestato nessun servizio prima di avviare il backup.${NL}${NL}Possono essere creati backup incoerenti.${NL}${NL}Si è sicuri?"
 
 MSG_QUESTION_UPDATE_CRON=$((SCNT++))
 MSG_EN[$MSG_QUESTION_UPDATE_CRON]="Do you want to save the updated cron settings for $RASPIBACKUP_NAME now?"
 MSG_DE[$MSG_QUESTION_UPDATE_CRON]="Soll die geänderte cron Konfiguration für $RASPIBACKUP_NAME jetzt gespeichert werden?"
 MSG_FI[$MSG_QUESTION_UPDATE_CRON]="Haluatko tallentaa nyt päivitetyt cron-asetukset kohteelle $RASPIBACKUP_NAME?"
 MSG_FR[$MSG_QUESTION_UPDATE_CRON]="Voulez-vous enregistrer les paramètres cron mis à jour pour $RASPIBACKUP_NAME maintenant ?"
-MSG_ZH[$MSG_QUESTION_UPDATE_CRON]="是否保存$RASPIBACKUP_NAME 更新的cron设置?"
+MSG_ZH[$MSG_QUESTION_UPDATE_CRON]="是否立即保存 $RASPIBACKUP_NAME 更新后的cron设置?"
+MSG_ES[$MSG_QUESTION_UPDATE_CRON]="¿Desea guardar ahora la configuración de cron actualizada para $RASPIBACKUP_NAME?"
+MSG_IT[$MSG_QUESTION_UPDATE_CRON]="Salvare ora le impostazioni cron aggiornate di $RASPIBACKUP_NAME?"
 
 MSG_QUESTION_UPDATE_SYSTEMD=$((SCNT++))
 MSG_EN[$MSG_QUESTION_UPDATE_SYSTEMD]="Do you want to save the updated systemd settings for $RASPIBACKUP_NAME now?"
 MSG_DE[$MSG_QUESTION_UPDATE_SYSTEMD]="Soll die geänderte systemd Konfiguration für $RASPIBACKUP_NAME jetzt gespeichert werden?"
 MSG_FI[$MSG_QUESTION_UPDATE_SYSTEMD]="Haluatko tallentaa päivitetyt systemd-asetukset kohteelle $RASPIBACKUP_NAME nyt?"
 MSG_FR[$MSG_QUESTION_UPDATE_SYSTEMD]="Voulez-vous enregistrer les paramètres systemd mis à jour pour $RASPIBACKUP_NAME maintenant ?"
-MSG_ZH[$MSG_QUESTION_UPDATE_SYSTEMD]="是否保存$RASPIBACKUP_NAME 更新的systemd设置?"
+MSG_ZH[$MSG_QUESTION_UPDATE_SYSTEMD]="是否立即保存 $RASPIBACKUP_NAME 更新后的systemd设置?"
+MSG_ES[$MSG_QUESTION_UPDATE_SYSTEMD]="¿Desea guardar ahora la configuración de systemd actualizada para $RASPIBACKUP_NAME?"
+MSG_IT[$MSG_QUESTION_UPDATE_SYSTEMD]="Salvare ora le impostazioni systemd aggiornate di $RASPIBACKUP_NAME?"
 
 MSG_SEQUENCE_OK=$((SCNT++))
 MSG_EN[$MSG_SEQUENCE_OK]="Stopcommands for services will be executed in following sequence. Startcommands will be executed in reverse sequence. Sequence OK?"
 MSG_DE[$MSG_SEQUENCE_OK]="Stopbefehle für die Services werden in folgender Reihenfolge ausgeführt. Startbefehle werden umgekehrt ausgeführt. Ist die Reihenfolge richtig?"
 MSG_FI[$MSG_SEQUENCE_OK]="Palvelut pysäytetään seuraavassa järjestyksessä ja ne käynnistetään uudelleen käänteisessä järjestyksessä. Onko järjestys OK?"
-MSG_FR[$MSG_SEQUENCE_OK]="Les commandes d'arrêt pour les services seront exécutées dans l'ordre suivant. Les commandes de démarrage seront exécutées dans l'ordre inverse. d'accord?"
-MSG_ZH[$MSG_SEQUENCE_OK]="停止服务命令将按以下顺序停止，启动服务命令按反序执行 OK?"
+MSG_FR[$MSG_SEQUENCE_OK]="Les commandes d'arrêt pour les services seront exécutées dans l'ordre suivant. Les commandes de démarrage seront exécutées dans l'ordre inverse. L'ordre est-il correct ?"
+MSG_ZH[$MSG_SEQUENCE_OK]="服务的停止命令将按以下顺序执行. 启动命令将按相反顺序执行. 顺序是否正确?"
+MSG_ES[$MSG_SEQUENCE_OK]="Los comandos de parada de los servicios se ejecutarán en el siguiente orden. Los comandos de arranque se ejecutarán en orden inverso. ¿Es correcto el orden?"
+MSG_IT[$MSG_SEQUENCE_OK]="I comandi di arresto dei servizi verranno eseguiti nella sequenza seguente. I comandi di avvio verranno eseguiti in sequenza inversa. Sequenza corretta?"
 
 BUTTON_YES=$((SCNT++))
 MSG_EN[$BUTTON_YES]="Yes"
 MSG_DE[$BUTTON_YES]="Ja"
 MSG_FI[$BUTTON_YES]="Kyllä"
 MSG_FR[$BUTTON_YES]="Oui"
-MSG_ZH[$BUTTON_YES]="Yes"
+MSG_ZH[$BUTTON_YES]="是"
+MSG_ES[$BUTTON_YES]="Sí"
+MSG_IT[$BUTTON_YES]="Sì"
 
 BUTTON_NO=$((SCNT++))
 MSG_EN[$BUTTON_NO]="No"
 MSG_DE[$BUTTON_NO]="Nein"
 MSG_FI[$BUTTON_NO]="Ei"
 MSG_FR[$BUTTON_NO]="Non"
-MSG_ZH[$BUTTON_NO]="No"
+MSG_ZH[$BUTTON_NO]="否"
+MSG_ES[$BUTTON_NO]="No"
+MSG_IT[$BUTTON_NO]="No"
 
 MSG_QUESTION_UNINSTALL=$((SCNT++))
 MSG_EN[$MSG_QUESTION_UNINSTALL]="Are you sure to uninstall $RASPIBACKUP_NAME ?"
 MSG_DE[$MSG_QUESTION_UNINSTALL]="Soll $RASPIBACKUP_NAME wirklich deinstalliert werden ?"
-MSG_FI[$MSG_QUESTION_UNINSTALL]="Haluatko varmasti poistaa koko kohteen $RASPIBACKUP_NAME ?"
+MSG_FI[$MSG_QUESTION_UNINSTALL]="Haluatko varmasti poistaa $RASPIBACKUP_NAME:n asennuksen?"
 MSG_FR[$MSG_QUESTION_UNINSTALL]="Êtes-vous sûr de vouloir désinstaller $RASPIBACKUP_NAME ?"
-MSG_ZH[$MSG_QUESTION_UNINSTALL]="确认卸载 $RASPIBACKUP_NAME 么?"
+MSG_ZH[$MSG_QUESTION_UNINSTALL]="确定要卸载 $RASPIBACKUP_NAME 吗?"
+MSG_ES[$MSG_QUESTION_UNINSTALL]="¿Está seguro de que desea desinstalar $RASPIBACKUP_NAME ?"
+MSG_IT[$MSG_QUESTION_UNINSTALL]="Disinstallare davvero $RASPIBACKUP_NAME ?"
 
 MSG_SCRIPT_NOT_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_SCRIPT_NOT_INSTALLED]="$RASPIBACKUP_NAME not installed."
-MSG_DE[$MSG_SCRIPT_NOT_INSTALLED]="$RASPIBACKUP_NAME ist nicht installiert"
+MSG_DE[$MSG_SCRIPT_NOT_INSTALLED]="$RASPIBACKUP_NAME ist nicht installiert."
 MSG_FI[$MSG_SCRIPT_NOT_INSTALLED]="$RASPIBACKUP_NAME ei ole asennettuna."
 MSG_FR[$MSG_SCRIPT_NOT_INSTALLED]="$RASPIBACKUP_NAME n'est pas installé."
 MSG_ZH[$MSG_SCRIPT_NOT_INSTALLED]="$RASPIBACKUP_NAME 尚未安装."
+MSG_ES[$MSG_SCRIPT_NOT_INSTALLED]="$RASPIBACKUP_NAME no está instalado."
+MSG_IT[$MSG_SCRIPT_NOT_INSTALLED]="$RASPIBACKUP_NAME non installato."
 
 MSG_TIMER_NA=$((SCNT++))
 MSG_EN[$MSG_TIMER_NA]="Weekly backup disabled."
@@ -675,6 +769,8 @@ MSG_DE[$MSG_TIMER_NA]="Wöchentliches Backup ist ausgeschaltet."
 MSG_FI[$MSG_TIMER_NA]="Viikoittainen varmuuskopiointi ei ole käytössä."
 MSG_FR[$MSG_TIMER_NA]="La sauvegarde hebdomadaire est désactivée."
 MSG_ZH[$MSG_TIMER_NA]="每周备份已禁用."
+MSG_ES[$MSG_TIMER_NA]="Copia de seguridad semanal desactivada."
+MSG_IT[$MSG_TIMER_NA]="Backup settimanale disattivato."
 
 MSG_CONFIG_NOT_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_CONFIG_NOT_INSTALLED]="No configuration found."
@@ -682,71 +778,82 @@ MSG_DE[$MSG_CONFIG_NOT_INSTALLED]="Keine Konfiguration gefunden."
 MSG_FI[$MSG_CONFIG_NOT_INSTALLED]="Asetuksia ei löytynyt."
 MSG_FR[$MSG_CONFIG_NOT_INSTALLED]="Aucune configuration trouvée."
 MSG_ZH[$MSG_CONFIG_NOT_INSTALLED]="未找到配置文件."
+MSG_ES[$MSG_CONFIG_NOT_INSTALLED]="No se ha encontrado ninguna configuración."
+MSG_IT[$MSG_CONFIG_NOT_INSTALLED]="Nessuna configurazione trovata."
 
 MSG_CRON_NOT_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_CRON_NOT_INSTALLED]="No cron configuration found."
 MSG_DE[$MSG_CRON_NOT_INSTALLED]="Keine cron Konfiguration gefunden."
 MSG_FI[$MSG_CRON_NOT_INSTALLED]="Cron-asetuksia ei löytynyt."
-MSG_FR[$MSG_CRON_NOT_INSTALLED]="Aucune configuration cron trouvée.."
-MSG_ZH[$MSG_CRON_NOT_INSTALLED]="Cron未找到."
+MSG_FR[$MSG_CRON_NOT_INSTALLED]="Aucune configuration cron trouvée."
+MSG_ZH[$MSG_CRON_NOT_INSTALLED]="未找到cron配置."
+MSG_ES[$MSG_CRON_NOT_INSTALLED]="No se ha encontrado ninguna configuración de cron."
+MSG_IT[$MSG_CRON_NOT_INSTALLED]="Nessuna configurazione cron trovata."
 
 
 
 MSG_SCRIPT_ALREADY_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME already installed.${NL}Do you want to reinstall $RASPIBACKUP_NAME ?"
 MSG_DE[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME ist bereits installiert.${NL}Soll die bestehende Installation überschrieben werden ?"
-MSG_FI[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME on jo asennettu.${NL} Haluatko uudelleenasentaa kohteen $RASPIBACKUP_NAME ?"
+MSG_FI[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME on jo asennettu.${NL}Haluatko asentaa $RASPIBACKUP_NAME:n uudelleen?"
 MSG_FR[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME est déjà installé.${NL}Voulez-vous écraser l'installation existante ?"
-MSG_ZH[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME 已安装.${NL}是否重新安装 $RASPIBACKUP_NAME ?"
+MSG_ZH[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME 已安装.${NL}是否重新安装$RASPIBACKUP_NAME ?"
+MSG_ES[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME ya está instalado.${NL}¿Desea reinstalar $RASPIBACKUP_NAME ?"
+MSG_IT[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME è già installato.${NL}Reinstallare $RASPIBACKUP_NAME ?"
 
 MSG_INVALID_KEEP=$((SCNT++))
 MSG_EN[$MSG_INVALID_KEEP]="Invalid number %1 entered. Number has to be between 1 and 52."
 MSG_DE[$MSG_INVALID_KEEP]="Ungültige Zahl %1 eingegeben. Sie muss zwischen 1 und 52 liegen."
 MSG_FI[$MSG_INVALID_KEEP]="Epäkelpo numero %1 syötetty. Numeron tulee olla 1:n ja 52:n väliltä."
 MSG_FR[$MSG_INVALID_KEEP]="Nombre non valide %1 saisi. Il doit être compris entre 1 et 52."
-MSG_ZH[$MSG_INVALID_KEEP]="输入的 %1 无效. 数字必须在1和52之间."
-
-MSG_INVALID_KEEP_NUMBER_COUNT=$((SCNT++))
-MSG_EN[$MSG_INVALID_KEEP_NUMBER_COUNT]="Insert one number only."
-MSG_DE[$MSG_INVALID_KEEP_NUMBER_COUNT]="Nur eine Zahl eingeben."
-MSG_FI[$MSG_INVALID_KEEP_NUMBER_COUNT]="Syötä vain yksi numero."
-MSG_FR[$MSG_INVALID_KEEP_NUMBER_COUNT]="Entrez un seul numéro."
-MSG_ZH[$MSG_INVALID_KEEP_NUMBER_COUNT]="请仅插入一个数字."
+MSG_ZH[$MSG_INVALID_KEEP]="输入的数字 %1 无效. 数字必须在1和52之间."
+MSG_ES[$MSG_INVALID_KEEP]="Se ha introducido un número no válido %1. El número debe estar entre 1 y 52."
+MSG_IT[$MSG_INVALID_KEEP]="Numero %1 non valido. Il numero deve essere compreso tra 1 e 52."
 
 MSG_INVALID_SMART=$((SCNT++))
 MSG_EN[$MSG_INVALID_SMART]="Invalid number %1 entered. Number has to be >= 0."
 MSG_DE[$MSG_INVALID_SMART]="Ungültige Zahl %1 eingegeben. Sie muss >= 0 sein."
 MSG_FI[$MSG_INVALID_SMART]="Epäkelpo numero %1 syötetty. Numeron tulee olla >= 0."
 MSG_FR[$MSG_INVALID_SMART]="Nombre non valide %1 saisi. Il doit être >= 0."
-MSG_ZH[$MSG_INVALID_SMART]="输入的 %1 无效. 数字必须>= 0."
+MSG_ZH[$MSG_INVALID_SMART]="输入的数字 %1 无效. 数字必须 >= 0."
+MSG_ES[$MSG_INVALID_SMART]="Se ha introducido un número no válido %1. El número debe ser >= 0."
+MSG_IT[$MSG_INVALID_SMART]="Numero %1 non valido. Il numero deve essere >= 0."
 
 MSG_INVALID_SMART_NUMBER_COUNT=$((SCNT++))
 MSG_EN[$MSG_INVALID_SMART_NUMBER_COUNT]="Expect four numbers separated by spaces: daily, weekly, monthly and yearly backups."
 MSG_DE[$MSG_INVALID_SMART_NUMBER_COUNT]="Vier durch Leerzeichen getrennte Zahlen werden erwartet: Tägliche, wöchentliche, monatliche und jährliche Backups."
-MSG_FI[$MSG_INVALID_SMART_NUMBER_COUNT]="Vaaditaan neljä välilyönnein erotettua numeroa: päivittäinen, viikoittainen, kuukausittainen ja vuosittainen varmuuskopiointien lukumäärä"
+MSG_FI[$MSG_INVALID_SMART_NUMBER_COUNT]="Vaaditaan neljä välilyönnein erotettua numeroa: päivittäinen, viikoittainen, kuukausittainen ja vuosittainen varmuuskopioiden lukumäärä."
 MSG_FR[$MSG_INVALID_SMART_NUMBER_COUNT]="Quatre nombres séparés par des espaces sont attendus : sauvegardes quotidiennes, hebdomadaires, mensuelles et annuelles."
-MSG_ZH[$MSG_INVALID_SMART_NUMBER_COUNT]="四个分隔数字分别代表：按日、按周、按月、按年的备份"
+MSG_ZH[$MSG_INVALID_SMART_NUMBER_COUNT]="需要输入四个以空格分隔的数字: 每日、每周、每月和每年的备份数."
+MSG_ES[$MSG_INVALID_SMART_NUMBER_COUNT]="Se esperan cuatro números separados por espacios: copias de seguridad diarias, semanales, mensuales y anuales."
+MSG_IT[$MSG_INVALID_SMART_NUMBER_COUNT]="Sono attesi quattro numeri separati da spazi: backup giornalieri, settimanali, mensili e annuali."
 
 MSG_INVALID_KEEP_NUMBER_COUNT=$((SCNT++))
 MSG_EN[$MSG_INVALID_KEEP_NUMBER_COUNT]="Enter one single number only."
 MSG_DE[$MSG_INVALID_KEEP_NUMBER_COUNT]="Nur eine einzige Zahl eingeben."
 MSG_FI[$MSG_INVALID_KEEP_NUMBER_COUNT]="Syötä vain yksi numero."
-MSG_FR[$MSG_INVALID_KEEP_NUMBER_COUNT]="Entrez un seul numéro."
+MSG_FR[$MSG_INVALID_KEEP_NUMBER_COUNT]="Entrez un seul nombre."
 MSG_ZH[$MSG_INVALID_KEEP_NUMBER_COUNT]="请仅输入一个数字."
+MSG_ES[$MSG_INVALID_KEEP_NUMBER_COUNT]="Introduzca un único número."
+MSG_IT[$MSG_INVALID_KEEP_NUMBER_COUNT]="Inserire un unico numero."
 
 MSG_INVALID_TIME=$((SCNT++))
 MSG_EN[$MSG_INVALID_TIME]="Invalid time '%1'. Input has to be in format hh:mm and 0<=hh<24 and 0<=mm<60."
 MSG_DE[$MSG_INVALID_TIME]="Ungültige Zeit '%1'. Die Eingabe muss im Format hh:mm sein und 0<=hh<24 und 0<=mm<60."
 MSG_FI[$MSG_INVALID_TIME]="Epäkelpo kellonaika '%1'. Ajan tulee olla muodossa hh:mm ja 0<=hh<24 sekä 0<=mm<60."
 MSG_FR[$MSG_INVALID_TIME]="Heure non valide '%1'. L'entrée doit être au format hh:mm et 0<=hh<24 et 0<=mm<60."
-MSG_ZH[$MSG_INVALID_TIME]="无效的时间 '%1'. 输入的格式必须为 hh:mm  0<=hh<24 且 0<=mm<60."
+MSG_ZH[$MSG_INVALID_TIME]="无效的时间 '%1'. 输入的格式必须为 hh:mm, 且 0<=hh<24, 0<=mm<60."
+MSG_ES[$MSG_INVALID_TIME]="Hora no válida '%1'. La entrada debe tener el formato hh:mm con 0<=hh<24 y 0<=mm<60."
+MSG_IT[$MSG_INVALID_TIME]="Ora '%1' non valida. Il formato deve essere hh:mm con 0<=hh<24 e 0<=mm<60."
 
 MSG_RUNASROOT=$((SCNT++))
 MSG_EN[$MSG_RUNASROOT]="$MYSELF has to be started as root. Try 'sudo %1%2'."
 MSG_DE[$MSG_RUNASROOT]="$MYSELF muss als root gestartet werden. Benutze 'sudo %1%2'."
 MSG_FI[$MSG_RUNASROOT]="$MYSELF tulee käynnistää root-oikeuksin. Käynnistä 'sudo %1%2'."
 MSG_FR[$MSG_RUNASROOT]="$MYSELF doit être démarré en tant que root. Utilisez 'sudo %1%2'."
-MSG_ZH[$MSG_RUNASROOT]="$MYSELF 必须以root身份开启. 请尝试 'sudo %1%2'."
+MSG_ZH[$MSG_RUNASROOT]="$MYSELF 必须以root身份启动. 请尝试 'sudo %1%2'."
+MSG_ES[$MSG_RUNASROOT]="$MYSELF debe iniciarse como root. Pruebe 'sudo %1%2'."
+MSG_IT[$MSG_RUNASROOT]="$MYSELF deve essere avviato come root. Provare 'sudo %1%2'."
 
 MSG_SYSTEMD_NOT_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_SYSTEMD_NOT_INSTALLED]="No systemd configuration found."
@@ -754,13 +861,17 @@ MSG_DE[$MSG_SYSTEMD_NOT_INSTALLED]="Keine systemd Konfiguration gefunden."
 MSG_FI[$MSG_SYSTEMD_NOT_INSTALLED]="Systemd-asetuksia ei löytynyt."
 MSG_FR[$MSG_SYSTEMD_NOT_INSTALLED]="Aucune configuration systemd trouvée."
 MSG_ZH[$MSG_SYSTEMD_NOT_INSTALLED]="未找到systemd配置."
+MSG_ES[$MSG_SYSTEMD_NOT_INSTALLED]="No se ha encontrado ninguna configuración de systemd."
+MSG_IT[$MSG_SYSTEMD_NOT_INSTALLED]="Nessuna configurazione systemd trovata."
 
 MSG_SYSTEMD_CONFIG_ERROR=$((SCNT++))
 MSG_EN[$MSG_SYSTEMD_CONFIG_ERROR]="Systemd configuration failed with RC %1."
 MSG_DE[$MSG_SYSTEMD_CONFIG_ERROR]="Systemd Konfiguration fehlerhaft mit RC %1."
 MSG_FI[$MSG_SYSTEMD_CONFIG_ERROR]="Systemd-asetusten määritys epäonnistui, RC %1."
-MSG_FR[$MSG_SYSTEMD_CONFIG_ERROR]="La configuration systemd a échoué avec RC %1."
+MSG_FR[$MSG_SYSTEMD_CONFIG_ERROR]="La configuration systemd a échoué avec le RC %1."
 MSG_ZH[$MSG_SYSTEMD_CONFIG_ERROR]="systemd配置失败, RC %1."
+MSG_ES[$MSG_SYSTEMD_CONFIG_ERROR]="La configuración de systemd ha fallado con RC %1."
+MSG_IT[$MSG_SYSTEMD_CONFIG_ERROR]="Configurazione systemd non riuscita con RC %1."
 
 DESCRIPTION_COMPRESS=$((SCNT++))
 MSG_EN[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME can compress dd and tar backups to reduce the size of the backup but this will increase backup time. \
@@ -778,30 +889,44 @@ ${NL}Remarque: L'option de configuration DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS pe
 MSG_ZH[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME 可以压缩dd和tar备份以减小备份大小, 但会增加备份时间. \
 dd使用gzip, tar可以使用zstd、gzip、bzip2、lzip、lzma、lzop、lz4或xz. \
 ${NL}注意: 可以通过配置选项DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS添加额外的调用参数."
+MSG_ES[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME puede comprimir las copias de seguridad dd y tar para reducir su tamaño, pero esto aumenta la duración de la copia de seguridad. \
+dd usa gzip y tar puede usar zstd, gzip, bzip2, lzip, lzma, lzop, lz4 o xz. \
+${NL}Nota: Existe la opción de configuración DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS para añadir opciones de llamada adicionales."
+MSG_IT[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME può comprimere i backup dd e tar per ridurne la dimensione, ma questo aumenta la durata del backup. \
+dd usa gzip e tar può usare zstd, gzip, bzip2, lzip, lzma, lzop, lz4 o xz. \
+${NL}Nota: Esiste l'opzione di configurazione DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS per aggiungere ulteriori opzioni di invocazione."
 
 DESCRIPTION_CRON=$((SCNT++))
 MSG_EN[$DESCRIPTION_CRON]="${NL}$RASPIBACKUP_NAME should be started on a regular base when the initial configuration and backup and restore testing was done. \
 Configure the backup to be created daily or weekly. For other backup intervals you have to modify /etc/cron.d/raspiBackup manually."
 MSG_DE[$DESCRIPTION_CRON]="${NL}$RASPIBACKUP_NAME sollte regelmäßig gestartet werden wenn die initiale Konfiguration sowie Backup und Restore Tests beendet sind. \
 Konfiguriere den Backup täglich oder wöchentlich zu erstellen. Für andere Intervalle muss die Datei /etc/cron.d/raspiBackup manuell geändert werden."
-MSG_FI[$DESCRIPTION_CRON]="${NL}$RASPIBACKUP_NAME tulisi ajaa äännöllisesti se jälkeen, kun asetusten määritysten jälkeen ensimmäinen varmuuskopio on suoritettu ja varmuuskopion palautus on testattu. \
-Ajasta varmuuskopiointi päivittäiseksi tai viikottaiseksi. Muita varmuuskopioinnin aikavälejä varten tulee muokata tiedostoa /etc/cron.d/raspiBackup manuaalisesti."
-MSG_FR[$DESCRIPTION_CRON]="${NL}$RASPIBACKUP_NAME doit être démarré régulièrement lorsque les premiers tests de configuration ,de sauvegarde et de restauration sont terminés. \
+MSG_FI[$DESCRIPTION_CRON]="${NL}$RASPIBACKUP_NAME tulisi ajaa säännöllisesti, kun alkuasetukset sekä varmuuskopioinnin ja palautuksen testaus on tehty. \
+Ajasta varmuuskopiointi päivittäiseksi tai viikoittaiseksi. Muita varmuuskopioinnin aikavälejä varten tulee muokata tiedostoa /etc/cron.d/raspiBackup manuaalisesti."
+MSG_FR[$DESCRIPTION_CRON]="${NL}$RASPIBACKUP_NAME doit être démarré régulièrement lorsque les premiers tests de configuration, de sauvegarde et de restauration sont terminés. \
 Configurez la sauvegarde à exécuter quotidiennement ou hebdomadairement. Pour d'autres intervalles de sauvegardes vous devez modifier manuellement le fichier /etc/cron.d/raspiBackup ."
-MSG_ZH[$DESCRIPTION_CRON]="${NL}$RASPIBACKUP_NAME 会在完成初始配置以及备份和恢复测试后定期启动. \
+MSG_ZH[$DESCRIPTION_CRON]="${NL}完成初始配置以及备份和恢复测试后, 应定期启动 $RASPIBACKUP_NAME. \
 配置每天或每周创建备份。对于其他备份间隔，您必须手动修改/etc/cron.d/raspiBackup."
+MSG_ES[$DESCRIPTION_CRON]="${NL}$RASPIBACKUP_NAME debería ejecutarse de forma periódica una vez realizadas la configuración inicial y las pruebas de copia de seguridad y restauración. \
+Configure la copia de seguridad para que se cree diaria o semanalmente. Para otros intervalos debe modificar manualmente /etc/cron.d/raspiBackup."
+MSG_IT[$DESCRIPTION_CRON]="${NL}$RASPIBACKUP_NAME dovrebbe essere avviato regolarmente dopo aver completato la configurazione iniziale e i test di backup e ripristino. \
+Configurare il backup in modo che venga creato ogni giorno o ogni settimana. Per altri intervalli di backup è necessario modificare manualmente /etc/cron.d/raspiBackup."
 
 DESCRIPTION_SYSTEMD=$((SCNT++))
 MSG_EN[$DESCRIPTION_SYSTEMD]="${NL}$RASPIBACKUP_NAME should be started on a regular base when the initial configuration and backup and restore testing was done. \
 Configure the backup to be created daily or weekly. For other backup intervals you have to modify /etc/systemd/system/raspiBackup.timer manually."
 MSG_DE[$DESCRIPTION_SYSTEMD]="${NL}$RASPIBACKUP_NAME sollte regelmäßig gestartet werden wenn die initiale Konfiguration sowie Backup und Restore Tests beendet sind. \
 Konfiguriere den Backup täglich oder wöchentlich zu erstellen. Für andere Intervalle muss die Datei /etc/systemd/system/raspiBackup.timer manuell geändert werden."
-MSG_FI[$DESCRIPTION_SYSTEMD]="${NL}$RASPIBACKUP_NAME tulisi ajaa säännöllisesti sen jälkeen, kun asetusten määritysten jälkeen ensimmäinen varmuuskopio on suoritettu ja varmuuskopion palautus on testattu. \
-Ajasta varmuuskopiointi päivittäiseksi tai viikottaiseksi. Muita varmuuskopioinnin aikavälejä varten tulee muokata tiedostoa /etc/systemd/system/raspiBackup.timer manuaalisesti."
+MSG_FI[$DESCRIPTION_SYSTEMD]="${NL}$RASPIBACKUP_NAME tulisi käynnistää säännöllisesti, kun alkuasetukset sekä varmuuskopioinnin ja palautuksen testaus on tehty. \
+Määritä varmuuskopio luotavaksi päivittäin tai viikoittain. Muita varmuuskopiointivälejä varten tiedostoa /etc/systemd/system/raspiBackup.timer on muokattava manuaalisesti."
 MSG_FR[$DESCRIPTION_SYSTEMD]="${NL}$RASPIBACKUP_NAME doit être démarré régulièrement lorsque les premiers tests de configuration, de sauvegarde et de restauration sont terminés. \
 Configurez la sauvegarde à exécuter quotidiennement ou hebdomadairement. Pour d'autres intervalles de sauvegardes vous devez modifier manuellement le fichier /etc/systemd/system/raspiBackup.timer ."
-MSG_ZH[$DESCRIPTION_SYSTEMD]="${NL}$RASPIBACKUP_NAME 会在完成初始配置以及备份和恢复测试后定期启动. \
+MSG_ZH[$DESCRIPTION_SYSTEMD]="${NL}完成初始配置以及备份和恢复测试后, 应定期启动 $RASPIBACKUP_NAME. \
 配置每天或每周创建备份。对于其他备份间隔，您必须手动修改/etc/systemd/system/raspiBackup.timer."
+MSG_ES[$DESCRIPTION_SYSTEMD]="${NL}$RASPIBACKUP_NAME debería ejecutarse de forma periódica una vez realizadas la configuración inicial y las pruebas de copia de seguridad y restauración. \
+Configure la copia de seguridad para que se cree diaria o semanalmente. Para otros intervalos debe modificar manualmente /etc/systemd/system/raspiBackup.timer."
+MSG_IT[$DESCRIPTION_SYSTEMD]="${NL}$RASPIBACKUP_NAME dovrebbe essere avviato regolarmente dopo aver completato la configurazione iniziale e i test di backup e ripristino. \
+Configurare il backup in modo che venga creato ogni giorno o ogni settimana. Per altri intervalli di backup è necessario modificare manualmente /etc/systemd/system/raspiBackup.timer."
 
 DESCRIPTION_SMARTMODE=$((SCNT++))
 MSG_EN[$DESCRIPTION_SMARTMODE]="${NL}There exist two different ways to define the number of backups. Just by defining the maximum number of backups to keep or \
@@ -812,8 +937,12 @@ MSG_FI[$DESCRIPTION_SMARTMODE]="${NL}Voit määrittää säilytettävien varmuus
 käyttämällä älykästä varmuuskopiointia.${NL}Katso lisätietoa osoitteesta https://framps.github.io/raspiBackupDoc/smart-recycle."
 MSG_FR[$DESCRIPTION_SMARTMODE]="${NL}Il existe deux méthodes pour définir le nombre de sauvegardes à conserver : SIMPLE ou INTELLIGENTE. Cela se fait soit en définissant un nombre maximum, soit en utilisant la stratégie de sauvegarde intelligente. \
 Une description détaillée de la stratégie est disponible sur https://framps.github.io/raspiBackupDoc/smart-recycle."
-MSG_ZH[$DESCRIPTION_SMARTMODE]="${NL}当前有两种方法定义备份数量:定义最大备份数或者用只能备份策略,策略详情: \
-${NL} https://framps.github.io/raspiBackupDoc/smart-recycle."
+MSG_ZH[$DESCRIPTION_SMARTMODE]="${NL}当前有两种方法定义备份数量:仅定义要保留的最大备份数, 或者使用智能备份策略. 策略详情见 \
+${NL}https://framps.github.io/raspiBackupDoc/smart-recycle."
+MSG_ES[$DESCRIPTION_SMARTMODE]="${NL}Existen dos formas de definir el número de copias de seguridad: indicando el número máximo de copias de seguridad que se conservan o \
+usando la estrategia inteligente de copias de seguridad. Consulte https://framps.github.io/raspiBackupDoc/smart-recycle para más detalles sobre la estrategia."
+MSG_IT[$DESCRIPTION_SMARTMODE]="${NL}Esistono due modi diversi per definire il numero di backup: definendo semplicemente il numero massimo di backup da conservare oppure \
+usando la strategia di backup intelligente. Vedere https://framps.github.io/raspiBackupDoc/smart-recycle per i dettagli sulla strategia."
 
 DESCRIPTION_MESSAGEDETAIL=$((SCNT++))
 MSG_EN[$DESCRIPTION_MESSAGEDETAIL]="${NL}$RASPIBACKUP_NAME can either be very verbose or just write important messages. \
@@ -823,9 +952,13 @@ Es macht Sinn alle beim ersten Installieren von $RASPIBACKUP_NAME anzuschalten. 
 MSG_FI[$DESCRIPTION_MESSAGEDETAIL]="${NL}$RASPIBACKUP_NAME voi joko kirjoittaa yksityiskohtaiset tai vain tärkeät viestit. \
 Yleensä ensimmäisen $RASPIBACKUP_NAME-asennuksen jälkeen yksityiskohtaiset viestit on hyvä näyttää. Voit myöhemmin valita kirjoitettavaksi vain tärkeät viestit."
 MSG_FR[$DESCRIPTION_MESSAGEDETAIL]="${NL}$RASPIBACKUP_NAME peut écrire de nombreux messages ou seulement les plus importants. \
-Il est logique de les activer tous lors de la première installation de $RASPIBACKUP_NAME Plus tard, ils peuvent être réduits aux plus importants."
-MSG_ZH[$DESCRIPTION_MESSAGEDETAIL]="${NL}$RASPIBACKUP_NAME 可以非常详细或者只显示重要信息. \
-通常第一次安装$RASPIBACKUP_NAME后打开所有选项是有意义的，随后你可切换至只写入重要信息."
+Il est logique de les activer tous lors de la première installation de $RASPIBACKUP_NAME. Plus tard, ils peuvent être réduits aux plus importants."
+MSG_ZH[$DESCRIPTION_MESSAGEDETAIL]="${NL}$RASPIBACKUP_NAME 可以输出非常详细的信息, 也可以只输出重要信息. \
+通常在首次安装 $RASPIBACKUP_NAME 时开启所有信息是有意义的, 之后可以切换为只输出重要信息."
+MSG_ES[$DESCRIPTION_MESSAGEDETAIL]="${NL}$RASPIBACKUP_NAME puede mostrar muchos mensajes o solo los importantes. \
+Normalmente tiene sentido activar todos al instalar $RASPIBACKUP_NAME por primera vez. Más adelante se puede cambiar para mostrar solo los mensajes importantes."
+MSG_IT[$DESCRIPTION_MESSAGEDETAIL]="${NL}$RASPIBACKUP_NAME può essere molto dettagliato oppure scrivere solo i messaggi importanti. \
+Di solito ha senso attivare tutti i messaggi quando si installa $RASPIBACKUP_NAME per la prima volta. In seguito è possibile modificarlo per scrivere solo i messaggi importanti."
 
 DESCRIPTION_STARTSTOP=$((SCNT++))
 MSG_EN[$DESCRIPTION_STARTSTOP]="${NL}Before and after creating a backup important services should be stopped and started. Add the required services separated by a space which should be stopped in the correct order. \
@@ -836,8 +969,12 @@ MSG_FI[$DESCRIPTION_STARTSTOP]="${NL}Tärkeät palvelut tulisi pysäyttää varm
 Palvelut käynnistetään käänteisessä järjestyksessä varmuuskopioinnin päättyessä. Lisätietoa löydät osoitteesta https://framps.github.io/raspiBackupDoc/faq#18-which-services-must-be-stopped-before-the-backup-and-then-restarted."
 MSG_FR[$DESCRIPTION_STARTSTOP]="${NL}Avant et après une sauvegarde, tous les services importants doivent toujours être arrêtés et démarrés. Pour ce faire, les services nécessaires qui doivent être arrêtés doivent être saisis dans le bon ordre, séparés par des espaces. \
 Les services sont redémarrés dans l'ordre inverse après la sauvegarde. Vous trouverez plus de détails sur https://framps.github.io/raspiBackupDoc/faq#18-which-services-must-be-stopped-before-the-backup-and-then-restarted."
-MSG_ZH[$DESCRIPTION_STARTSTOP]="${NL}备份前，重要服务会被停止，备份后自动重启服务.按顺序添加需要停止的服务，多个服务用空格分割 \
-服务会在备份完成后按反序重启，详情见 https://framps.github.io/raspiBackupDoc/faq#18-which-services-must-be-stopped-before-the-backup-and-then-restarted."
+MSG_ZH[$DESCRIPTION_STARTSTOP]="${NL}创建备份之前应停止重要服务, 备份之后再启动这些服务. 按正确的停止顺序添加所需的服务, 多个服务用空格分隔. \
+备份完成后, 这些服务将按相反顺序启动. 详情见 https://framps.github.io/raspiBackupDoc/faq#18-which-services-must-be-stopped-before-the-backup-and-then-restarted."
+MSG_ES[$DESCRIPTION_STARTSTOP]="${NL}Antes y después de crear una copia de seguridad se deben detener e iniciar los servicios importantes. Añada, separados por un espacio y en el orden correcto, los servicios que deben detenerse. \
+Los servicios se iniciarán en orden inverso al finalizar la copia de seguridad. Para más detalles consulte https://framps.github.io/raspiBackupDoc/faq#18-which-services-must-be-stopped-before-the-backup-and-then-restarted."
+MSG_IT[$DESCRIPTION_STARTSTOP]="${NL}Prima e dopo la creazione di un backup i servizi importanti dovrebbero essere arrestati e avviati. Aggiungere, separati da uno spazio e nell'ordine corretto, i servizi che devono essere arrestati. \
+I servizi verranno avviati in ordine inverso al termine del backup. Per ulteriori dettagli vedere https://framps.github.io/raspiBackupDoc/faq#18-which-services-must-be-stopped-before-the-backup-and-then-restarted."
 
 DESCRIPTION_STARTSTOP_SEQUENCE=$((SCNT++))
 MSG_EN[$DESCRIPTION_STARTSTOP_SEQUENCE]="${NL}Select step by step every service which should be stopped first, second, third and so on and confirm every single service with <Ok> until there is no service any more. \
@@ -849,28 +986,40 @@ Weitere Details finden sich auf https://framps.github.io/raspiBackupDoc/faq#18-w
 MSG_FI[$DESCRIPTION_STARTSTOP_SEQUENCE]="${NL}Valitse pysäytettävät palvelut yksi kerrallaan painaen <OK>, kunnes listalla ei ole palveluita. \
 Toteutuva järjestys näytetään ylhäältä alas. \
 ${NL}Lisätietoja näet osoitteesta https://framps.github.io/raspiBackupDoc/faq#18-which-services-must-be-stopped-before-the-backup-and-then-restarted."
-MSG_FR[$DESCRIPTION_STARTSTOP_SEQUENCE]="${NL}Sélectionnez les services les uns après les autres car ils doivent être arrêtés avant la sauvegarde et confirmez chaque service individuel avec <Confirmer> jusqu'à ce qu'aucun autre service ne s'affiche. \
+MSG_FR[$DESCRIPTION_STARTSTOP_SEQUENCE]="${NL}Sélectionnez les services les uns après les autres dans l'ordre dans lequel ils doivent être arrêtés avant la sauvegarde et confirmez chaque service individuel avec <Confirmer> jusqu'à ce qu'aucun autre service ne s'affiche. \
 L'ordre en cours est affiché de haut en bas. \
 Vous trouverez plus de détails sur https://framps.github.io/raspiBackupDoc/faq#18-which-services-must-be-stopped-before-the-backup-and-then-restarted."
-MSG_ZH[$DESCRIPTION_STARTSTOP_SEQUENCE]="${NL}一个一个的选择需要停止的服务,按<Ok>确定. \
-停止顺序自上而下. \
+MSG_ZH[$DESCRIPTION_STARTSTOP_SEQUENCE]="${NL}逐个选择应第一个、第二个、第三个……停止的服务, 每选择一个服务都用<Ok>确认, 直到没有剩余的服务为止. \
+当前顺序自上而下显示. \
 ${NL}详情见 https://framps.github.io/raspiBackupDoc/faq#18-which-services-must-be-stopped-before-the-backup-and-then-restarted."
+MSG_ES[$DESCRIPTION_STARTSTOP_SEQUENCE]="${NL}Seleccione paso a paso cada servicio que debe detenerse en primer, segundo, tercer lugar, etc. y confirme cada servicio con <Aceptar> hasta que no quede ningún servicio. \
+El orden actual se muestra de arriba abajo. \
+Para más detalles consulte https://framps.github.io/raspiBackupDoc/faq#18-which-services-must-be-stopped-before-the-backup-and-then-restarted."
+MSG_IT[$DESCRIPTION_STARTSTOP_SEQUENCE]="${NL}Selezionare passo dopo passo il servizio da arrestare per primo, secondo, terzo e così via e confermare ogni singolo servizio con <Ok> finché non rimangono più servizi. \
+La sequenza attuale è mostrata dall'alto verso il basso. \
+Per ulteriori dettagli vedere https://framps.github.io/raspiBackupDoc/faq#18-which-services-must-be-stopped-before-the-backup-and-then-restarted."
 
 DESCRIPTION_STARTSTOP_SERVICES=$((SCNT++))
 MSG_EN[$DESCRIPTION_STARTSTOP_SERVICES]="${NL}Select all services in sequence how they should be stopped before the backup starts. \
-Current sequence is displayed.\
+Current sequence is displayed. \
 They will be started in reverse sequence again when the backup finished."
 MSG_DE[$DESCRIPTION_STARTSTOP_SERVICES]="${NL}Wähle alle wichtigen Services aus die vor dem Backup gestoppt werden sollen. \
 Sie werden wieder in umgekehrter Reihenfolge gestartet wenn der Backup beendet wurde."
-MSG_FI[$DESCRIPTION_STARTSTOP_SERVICES]="${NL}Palvelut pysäytetään ennen varmuuskopiointia siinä järjestyksessä, kun valitset ne. \
+MSG_FI[$DESCRIPTION_STARTSTOP_SERVICES]="${NL}Palvelut pysäytetään ennen varmuuskopiointia siinä järjestyksessä, jossa valitset ne. \
 Listalla näytetään nykyinen järjestys. \
 Palvelut käynnistetään käänteisessä järjestyksessä varmuuskopioinnin päättyessä."
-MSG_FR[$DESCRIPTION_STARTSTOP_SERVICES]="${NL}Sélectionnez tous les services importants qui doivent être arrêtés avant la sauvegarde. \
+MSG_FR[$DESCRIPTION_STARTSTOP_SERVICES]="${NL}Sélectionnez tous les services dans l'ordre dans lequel ils doivent être arrêtés avant la sauvegarde. \
 La séquence en cours est affichée. \
 Ils sont redémarrés dans l'ordre inverse lorsque la sauvegarde est terminée."
 MSG_ZH[$DESCRIPTION_STARTSTOP_SERVICES]="${NL}按顺序选择备份开始前应停止的所有服务. \
-当前序列已显示. \
-备份完成后会按反序重启."
+当前顺序已显示. \
+备份完成后, 这些服务会按相反顺序重新启动."
+MSG_ES[$DESCRIPTION_STARTSTOP_SERVICES]="${NL}Seleccione todos los servicios en el orden en que deben detenerse antes de iniciar la copia de seguridad. \
+Se muestra el orden actual. \
+Se volverán a iniciar en orden inverso al finalizar la copia de seguridad."
+MSG_IT[$DESCRIPTION_STARTSTOP_SERVICES]="${NL}Selezionare tutti i servizi nella sequenza in cui devono essere arrestati prima dell'avvio del backup. \
+Viene mostrata la sequenza attuale. \
+Verranno riavviati in sequenza inversa al termine del backup."
 
 DESCRIPTION_PARTITIONS=$((SCNT++))
 MSG_EN[$DESCRIPTION_PARTITIONS]="${NL}Select all partitions which should be included in the backup. \
@@ -882,7 +1031,11 @@ ${NL}${NL}Huom: Kaksi ensimmäistä osiota tulee olla aina valittuna."
 MSG_FR[$DESCRIPTION_PARTITIONS]="${NL}Sélectionnez toutes les partitions qui doivent être incluses dans la sauvegarde. \
 ${NL}${NL}Remarque : les deux premières partitions doivent toujours être sélectionnées."
 MSG_ZH[$DESCRIPTION_PARTITIONS]="${NL}选择所有需要备份的分区. \
-${NL}${NL}注意:前两个分区总会默认被选中."
+${NL}${NL}注意: 前两个分区必须始终被选中."
+MSG_ES[$DESCRIPTION_PARTITIONS]="${NL}Seleccione todas las particiones que deben incluirse en la copia de seguridad. \
+${NL}${NL}Nota: Las dos primeras particiones deben estar siempre seleccionadas."
+MSG_IT[$DESCRIPTION_PARTITIONS]="${NL}Selezionare tutte le partizioni da includere nel backup. \
+${NL}${NL}Nota: Le prime due partizioni devono essere sempre selezionate."
 
 DESCRIPTION_LANGUAGE=$((SCNT++))
 MSG_EN[$DESCRIPTION_LANGUAGE]="${NL}$RASPIBACKUP_NAME and this installer support following languages as of now. Default language is the system language.\
@@ -891,17 +1044,23 @@ MSG_DE[$DESCRIPTION_LANGUAGE]="${NL}$RASPIBACKUP_NAME und dieser Installer unter
 ${NL}${NL}Jede Hilfe eine weitere Sprache dazuzubringen ist herzlich willkommen."
 MSG_FI[$DESCRIPTION_LANGUAGE]="${NL}$RASPIBACKUP_NAME ja tämä asennustyökalu tukevat tällä hetkellä ${NL}alla lueteltuja kieliä. Oletuksena on järjestelmän kieli.\
 ${NL}${NL}Apu muiden kielien lisäämiseen on tervetullut."
-MSG_FR[$DESCRIPTION_LANGUAGE]="${NL}$RASPIBACKUP_NAME et ce programme d'installation prend actuellement en charge les langues suivantes. La langue du système est la langue standard.\
+MSG_FR[$DESCRIPTION_LANGUAGE]="${NL}$RASPIBACKUP_NAME et ce programme d'installation prennent actuellement en charge les langues suivantes. La langue par défaut est la langue du système.\
 ${NL}${NL}Toute aide pour ajouter une autre langue est la bienvenue."
-MSG_ZH[$DESCRIPTION_LANGUAGE]="${NL}$RASPIBACKUP_NAME 目前支持下列语言，默认使用系统语言.\
-${NL}${NL}欢迎翻译其他语言！."
+MSG_ZH[$DESCRIPTION_LANGUAGE]="${NL}$RASPIBACKUP_NAME 和本安装程序目前支持下列语言. 默认语言为系统语言.\
+${NL}${NL}欢迎帮助添加其他语言."
+MSG_ES[$DESCRIPTION_LANGUAGE]="${NL}$RASPIBACKUP_NAME y este instalador admiten actualmente los siguientes idiomas. El idioma predeterminado es el idioma del sistema.\
+${NL}${NL}Cualquier ayuda para añadir otro idioma es bienvenida."
+MSG_IT[$DESCRIPTION_LANGUAGE]="${NL}$RASPIBACKUP_NAME e questo programma di installazione supportano attualmente le seguenti lingue. La lingua predefinita è la lingua del sistema.\
+${NL}${NL}Qualsiasi aiuto per aggiungere un'altra lingua è benvenuto."
 
 DESCRIPTION_KEEP=$((SCNT++))
-MSG_EN[$DESCRIPTION_KEEP]="${NL}Enter number of backups to keep. Number hast to be between 1 and 52."
-MSG_DE[$DESCRIPTION_KEEP]="${NL}Gib die Anzahl der Backups die vorzuhalten sind. Die Zahl muss zwischen 1 und 52 liegen."
+MSG_EN[$DESCRIPTION_KEEP]="${NL}Enter number of backups to keep. Number has to be between 1 and 52."
+MSG_DE[$DESCRIPTION_KEEP]="${NL}Gib die Anzahl der Backups ein, die aufbewahrt werden sollen. Die Zahl muss zwischen 1 und 52 liegen."
 MSG_FI[$DESCRIPTION_KEEP]="${NL}Syötä säilytettävien varmuuskopioiden lukumäärä. Numeron tulee olla 1:n ja 52:n väliltä."
 MSG_FR[$DESCRIPTION_KEEP]="${NL}Entrez le nombre de sauvegardes à conserver. Le nombre doit être compris entre 1 et 52."
-MSG_ZH[$DESCRIPTION_KEEP]="${NL}输入保存的备份数,在1和52之间."
+MSG_ZH[$DESCRIPTION_KEEP]="${NL}输入要保留的备份数. 数字必须在1和52之间."
+MSG_ES[$DESCRIPTION_KEEP]="${NL}Introduzca el número de copias de seguridad que desea conservar. El número debe estar entre 1 y 52."
+MSG_IT[$DESCRIPTION_KEEP]="${NL}Inserire il numero di backup da conservare. Il numero deve essere compreso tra 1 e 52."
 
 DESCRIPTION_SMART=$((SCNT++))
 MSG_EN[$DESCRIPTION_SMART]="${NL}Enter four numbers separated by spaces to define the smart recycle backup strategy parameters. The numbers define how many daily, weekly, monthly and yearly backups are kept. \
@@ -912,15 +1071,21 @@ MSG_FI[$DESCRIPTION_SMART]="${NL}Syötä neljä välilyönnein erotettua numeroa
 Lisätietoa löydät osoitteesta https://framps.github.io/raspiBackupDoc/backup-options#smartrecycleoptions-smartrecycle-options."
 MSG_FR[$DESCRIPTION_SMART]="${NL}Saisissez les paramètres de la stratégie intelligente avec quatre nombres séparés par des espaces. Les nombres définissent combien de sauvegardes quotidiennes, hebdomadaires, mensuelles et annuelles sont conservées. \
 Des détails sur la stratégie de sauvegarde sont disponibles sur https://framps.github.io/raspiBackupDoc/backup-options#smartrecycleoptions-smartrecycle-options."
-MSG_ZH[$DESCRIPTION_SMART]="${NL}输入四个数字定义备份策略. 这决定备份周期. \
-详情见 https://framps.github.io/raspiBackupDoc/backup-options#smartrecycleoptions-smartrecycle-options."
+MSG_ZH[$DESCRIPTION_SMART]="${NL}输入四个以空格分隔的数字来定义智能备份策略的参数. 这些数字分别定义保留多少个每日、每周、每月和每年的备份. \
+备份策略详情见 https://framps.github.io/raspiBackupDoc/backup-options#smartrecycleoptions-smartrecycle-options."
+MSG_ES[$DESCRIPTION_SMART]="${NL}Introduzca cuatro números separados por espacios para definir los parámetros de la estrategia inteligente de copias de seguridad. Los números definen cuántas copias de seguridad diarias, semanales, mensuales y anuales se conservan. \
+Para más detalles sobre la estrategia consulte https://framps.github.io/raspiBackupDoc/backup-options#smartrecycleoptions-smartrecycle-options."
+MSG_IT[$DESCRIPTION_SMART]="${NL}Inserire quattro numeri separati da spazi per definire i parametri della strategia di backup smart recycle. I numeri definiscono quanti backup giornalieri, settimanali, mensili e annuali vengono conservati. \
+Per i dettagli sulla strategia di backup vedere https://framps.github.io/raspiBackupDoc/backup-options#smartrecycleoptions-smartrecycle-options."
 
 DESCRIPTION_ERROR=$((SCNT++))
 MSG_EN[$DESCRIPTION_ERROR]="Unrecoverable error occurred. Check logfile $LOG_FILE."
 MSG_DE[$DESCRIPTION_ERROR]="Ein nicht behebbarer Fehler ist aufgetreten. Siehe Logdatei $LOG_FILE."
-MSG_FI[$DESCRIPTION_ERROR]="Tapahtui peruuttamaton virhe. Tarkista lokitiedosto $LOG_FILE."
+MSG_FI[$DESCRIPTION_ERROR]="Tapahtui korjaamaton virhe. Tarkista lokitiedosto $LOG_FILE."
 MSG_FR[$DESCRIPTION_ERROR]="Une erreur irrécupérable s'est produite. Voir le fichier journal $LOG_FILE."
-MSG_ZH[$DESCRIPTION_ERROR]="发生了无法恢复的错误。检查日志文件$LOG_FILE."
+MSG_ZH[$DESCRIPTION_ERROR]="发生了无法恢复的错误. 请检查日志文件 $LOG_FILE."
+MSG_ES[$DESCRIPTION_ERROR]="Se ha producido un error irrecuperable. Revise el archivo de registro $LOG_FILE."
+MSG_IT[$DESCRIPTION_ERROR]="Si è verificato un errore irreversibile. Controllare il file di log $LOG_FILE."
 
 DESCRIPTION_CLONE_DEVICE=$((SCNT++))
 MSG_EN[$DESCRIPTION_CLONE_DEVICE]="${NL}Define a clone device and one PARTUUID. \
@@ -939,7 +1104,7 @@ ${NL}/dev/sdb ef429bca-01 \
 ${NL}/dev/mmcblk1 ef429bca-02 \
 ${NL}/dev/nvme0n1 8a852566-5f18-416a-9639-bcfd1f674054"
 MSG_FR[$DESCRIPTION_CLONE_DEVICE]="${NL}Définissez un périphérique de clonage et une PARTUUID. \
-${NL}${NL}Exemples: \
+${NL}${NL}Exemples : \
 ${NL}/dev/sdb ef429bca-01 \
 ${NL}/dev/mmcblk1 ef429bca-02 \
 ${NL}/dev/nvme0n1 8a852566-5f18-416a-9639-bcfd1f674054"
@@ -948,18 +1113,32 @@ ${NL}${NL}示例: \
 ${NL}/dev/sdb ef429bca-01 \
 ${NL}/dev/mmcblk1 ef429bca-02 \
 ${NL}/dev/nvme0n1 8a852566-5f18-416a-9639-bcfd1f674054"
+MSG_ES[$DESCRIPTION_CLONE_DEVICE]="${NL}Defina un dispositivo de clonación y una PARTUUID. \
+${NL}${NL}Ejemplos: \
+${NL}/dev/sdb ef429bca-01 \
+${NL}/dev/mmcblk1 ef429bca-02 \
+${NL}/dev/nvme0n1 8a852566-5f18-416a-9639-bcfd1f674054"
+MSG_IT[$DESCRIPTION_CLONE_DEVICE]="${NL}Definire un dispositivo di clonazione e una PARTUUID. \
+${NL}${NL}Esempi: \
+${NL}/dev/sdb ef429bca-01 \
+${NL}/dev/mmcblk1 ef429bca-02 \
+${NL}/dev/nvme0n1 8a852566-5f18-416a-9639-bcfd1f674054"
 
 DESCRIPTION_BACKUPPATH=$((SCNT++))
-MSG_EN[$DESCRIPTION_BACKUPPATH]="${NL}On the backup path a partition has to be be mounted which is used by $FILE_TO_INSTALL to store the backups. \
+MSG_EN[$DESCRIPTION_BACKUPPATH]="${NL}On the backup path a partition has to be mounted which is used by $FILE_TO_INSTALL to store the backups. \
 This can be a local partition or a mounted remote partition."
 MSG_DE[$DESCRIPTION_BACKUPPATH]="${NL}Am Backuppfad muss eine Partition gemounted sein auf welcher $FILE_TO_INSTALL die Backups ablegt. \
 Das kann eine lokale Partition oder eine remote gemountete Partition."
 MSG_FI[$DESCRIPTION_BACKUPPATH]="${NL}Sijainti, johon $FILE_TO_INSTALL:n varmuuskopiot tallennetaan, tulee olla otettuna käyttöön. \
 Sijainti voi olla otettu käyttöön joko paikallisesti tai etänä."
-MSG_FR[$DESCRIPTION_BACKUPPATH]="${NL}Vous devez indiquer le chemin de sauvegarde: la partition utilisée $FILE_TO_INSTALL doit être montée. \
-Cela peut être une partition locale ou une partition distante(ex:samba)."
+MSG_FR[$DESCRIPTION_BACKUPPATH]="${NL}Sur le chemin de sauvegarde, une partition doit être montée, que $FILE_TO_INSTALL utilise pour stocker les sauvegardes. \
+Cela peut être une partition locale ou une partition distante montée (ex : samba)."
 MSG_ZH[$DESCRIPTION_BACKUPPATH]="${NL}在备份路径必须挂载一个分区，用来为$FILE_TO_INSTALL存储备份文件. \
-可以是本地磁盘或者云端磁盘."
+可以是本地分区, 也可以是挂载的远程分区."
+MSG_ES[$DESCRIPTION_BACKUPPATH]="${NL}En la ruta de copia de seguridad debe estar montada una partición que $FILE_TO_INSTALL usa para guardar las copias de seguridad. \
+Puede ser una partición local o una partición remota montada."
+MSG_IT[$DESCRIPTION_BACKUPPATH]="${NL}Sul percorso di backup deve essere montata una partizione che $FILE_TO_INSTALL usa per memorizzare i backup. \
+Può essere una partizione locale o una partizione remota montata."
 
 DESCRIPTION_BACKUPMODE=$((SCNT++))
 MSG_EN[$DESCRIPTION_BACKUPMODE]="${NL}Preferred mode is the normal backup mode. If you need to save more than two partitions with tar or rsync use the partition oriented mode. \
@@ -967,11 +1146,15 @@ Use normal mode and dd backup if you need a dd backup. Default is to backup the 
 MSG_DE[$DESCRIPTION_BACKUPMODE]="${NL}Empfohlener Modus ist der normale Backup Modus. Wenn allerdings mehr als zwei Partitionen gesichert werden sollen mit tar oder rsync ist der paritionsorientiert Modus zu wählen. \
 Den normalen Modus muss man aber wählen wenn man ein dd Backup haben möchte. Standard ist nur die ersten beiden Partitionen zu sichern aber es kann jede weitere Partition dazugefügt werden."
 MSG_FI[$DESCRIPTION_BACKUPMODE]="${NL}Oletuksena on suositeltu normaali varmuuskopiointitila, jolloin kaksi ensimmäistä osiota varmuuskopioidaan. Jos haluat varmuuskopioida useamman kuin kaksi osiota käyttäen tar:ia tai rsync:iä, käytä jälkimmäistä, osio-orientoitua tilaa. \
-Käytä normaalia tilaa ja dd-varmuuskopiointia, jos haluat dd-varmuuskopion."
+Käytä normaalia tilaa ja dd-varmuuskopiointia, jos haluat dd-varmuuskopion. Lisäosioita on kuitenkin mahdollista lisätä."
 MSG_FR[$DESCRIPTION_BACKUPMODE]="${NL}Le mode recommandé est le mode de sauvegarde normal. Cependant, si plus de deux partitions doivent être sauvegardées avec tar ou rsync, le mode orienté partition doit être sélectionné. \
-Vous devez choisir le mode normal si vous souhaitez une sauvegarde dd. La norme est de ne sauvegarder que les deux premières partitions, mais toute partition supplémentaire peut être ajoutée."
+Vous devez choisir le mode normal si vous souhaitez une sauvegarde dd. Par défaut, seules les deux premières partitions sont sauvegardées, mais toute partition supplémentaire peut être ajoutée."
 MSG_ZH[$DESCRIPTION_BACKUPMODE]="${NL}预设的是常规备份模式, 若想用tar 或rsync备份2个以上分区，请选择分区导向模式. \
-默认只备份前两个分区，但是其他分区也可以自定义."
+如需dd备份, 请使用常规模式和dd备份. 默认只备份前两个分区, 但可以添加任意其他分区."
+MSG_ES[$DESCRIPTION_BACKUPMODE]="${NL}El modo preferido es el modo normal. Si necesita guardar más de dos particiones con tar o rsync use el modo orientado a particiones. \
+Use el modo normal y una copia de seguridad dd si necesita una copia de seguridad dd. De forma predeterminada solo se guardan las dos primeras particiones, pero es posible añadir cualquier otra partición."
+MSG_IT[$DESCRIPTION_BACKUPMODE]="${NL}La modalità preferita è la modalità di backup normale. Se è necessario salvare più di due partizioni con tar o rsync, usare la modalità orientata alle partizioni. \
+Usare la modalità normale e il backup dd se serve un backup dd. Per impostazione predefinita vengono salvate solo le prime due partizioni, ma è possibile aggiungere qualsiasi altra partizione."
 
 DESCRIPTION_BACKUPTYPE=$((SCNT++))
 MSG_EN[$DESCRIPTION_BACKUPTYPE]="${NL}rsync is the suggested backuptype because when using hardlinks from EXT3/4 filesystem it's fast because only changed or new files will be saved. \
@@ -984,20 +1167,30 @@ tar sollte man benutzen wenn das Backupdateisystem kein EXT3/4 ist, z.B. ein rem
 dd ist die richtige Wahl wenn man den Backup auf einem Windows OS wiederherstellen will. \
 dd und tar Backups können noch zusätzlich komprimiert werden. \
 Weiter Details zum Backuptyp finden sich${NL}https://framps.github.io/raspiBackupDoc/backup-types"
-MSG_FI[$DESCRIPTION_BACKUPTYPE]="${NL}EXT3/4-tiedostojärjetelmässä on suositeltavaa valita rsync, sillä hardlinkit nopeuttavat varmuuskopiointia: vain uudet ja muuttuneet tiedostot kopioidaan. \
-Valitse tar, jos varmuuskopioitava tiedostojärjestelmä ei ole EXT3/4 tai se on esim. etänä käyttöönotettu samba-jako. Älä käytä FAT32-tiedostojärjestelmää, koska sen maksimitiedostokoko on 4Gt. \
+MSG_FI[$DESCRIPTION_BACKUPTYPE]="${NL}EXT3/4-tiedostojärjestelmässä on suositeltavaa valita rsync, sillä hardlinkit nopeuttavat varmuuskopiointia: vain uudet ja muuttuneet tiedostot kopioidaan. \
+Valitse tar, jos varmuuskopioiden tallennuskohteen tiedostojärjestelmä ei ole EXT3/4, esim. etänä käyttöönotettu samba-jako. Älä käytä FAT32-tiedostojärjestelmää, koska sen maksimitiedostokoko on 4Gt. \
 Valitse dd, jos haluat palauttaa varmuuskopion Windows-järjestelmässä. dd- ja tar-varmuuskopiot voidaan pakata tilan säästämiseksi. \
 ${NL}${NL}Lisätietoja varmuuskopiotyypeistä löydät osoitteesta https://framps.github.io/raspiBackupDoc/backup-types."
-MSG_FR[$DESCRIPTION_BACKUPTYPE]="${NL}rsync est le type de sauvegarde recommandé car le système de fichiers ETX3/4 rend la sauvegarde rapide, seuls les fichiers nouveaux ou modifiés sont enregistrés. \
+MSG_FR[$DESCRIPTION_BACKUPTYPE]="${NL}rsync est le type de sauvegarde recommandé car, avec les liens physiques d'un système de fichiers EXT3/4, la sauvegarde est rapide : seuls les fichiers nouveaux ou modifiés sont enregistrés. \
 tar doit être utilisé si le système de fichiers de sauvegarde n'est pas un EXT3/4, par exemple un lecteur Samba distant. Un système de fichiers FAT32 ne convient pas car la taille maximale du fichier n'est que de 4 Go. \
 dd est le bon choix si vous souhaitez restaurer la sauvegarde sur un système d'exploitation Windows. \
-les sauvegardes dd et tar peuvent également être compressées. \
+Les sauvegardes dd et tar peuvent également être compressées. \
 Vous trouverez plus de détails sur le type de sauvegarde sur${NL}https://framps.github.io/raspiBackupDoc/backup-types."
-MSG_ZH[$DESCRIPTION_BACKUPTYPE]="${NL}rsync是建议的备份方法.因为ETX3/4文件系统的硬链接只有在改变时才会被保存\
-建议tar在非EXT3/4文件系统上使用，比如云端samba设备 \
-建议dd模式在有在windows系统上恢复备份需求时使用. \
+MSG_ZH[$DESCRIPTION_BACKUPTYPE]="${NL}rsync是建议的备份类型, 因为使用EXT3/4文件系统的硬链接时速度很快, 只有修改过的或新的文件才会被保存. \
+如果备份文件系统不是EXT3/4, 例如远程挂载的samba共享, 应使用tar. 不要使用FAT32文件系统, 因为其最大文件大小为4GB. \
+如果要在Windows系统上恢复备份, 应使用dd. \
 dd和tar模式下生成的备份可以被压缩. \
-${NL}${NL}更多备份模式类型见:https://framps.github.io/raspiBackupDoc/backup-types."
+${NL}有关备份类型的更多详情见${NL}https://framps.github.io/raspiBackupDoc/backup-types."
+MSG_ES[$DESCRIPTION_BACKUPTYPE]="${NL}rsync es el tipo de copia de seguridad recomendado porque, al usar enlaces duros (hardlinks) de un sistema de archivos EXT3/4, es rápido ya que solo se guardan los archivos nuevos o modificados. \
+tar debería usarse si el sistema de archivos de la copia de seguridad no es EXT3/4, p. ej. un recurso samba remoto montado. No use un sistema de archivos FAT32 porque el tamaño máximo de archivo es de 4GB. \
+dd debería usarse si desea restaurar la copia de seguridad en Windows. \
+Las copias de seguridad dd y tar se pueden comprimir. \
+Para más detalles sobre los tipos de copia de seguridad consulte${NL}https://framps.github.io/raspiBackupDoc/backup-types."
+MSG_IT[$DESCRIPTION_BACKUPTYPE]="${NL}rsync è il tipo di backup consigliato perché, usando gli hardlink su un filesystem EXT3/4, è veloce dato che vengono salvati solo i file nuovi o modificati. \
+tar dovrebbe essere usato se il filesystem di backup non è EXT3/4, ad es. una condivisione samba remota montata. Non usare un filesystem FAT32 perché la dimensione massima dei file è di 4GB. \
+dd dovrebbe essere usato se si desidera ripristinare il backup su Windows. \
+I backup dd e tar possono essere compressi. \
+Per ulteriori dettagli sui tipi di backup vedere${NL}https://framps.github.io/raspiBackupDoc/backup-types."
 
 DESCRIPTION_TAR_COMPRESSION_TOOL=$((SCNT++))
 MSG_EN[$DESCRIPTION_TAR_COMPRESSION_TOOL]="${NL}There are various compression tools available to compress a tar backup. \
@@ -1008,27 +1201,37 @@ ${NL}Das Standardtool von tar ist gzip. \
 ${NL}zstd ist empfohlen da es hat eine wesentlich bessere Kompressionsrate und schnellere Dekompressionsgeschwindigkeit hat."
 MSG_FI[$DESCRIPTION_TAR_COMPRESSION_TOOL]="${NL}Tar-varmuuskopion pakkaamiseen on saatavilla useita pakkaustyökaluja. \
 ${NL}Tarin oletuspakkaustyökalu on gzip. \
-${NL}zstd on suositeltu, koska sen pakkaussuhde on paljon parempi ja purku nopeampaa."
-MSG_FR[$DESCRIPTION_TAR_COMPRESSION_TOOL]="${NL}Plusieurs outils de compression sont disponibles pour compresser une sauvegarde tar. \
+${NL}zstd:n käyttöä suositellaan, koska sen pakkaussuhde on paljon parempi ja purkunopeus suurempi."
+MSG_FR[$DESCRIPTION_TAR_COMPRESSION_TOOL]="${NL}Différents outils de compression sont disponibles pour compresser une sauvegarde tar. \
 ${NL}L'outil de compression par défaut de tar est gzip. \
 ${NL}zstd est recommandé car il offre un bien meilleur taux de compression et une décompression plus rapide."
 MSG_ZH[$DESCRIPTION_TAR_COMPRESSION_TOOL]="${NL}有多种压缩工具可用于压缩tar备份. \
 ${NL}tar的默认压缩工具是gzip. \
-${NL}建议使用zstd, 因为它的压缩率更高, 解压速度更快."
+${NL}建议使用zstd，因为它的压缩率更高，解压速度更快."
+MSG_ES[$DESCRIPTION_TAR_COMPRESSION_TOOL]="${NL}Hay varias herramientas disponibles para comprimir una copia de seguridad tar. \
+${NL}La herramienta de compresión predeterminada de tar es gzip. \
+${NL}Se recomienda zstd porque ofrece una tasa de compresión mucho mejor y una descompresión más rápida."
+MSG_IT[$DESCRIPTION_TAR_COMPRESSION_TOOL]="${NL}Sono disponibili diversi strumenti di compressione per comprimere un backup tar. \
+${NL}Lo strumento di compressione predefinito di tar è gzip. \
+${NL}Si consiglia zstd perché offre un rapporto di compressione molto migliore e una decompressione più veloce."
 
 DESCRIPTION_MAIL_PROGRAM=$((SCNT++))
 MSG_EN[$DESCRIPTION_MAIL_PROGRAM]="Select the mail program to use to send notification eMails."
 MSG_DE[$DESCRIPTION_MAIL_PROGRAM]="Wähle das Mailprogramm aus welches zum Versenden von Benachrichtigungen benutzt werden soll."
 MSG_FI[$DESCRIPTION_MAIL_PROGRAM]="Valitse sähköpostisovellus ilmoitussähköpostien lähettämiseen."
 MSG_FR[$DESCRIPTION_MAIL_PROGRAM]="Sélectionnez le programme de messagerie qui doit être utilisé pour envoyer des notifications."
-MSG_ZH[$DESCRIPTION_MAIL_PROGRAM]="选择发送邮件的程序."
+MSG_ZH[$DESCRIPTION_MAIL_PROGRAM]="选择用于发送通知邮件的程序."
+MSG_ES[$DESCRIPTION_MAIL_PROGRAM]="Seleccione el programa de correo que se usará para enviar los correos de notificación."
+MSG_IT[$DESCRIPTION_MAIL_PROGRAM]="Selezionare il programma di posta da usare per inviare le eMail di notifica."
 
 DESCRIPTION_EMAIL=$((SCNT++))
 MSG_EN[$DESCRIPTION_EMAIL]="Enter the eMail address to send notifications to. Enter no eMail address to disable notifications.\n\nNOTE: eMails will be sent only if a local MTA has been configured correctly."
-MSG_DE[$DESCRIPTION_EMAIL]="Gibt die eMail Adresse ein die Benachrichtigungen erhalten soll. Keine eMail Adresse schaltet Benachrichtigungen aus.\n\nHINWEIS: eMails werden nur gesendet wenn ein lokaler MTA erfolgreich konfiguriert wurde."
+MSG_DE[$DESCRIPTION_EMAIL]="Gib die eMail Adresse ein, die Benachrichtigungen erhalten soll. Keine eMail Adresse schaltet Benachrichtigungen aus.\n\nHINWEIS: eMails werden nur gesendet, wenn ein lokaler MTA korrekt konfiguriert wurde."
 MSG_FI[$DESCRIPTION_EMAIL]="Syötä sähköpostiosoite, johon ilmoitukset lähetetään. Jos et halua ilmoituksia, älä syötä lainkaan sähköpostiosoitetta.\n\nHUOM: Sähköposteja lähetetään vain, jos paikallinen MTA on määritetty oikein."
-MSG_FR[$DESCRIPTION_EMAIL]="Saisissez l'adresse e-mail pour recevoir les notifications. Aucune adresse e-mail désactive les notifications.\n\nREMARQUE: Les e-mails ne sont envoyés que si un MTA local a été configuré correctement."
-MSG_ZH[$DESCRIPTION_EMAIL]="输入邮件地址，留空则禁用邮件通知.\n\n注意: 只有正确配置了本地MTA才会发送邮件."
+MSG_FR[$DESCRIPTION_EMAIL]="Saisissez l'adresse e-mail à laquelle envoyer les notifications. Ne saisissez aucune adresse e-mail pour désactiver les notifications.\n\nREMARQUE : les e-mails ne seront envoyés que si un MTA local a été correctement configuré."
+MSG_ZH[$DESCRIPTION_EMAIL]="输入接收通知的邮件地址，留空则禁用邮件通知.\n\n注意: 只有正确配置了本地MTA后才会发送邮件."
+MSG_ES[$DESCRIPTION_EMAIL]="Introduzca la dirección de correo electrónico a la que se enviarán las notificaciones. Deje la dirección vacía para desactivar las notificaciones.\n\nNOTA: Los correos solo se enviarán si se ha configurado correctamente un MTA local."
+MSG_IT[$DESCRIPTION_EMAIL]="Inserire l'indirizzo eMail a cui inviare le notifiche. Non inserire nessun indirizzo eMail per disattivare le notifiche.\n\nNOTA: Le eMail verranno inviate solo se è stato configurato correttamente un MTA locale."
 
 TITLE_ERROR=$((SCNT++))
 MSG_EN[$TITLE_ERROR]="Error"
@@ -1036,13 +1239,17 @@ MSG_DE[$TITLE_ERROR]="Fehler"
 MSG_FI[$TITLE_ERROR]="Virhe"
 MSG_FR[$TITLE_ERROR]="Erreur"
 MSG_ZH[$TITLE_ERROR]="错误"
+MSG_ES[$TITLE_ERROR]="Error"
+MSG_IT[$TITLE_ERROR]="Errore"
 
 TITLE_FIRST_STEPS=$((SCNT++))
 MSG_EN[$TITLE_FIRST_STEPS]="First steps"
 MSG_DE[$TITLE_FIRST_STEPS]="Erste Schritte"
 MSG_FI[$TITLE_FIRST_STEPS]="Ensiaskeleet"
-MSG_FR[$TITLE_FIRST_STEPS]="En premier"
-MSG_ZH[$TITLE_FIRST_STEPS]="第一步"
+MSG_FR[$TITLE_FIRST_STEPS]="Premiers pas"
+MSG_ZH[$TITLE_FIRST_STEPS]="入门步骤"
+MSG_ES[$TITLE_FIRST_STEPS]="Primeros pasos"
+MSG_IT[$TITLE_FIRST_STEPS]="Primi passi"
 
 TITLE_HELP=$((SCNT++))
 MSG_EN[$TITLE_HELP]="Help"
@@ -1050,6 +1257,8 @@ MSG_DE[$TITLE_HELP]="Hilfe"
 MSG_FI[$TITLE_HELP]="Ohje"
 MSG_FR[$TITLE_HELP]="Aide"
 MSG_ZH[$TITLE_HELP]="帮助"
+MSG_ES[$TITLE_HELP]="Ayuda"
+MSG_IT[$TITLE_HELP]="Aiuto"
 
 TITLE_WARNING=$((SCNT++))
 MSG_EN[$TITLE_WARNING]="Warning"
@@ -1057,6 +1266,8 @@ MSG_DE[$TITLE_WARNING]="Warnung"
 MSG_FI[$TITLE_WARNING]="Varoitus"
 MSG_FR[$TITLE_WARNING]="Attention"
 MSG_ZH[$TITLE_WARNING]="警告"
+MSG_ES[$TITLE_WARNING]="Advertencia"
+MSG_IT[$TITLE_WARNING]="Attenzione"
 
 TITLE_INFORMATION=$((SCNT++))
 MSG_EN[$TITLE_INFORMATION]="Information"
@@ -1064,6 +1275,8 @@ MSG_DE[$TITLE_INFORMATION]="Information"
 MSG_FI[$TITLE_INFORMATION]="Tietoa"
 MSG_FR[$TITLE_INFORMATION]="Information"
 MSG_ZH[$TITLE_INFORMATION]="信息"
+MSG_ES[$TITLE_INFORMATION]="Información"
+MSG_IT[$TITLE_INFORMATION]="Informazioni"
 
 TITLE_VALIDATIONERROR=$((SCNT++))
 MSG_EN[$TITLE_VALIDATIONERROR]="Invalid input"
@@ -1071,13 +1284,17 @@ MSG_DE[$TITLE_VALIDATIONERROR]="Ungültige Eingabe"
 MSG_FI[$TITLE_VALIDATIONERROR]="Virheellinen syöte"
 MSG_FR[$TITLE_VALIDATIONERROR]="Entrée invalide"
 MSG_ZH[$TITLE_VALIDATIONERROR]="无效输入"
+MSG_ES[$TITLE_VALIDATIONERROR]="Entrada no válida"
+MSG_IT[$TITLE_VALIDATIONERROR]="Input non valido"
 
 TITLE_CONFIRM=$((SCNT++))
 MSG_EN[$TITLE_CONFIRM]="Please confirm"
 MSG_DE[$TITLE_CONFIRM]="Bitte bestätigen"
 MSG_FI[$TITLE_CONFIRM]="Ole hyvä ja varmista"
-MSG_FR[$TITLE_CONFIRM]="SVP Confirmez"
+MSG_FR[$TITLE_CONFIRM]="Veuillez confirmer"
 MSG_ZH[$TITLE_CONFIRM]="请确认"
+MSG_ES[$TITLE_CONFIRM]="Confirme, por favor"
+MSG_IT[$TITLE_CONFIRM]="Confermare"
 
 MSG_INVALID_CLONE_DEVICE=$((SCNT++))
 MSG_EN[$MSG_INVALID_CLONE_DEVICE]="Clone device %1 not found. \
@@ -1096,12 +1313,22 @@ ${NL}/dev/sda \
 ${NL}/dev/mmcblk1p \
 ${NL}/dev/nvme1n1"
 MSG_FR[$MSG_INVALID_CLONE_DEVICE]="Périphérique de clonage %1 introuvable. \
-${NL}${NL}Exemples: \
+${NL}${NL}Exemples : \
 ${NL}/dev/sda \
 ${NL}/dev/mmcblk1p \
 ${NL}/dev/nvme1n1"
 MSG_ZH[$MSG_INVALID_CLONE_DEVICE]="未找到克隆设备 %1. \
 ${NL}${NL}示例: \
+${NL}/dev/sda \
+${NL}/dev/mmcblk1p \
+${NL}/dev/nvme1n1"
+MSG_ES[$MSG_INVALID_CLONE_DEVICE]="No se ha encontrado el dispositivo de clonación %1. \
+${NL}${NL}Ejemplos: \
+${NL}/dev/sda \
+${NL}/dev/mmcblk1p \
+${NL}/dev/nvme1n1"
+MSG_IT[$MSG_INVALID_CLONE_DEVICE]="Dispositivo di clonazione %1 non trovato. \
+${NL}${NL}Esempi: \
 ${NL}/dev/sda \
 ${NL}/dev/mmcblk1p \
 ${NL}/dev/nvme1n1"
@@ -1123,15 +1350,25 @@ ${NL}ef429bca-01 \
 ${NL}8a852566-5f18-416a-9639-bcfd1f674054 \
 ${NL}${NL}Huom: Erota kloonauslaite ja PARTUUID välilyönnillä"
 MSG_FR[$MSG_MISSING_PARTUUID]="Il manque une PARTUUID du périphérique de clonage. \
-${NL}${NL}Exemples: \
+${NL}${NL}Exemples : \
 ${NL}ef429bca-01 \
 ${NL}8a852566-5f18-416a-9639-bcfd1f674054 \
-${NL}${NL}Remarque: Séparez le périphérique de clonage et la PARTUUID par un espace"
+${NL}${NL}Remarque : séparez le périphérique de clonage et la PARTUUID par un espace"
 MSG_ZH[$MSG_MISSING_PARTUUID]="缺少克隆设备的PARTUUID. \
 ${NL}${NL}示例: \
 ${NL}ef429bca-01 \
 ${NL}8a852566-5f18-416a-9639-bcfd1f674054 \
-${NL}${NL}注意: 克隆设备和PARTUUID之间用空格分隔"
+${NL}${NL}提示: 克隆设备和PARTUUID之间用一个空格分隔"
+MSG_ES[$MSG_MISSING_PARTUUID]="Falta una PARTUUID del dispositivo de clonación. \
+${NL}${NL}Ejemplos: \
+${NL}ef429bca-01 \
+${NL}8a852566-5f18-416a-9639-bcfd1f674054 \
+${NL}${NL}Nota: Separe el dispositivo de clonación y la PARTUUID con un espacio"
+MSG_IT[$MSG_MISSING_PARTUUID]="Manca una PARTUUID del dispositivo di clonazione. \
+${NL}${NL}Esempi: \
+${NL}ef429bca-01 \
+${NL}8a852566-5f18-416a-9639-bcfd1f674054 \
+${NL}${NL}Nota: Separare il dispositivo di clonazione e la PARTUUID con uno spazio"
 
 MSG_INVALID_PARTUUID=$((SCNT++))
 MSG_EN[$MSG_INVALID_PARTUUID]="Invalid PARTUUID %1 \
@@ -1139,41 +1376,55 @@ ${NL}${NL}Examples: \
 ${NL}ef429bca-01 \
 ${NL}8a852566-5f18-416a-9639-bcfd1f674054 \
 ${NL}${NL}Note: Separate clone device and PARTUUID by spaces"
+MSG_ZH[$MSG_INVALID_PARTUUID]="无效的PARTUUID %1 \
+${NL}${NL}示例: \
+${NL}ef429bca-01 \
+${NL}8a852566-5f18-416a-9639-bcfd1f674054 \
+${NL}${NL}提示: 克隆设备和PARTUUID之间用空格分隔"
 
 MSG_DE[$MSG_INVALID_PARTUUID]="Ungültige PARTUUID %1 \
 ${NL}${NL}Beispiele: \
 ${NL}ef429bca-01 \
 ${NL}8a852566-5f18-416a-9639-bcfd1f674054 \
 ${NL}${NL}Hinweis: Trenne Clonegerät und PARTUUID durch ein Leerzeichen"
-MSG_FI[$MSG_INVALID_PARTUUID]="Virheellinen PARTUUID %1 \
+MSG_FI[$MSG_INVALID_PARTUUID]="Epäkelpo PARTUUID %1 \
 ${NL}${NL}Esimerkkejä: \
 ${NL}ef429bca-01 \
 ${NL}8a852566-5f18-416a-9639-bcfd1f674054 \
-${NL}${NL}Huom: Erota kloonauslaite ja PARTUUID välilyönnillä"
+${NL}${NL}Huom: Erota kloonauslaite ja PARTUUID välilyönneillä"
 MSG_FR[$MSG_INVALID_PARTUUID]="PARTUUID %1 invalide \
-${NL}${NL}Exemples: \
+${NL}${NL}Exemples : \
 ${NL}ef429bca-01 \
 ${NL}8a852566-5f18-416a-9639-bcfd1f674054 \
-${NL}${NL}Remarque: Séparez le périphérique de clonage et la PARTUUID par un espace"
-MSG_ZH[$MSG_INVALID_PARTUUID]="无效的PARTUUID %1 \
-${NL}${NL}示例: \
+${NL}${NL}Remarque : séparez le périphérique de clonage et la PARTUUID par un espace"
+MSG_ES[$MSG_INVALID_PARTUUID]="PARTUUID no válida %1 \
+${NL}${NL}Ejemplos: \
 ${NL}ef429bca-01 \
 ${NL}8a852566-5f18-416a-9639-bcfd1f674054 \
-${NL}${NL}注意: 克隆设备和PARTUUID之间用空格分隔"
+${NL}${NL}Nota: Separe el dispositivo de clonación y la PARTUUID con espacios"
+MSG_IT[$MSG_INVALID_PARTUUID]="PARTUUID %1 non valida \
+${NL}${NL}Esempi: \
+${NL}ef429bca-01 \
+${NL}8a852566-5f18-416a-9639-bcfd1f674054 \
+${NL}${NL}Nota: Separare il dispositivo di clonazione e la PARTUUID con spazi"
 
 MSG_PARTUUID_NOT_FOUND=$((SCNT++))
 MSG_EN[$MSG_PARTUUID_NOT_FOUND]="PARTUUID %1 not found on clone device %2."
-MSG_DE[$MSG_PARTUUID_NOT_FOUND]="PARTUUID %1 existiert nicht auf Clonegerät %2"
-MSG_FI[$MSG_PARTUUID_NOT_FOUND]="PARTUUID %1 ei löytynyt kloonauslaitteelta %2."
+MSG_DE[$MSG_PARTUUID_NOT_FOUND]="PARTUUID %1 existiert nicht auf Clonegerät %2."
+MSG_FI[$MSG_PARTUUID_NOT_FOUND]="PARTUUID:ta %1 ei löytynyt kloonauslaitteelta %2."
 MSG_FR[$MSG_PARTUUID_NOT_FOUND]="PARTUUID %1 introuvable sur le périphérique de clonage %2."
 MSG_ZH[$MSG_PARTUUID_NOT_FOUND]="在克隆设备 %2 上未找到PARTUUID %1."
+MSG_ES[$MSG_PARTUUID_NOT_FOUND]="No se ha encontrado la PARTUUID %1 en el dispositivo de clonación %2."
+MSG_IT[$MSG_PARTUUID_NOT_FOUND]="PARTUUID %1 non trovato sul dispositivo di clonazione %2."
 
 MSG_INVALID_BACKUPPATH=$((SCNT++))
 MSG_EN[$MSG_INVALID_BACKUPPATH]="Backup path %1 does not exist"
 MSG_DE[$MSG_INVALID_BACKUPPATH]="Sicherungsverzeichnis %1 existiert nicht"
-MSG_FI[$MSG_INVALID_BACKUPPATH]="Polkua %1 ei ole"
+MSG_FI[$MSG_INVALID_BACKUPPATH]="Varmuuskopiopolkua %1 ei ole olemassa"
 MSG_FR[$MSG_INVALID_BACKUPPATH]="Le répertoire de sauvegarde %1 n'existe pas"
 MSG_ZH[$MSG_INVALID_BACKUPPATH]="备份路径 %1 不存在"
+MSG_ES[$MSG_INVALID_BACKUPPATH]="La ruta de copia de seguridad %1 no existe"
+MSG_IT[$MSG_INVALID_BACKUPPATH]="Il percorso di backup %1 non esiste"
 
 MSG_INVALID_EMAIL=$((SCNT++))
 MSG_EN[$MSG_INVALID_EMAIL]="Invalid eMail address %1"
@@ -1181,13 +1432,17 @@ MSG_DE[$MSG_INVALID_EMAIL]="Ungültige eMail Adresse %1"
 MSG_FI[$MSG_INVALID_EMAIL]="Virheellinen sähköpostiosoite %1"
 MSG_FR[$MSG_INVALID_EMAIL]="Adresse e-mail invalide %1"
 MSG_ZH[$MSG_INVALID_EMAIL]="邮箱地址无效 %1"
+MSG_ES[$MSG_INVALID_EMAIL]="Dirección de correo electrónico no válida %1"
+MSG_IT[$MSG_INVALID_EMAIL]="Indirizzo eMail %1 non valido"
 
 MSG_LOCAL_BACKUPPATH=$((SCNT++))
 MSG_EN[$MSG_LOCAL_BACKUPPATH]="Backup would be stored on SD card"
 MSG_DE[$MSG_LOCAL_BACKUPPATH]="Backup würde auf der SD Karte gespeichert werden"
-MSG_FI[$MSG_LOCAL_BACKUPPATH]="Varmuuskopio säilytetään SD-kortilla"
-MSG_FR[$MSG_LOCAL_BACKUPPATH]="La sauvegarde sera enregistrée sur la carte SD"
+MSG_FI[$MSG_LOCAL_BACKUPPATH]="Varmuuskopio tallennettaisiin SD-kortille"
+MSG_FR[$MSG_LOCAL_BACKUPPATH]="La sauvegarde serait enregistrée sur la carte SD"
 MSG_ZH[$MSG_LOCAL_BACKUPPATH]="备份文件将被存储在SD卡"
+MSG_ES[$MSG_LOCAL_BACKUPPATH]="La copia de seguridad se guardaría en la tarjeta SD"
+MSG_IT[$MSG_LOCAL_BACKUPPATH]="Il backup verrebbe memorizzato sulla scheda SD"
 
 MSG_NAVIGATION=$((SCNT++))
 MSG_EN[$MSG_NAVIGATION]="Cursor keys: Move cursor to next menu item, list item or button${NL}\
@@ -1196,14 +1451,14 @@ Tab key: Jump to buttons at the bottom${NL}\
 ${NL}\
 Pfeiltasten: Bewege Schreibmarke zum nächsten Menueintrag, Listeneintrag oder Auswahlknopf${NL}\
 Leertaste: Selektiere/Deselektieren Einträge in einer Auswahliste${NL}\
-Tab Taste: Springe zu den unteren Auswahlknöpfen"
+Tab Taste: Springe zu dem nächsten Auswahlknopf"
 MSG_DE[$MSG_NAVIGATION]="Pfeiltasten: Bewege Schreibmarke zum nächsten Menueintrag, Listeneintrag oder Auswahlknopf${NL}\
 Leertaste: Selektiere/Deselektieren Einträge in einer Auswahliste${NL}\
 Tab Taste: Springe zu den unteren Auswahlknöpfen${NL}\
 ${NL}\
 Cursor keys: Move cursor to next menu or list item${NL}\
 Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom"
+Tab key: Jump to next button"
 MSG_FI[$MSG_NAVIGATION]="Nuolinäppäimet: Siirrä kursori seuraavaan valikon tai listan kohteeseen${NL}\
 Välilyönti: Valitse/poista valinta${NL}\
 Sarkain: Kohdista alarivin painikkeisiin${NL}\
@@ -1211,17 +1466,32 @@ ${NL}\
 Cursor keys: Move cursor to next menu or list item${NL}\
 Space key: Select/unselect items in a selection list${NL}\
 Tab key: Jump to buttons at the bottom"
-MSG_FR[$MSG_NAVIGATION]="Les flèches du clavier, déplacent le curseur du menu, des listes ou du bouton de sélection ${NL}\
-Barre d'espace : pour sélectionner/désélectionner des entrées dans une liste ${NL}\
-Touche de tabulation : pour accéder aux boutons de sélection du bas ${NL}\
+MSG_FR[$MSG_NAVIGATION]="Touches fléchées : déplacent le curseur vers l'élément suivant du menu, de la liste ou vers le bouton${NL}\
+Barre d'espace : sélectionner/désélectionner des éléments dans une liste${NL}\
+Touche de tabulation : accéder aux boutons du bas${NL}\
 ${NL}\
-Curseur : déplacez le curseur vers le menu ou un élément d'une liste ${NL}\
-Touche d'espace : pour sélectionner/désélectionner des éléments dans une liste"
+Cursor keys: Move cursor to next menu item, list item or button${NL}\
+Space key: Select/unselect items in a selection list${NL}\
+Tab key: Jump to buttons at the bottom"
 MSG_ZH[$MSG_NAVIGATION]="箭头方向键:上下移动菜单选项、列表选项或者按钮${NL}\
 空格键: 选中或取消勾选${NL}\
 Tab: 跳至菜单底部按钮${NL}\
 ${NL}\
 Cursor keys: Move cursor to next menu or list item${NL}\
+Space key: Select/unselect items in a selection list${NL}\
+Tab key: Jump to buttons at the bottom"
+MSG_ES[$MSG_NAVIGATION]="Teclas de cursor: Mueven el cursor al siguiente elemento del menú, de la lista o al siguiente botón${NL}\
+Barra espaciadora: Selecciona/deselecciona elementos de una lista de selección${NL}\
+Tecla Tab: Salta a los botones inferiores${NL}\
+${NL}\
+Cursor keys: Move cursor to next menu item, list item or button${NL}\
+Space key: Select/unselect items in a selection list${NL}\
+Tab key: Jump to buttons at the bottom"
+MSG_IT[$MSG_NAVIGATION]="Tasti cursore: Spostano il cursore alla voce di menu, alla voce di elenco o al pulsante successivo${NL}\
+Barra spaziatrice: Seleziona/deseleziona le voci in un elenco di selezione${NL}\
+Tasto Tab: Salta ai pulsanti in basso${NL}\
+${NL}\
+Cursor keys: Move cursor to next menu item, list item or button${NL}\
 Space key: Select/unselect items in a selection list${NL}\
 Tab key: Jump to buttons at the bottom"
 
@@ -1237,11 +1507,17 @@ MSG_FI[$MSG_ABOUT]="%1${NL}${NL}\
 Tämä työkalu tarjoaa $RASPIBACKUP_NAME:n suoraviivaisen asennuksen,${NL} päivittämisen ja asetusten määrittämisen.${NL}${NL}\
 Löydät lisätietoa $RASPIBACKUP_NAME:sta osoitteesta${NL}https://framps.github.io/raspiBackupDoc/introduction"
 MSG_FR[$MSG_ABOUT]="%1${NL}${NL}\
-Cet outil facilite au maximum la mise en place de $RASPIBACKUP_NAME ,la mise à jour ,${NL} et la configuration.${NL}${NL}\
+Cet outil facilite au maximum l'installation,${NL} la mise à jour et la configuration de $RASPIBACKUP_NAME.${NL}${NL}\
 Visitez https://framps.github.io/raspiBackupDoc/introduction${NL}pour plus de détails sur $RASPIBACKUP_NAME."
 MSG_ZH[$MSG_ABOUT]="%1${NL}${NL}\
-此界面提供一个$RASPIBACKUP_NAME的安装引导,${NL}更新和设置页面.${NL}${NL}\
-获取$RASPIBACKUP_NAME详情请访问:${NL}https://framps.github.io/raspiBackupDoc/introduction"
+此工具提供了一种简单直接的方式来安装,${NL}更新和配置 $RASPIBACKUP_NAME.${NL}${NL}\
+获取 $RASPIBACKUP_NAME 详情请访问${NL}https://framps.github.io/raspiBackupDoc/introduction"
+MSG_ES[$MSG_ABOUT]="%1${NL}${NL}\
+Esta herramienta ofrece una forma sencilla de instalar,${NL} actualizar y configurar $RASPIBACKUP_NAME.${NL}${NL}\
+Visite https://framps.github.io/raspiBackupDoc/introduction${NL}para más detalles sobre $RASPIBACKUP_NAME."
+MSG_IT[$MSG_ABOUT]="%1${NL}${NL}\
+Questo strumento offre un modo semplice per installare,${NL} aggiornare e configurare $RASPIBACKUP_NAME.${NL}${NL}\
+Visitare https://framps.github.io/raspiBackupDoc/introduction${NL}per i dettagli su $RASPIBACKUP_NAME."
 
 MSG_FIRST_STEPS=$((SCNT++))
 MSG_EN[$MSG_FIRST_STEPS]="Congratulations! $RASPIBACKUP_NAME installed successfully.${NL}${NL}\
@@ -1270,7 +1546,7 @@ Seuraavat vaiheet:${NL}
 2) Käynnistä $RASPIBACKUP_NAME palauttaaksesi varmuuskopion toiselle SD-kortille${NL}\
 3) Varmista, että palautettu varmuuskopio toimii oikein.${NL}\
 4) Lue FAQ-sivu osoitteessa https://framps.github.io/raspiBackupDoc/faq${NL}\
-5) Käy valintasivulla ja tee $RASPIBACKUP_NAME$-hienosäädöt{NL}\
+5) Käy valintasivulla ja tee $RASPIBACKUP_NAME-hienosäädöt${NL}\
    https://framps.github.io/raspiBackupDoc/backup${NL}\
 6) Ota käyttöön säännölliset varmuuskopiot asennusohjelmalla${NL}\
 7) Käy osoitteessa https://framps.github.io/raspiBackupDoc/introduction ja lue paljon lisää $RASPIBACKUP_NAME-tietoa"
@@ -1280,69 +1556,106 @@ Prochaines étapes :${NL}
 2) Démarrez $RASPIBACKUP_NAME pour restaurer la sauvegarde sur une autre carte SD${NL}\
 3) Vérifiez que la sauvegarde restaurée fonctionne correctement.${NL}\
 4) Lisez la page FAQ https://framps.github.io/raspiBackupDoc/faq${NL}\
-5) Visitez la page des options et améliorez $RASPIBACKUP_NAME${NL}\
+5) Visitez la page des options et affinez la configuration de $RASPIBACKUP_NAME${NL}\
    https://framps.github.io/raspiBackupDoc/backup${NL}\
-6) Activez la sauvegarde régulière avec le programme raspiBackupConfig.sh${NL}\
-7) Visitez https://framps.github.io/raspiBackupDoc/introduction pour avoir des informations sur $RASPIBACKUP_NAME"
+6) Activez la sauvegarde régulière avec le programme raspiBackupInstallUI.sh${NL}\
+7) Visitez https://framps.github.io/raspiBackupDoc/introduction pour beaucoup plus d'informations sur $RASPIBACKUP_NAME"
 MSG_ZH[$MSG_FIRST_STEPS]="恭喜! $RASPIBACKUP_NAME 安装成功.${NL}${NL}\
 接下来你可以:${NL}
-1) 在终端输入 $RASPIBACKUP_NAME开始备份 ${NL}\
-2) 在终端输入 $RASPIBACKUP_NAME 还原备份到SD卡${NL}\
-3) 校验备份文件.${NL}\
-4) 参考FAQ页面 https://framps.github.io/raspiBackupDoc/faq${NL}\
-5) 进行设置和微调项 $RASPIBACKUP_NAME${NL}\
+1) 在命令行中启动 $RASPIBACKUP_NAME 并创建一个备份${NL}\
+2) 启动 $RASPIBACKUP_NAME 将备份还原到另一张SD卡上${NL}\
+3) 验证还原后的备份可以正常工作.${NL}\
+4) 阅读FAQ页面 https://framps.github.io/raspiBackupDoc/faq${NL}\
+5) 访问选项页面并微调 $RASPIBACKUP_NAME${NL}\
    https://framps.github.io/raspiBackupDoc/backup${NL}\
-6) 开启定期备份${NL}\
+6) 使用安装程序开启定期备份${NL}\
 7) 访问https://framps.github.io/raspiBackupDoc/introduction 获取更多$RASPIBACKUP_NAME信息"
+MSG_ES[$MSG_FIRST_STEPS]="¡Enhorabuena! $RASPIBACKUP_NAME se ha instalado correctamente.${NL}${NL}\
+Próximos pasos:${NL}
+1) Inicie $RASPIBACKUP_NAME en la línea de comandos y cree una copia de seguridad${NL}\
+2) Inicie $RASPIBACKUP_NAME para restaurar la copia de seguridad en otra tarjeta SD${NL}\
+3) Compruebe que la copia de seguridad restaurada funciona correctamente.${NL}\
+4) Lea la página de preguntas frecuentes https://framps.github.io/raspiBackupDoc/faq${NL}\
+5) Visite la página de opciones y ajuste $RASPIBACKUP_NAME${NL}\
+   https://framps.github.io/raspiBackupDoc/backup${NL}\
+6) Active la copia de seguridad periódica con el instalador${NL}\
+7) Visite https://framps.github.io/raspiBackupDoc/introduction para obtener mucha más información sobre $RASPIBACKUP_NAME"
+MSG_IT[$MSG_FIRST_STEPS]="Congratulazioni! $RASPIBACKUP_NAME è stato installato con successo.${NL}${NL}\
+Prossimi passi:${NL}
+1) Avviare $RASPIBACKUP_NAME dalla riga di comando e creare un backup${NL}\
+2) Avviare $RASPIBACKUP_NAME per ripristinare il backup su un'altra scheda SD${NL}\
+3) Verificare che il backup ripristinato funzioni correttamente.${NL}\
+4) Leggere la pagina delle FAQ https://framps.github.io/raspiBackupDoc/faq${NL}\
+5) Visitare la pagina delle opzioni e ottimizzare $RASPIBACKUP_NAME${NL}\
+   https://framps.github.io/raspiBackupDoc/backup${NL}\
+6) Attivare il backup periodico con il programma di installazione${NL}\
+7) Visitare https://framps.github.io/raspiBackupDoc/introduction per molte altre informazioni su $RASPIBACKUP_NAME"
 
 MSG_HELP=$((SCNT++))
 MSG_EN[$MSG_HELP]="In case you have any issue or question about $RASPIBACKUP_NAME just use one of the following paths to get help${NL}
 1) Read the FAQ page https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) Visit https://framps.github.io/raspiBackupDoc/introduction for a lot more information about $RASPIBACKUP_NAME${NL}\
 3) Create an issue on github https://github.com/framps/raspiBackup/issues. That's my preference${NL}\
-4) Add comments on any webpage dealing with $RASPIBACKUP_NAME on $MYHOMEDOMAIN${NL}\
-5) Visit $RASPIBACKUP_NAME on Facebook"
+4) Visit $RASPIBACKUP_NAME on Facebook"
 MSG_DE[$MSG_HELP]="Falls es irgendwelche Fragen oder Probleme zu $RASPIBACKUP_NAME gibt bestehen folgende Möglichkeiten Hilfe zu bekommen${NL}
 1) Lies die FAQ Seite https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) Besuche https://framps.github.io/raspiBackupDoc/introduction um noch wesentlich detailiertere Informationen zu $RASPIBACKUP_NAME zu erhalten${NL}\
 3) Erstelle einen Fehlerbericht auf github https://github.com/framps/raspiBackup/issues. Gerne auch in Deutsch. Das ist meine Präferenz.${NL} \
-4) Erstelle einen Kommentar auf jeder Webseite zu $RASPIBACKUP_NAME auf $MYHOMEDOMAIN${NL}\
-5) Besuche $RASPIBACKUP_NAME auf Facebook"
+4) Besuche $RASPIBACKUP_NAME auf Facebook"
 MSG_FI[$MSG_HELP]="Jos sinulla on kysymyksiä tai ongelmia $RASPIBACKUP_NAME:n kanssa, käytä jotain seuraavista tavoista saadaksesi apua${NL}
 1) Lue FAQ-sivu osoitteessa https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) Käy osoitteessa https://framps.github.io/raspiBackupDoc/introduction ja lue paljon lisää $RASPIBACKUP_NAME-tietoa${NL}\
 3) Luo issue githubissa https://github.com/framps/raspiBackup/issues. Tätä suosin.${NL}\
-4) Lisää kommentti $RASPIBACKUP_NAME-verkkosivuilla osoitteessa $MYHOMEDOMAIN${NL}\
-5) Käy $RASPIBACKUP_NAME:n Facebook-sivulla"
+4) Käy $RASPIBACKUP_NAME:n Facebook-sivulla"
 MSG_FR[$MSG_HELP]="Si vous avez un problème ou une question concernant $RASPIBACKUP_NAME, utilisez simplement un des liens suivants pour obtenir une aide :${NL}
 1) Lisez la page FAQ https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) Visitez https://framps.github.io/raspiBackupDoc/introduction pour plus d'informations sur $RASPIBACKUP_NAME${NL}\
 3) Exposez le problème sur github https://github.com/framps/raspiBackup/issues. C'est ma préférence${NL}\
 4) Ajoutez des commentaires sur toute page Web traitant de $RASPIBACKUP_NAME sur $MYHOMEDOMAIN${NL}\
 5) Visitez $RASPIBACKUP_NAME sur Facebook"
-MSG_ZH[$MSG_HELP]="如果你有任何关于 $RASPIBACKUP_NAME 的问题，请用以下方式联系${NL}
-1) 参考FAQ页面 https://framps.github.io/raspiBackupDoc/faq${NL}\
-2) 访问 https://framps.github.io/raspiBackupDoc/introduction 获取更多$RASPIBACKUP_NAME$信息{NL}\
-3) 在github上创建issues https://github.com/framps/raspiBackup/issues. 通常选这项!${NL}\
-4) 在 $MYHOMEDOMAIN$上关于$RASPIBACKUP_NAME的页面留言评论{NL}\
+MSG_ZH[$MSG_HELP]="如果你有任何关于 $RASPIBACKUP_NAME 的问题, 可以通过以下方式获取帮助${NL}
+1) 阅读FAQ页面 https://framps.github.io/raspiBackupDoc/faq${NL}\
+2) 访问 https://framps.github.io/raspiBackupDoc/introduction 获取更多 $RASPIBACKUP_NAME 信息${NL}\
+3) 在github上创建issue https://github.com/framps/raspiBackup/issues. 这是我首选的方式${NL}\
+4) 在 $MYHOMEDOMAIN 上任何关于 $RASPIBACKUP_NAME 的页面留言评论${NL}\
 5) 访问$RASPIBACKUP_NAME 的Facebook页面"
+MSG_ES[$MSG_HELP]="Si tiene algún problema o pregunta sobre $RASPIBACKUP_NAME, use una de las siguientes vías para obtener ayuda${NL}
+1) Lea la página de preguntas frecuentes https://framps.github.io/raspiBackupDoc/faq${NL}\
+2) Visite https://framps.github.io/raspiBackupDoc/introduction para obtener mucha más información sobre $RASPIBACKUP_NAME${NL}\
+3) Cree una incidencia en github https://github.com/framps/raspiBackup/issues. Es la vía que prefiero${NL}\
+4) Añada comentarios en cualquier página web sobre $RASPIBACKUP_NAME en $MYHOMEDOMAIN${NL}\
+5) Visite $RASPIBACKUP_NAME en Facebook"
+MSG_IT[$MSG_HELP]="In caso di problemi o domande su $RASPIBACKUP_NAME usare uno dei seguenti canali per ottenere aiuto${NL}
+1) Leggere la pagina delle FAQ https://framps.github.io/raspiBackupDoc/faq${NL}\
+2) Visitare https://framps.github.io/raspiBackupDoc/introduction per molte altre informazioni su $RASPIBACKUP_NAME${NL}\
+3) Creare una issue su github https://github.com/framps/raspiBackup/issues. È il canale che preferisco${NL}\
+4) Aggiungere commenti su qualsiasi pagina web dedicata a $RASPIBACKUP_NAME su $MYHOMEDOMAIN${NL}\
+5) Visitare $RASPIBACKUP_NAME su Facebook"
 
 MSG_FIRST_PARTITIONS_NOT_SELECTED=$((SCNT++))
 MSG_EN[$MSG_FIRST_PARTITIONS_NOT_SELECTED]="At least the first two partitions have to be selected."
 MSG_DE[$MSG_FIRST_PARTITIONS_NOT_SELECTED]="Wenigstens die beiden ersten Partitionen müssen ausgewählt sein."
 MSG_FI[$MSG_FIRST_PARTITIONS_NOT_SELECTED]="Vähintään kaksi ensimmäistä osiota on valittava."
 MSG_FR[$MSG_FIRST_PARTITIONS_NOT_SELECTED]="Au moins les deux premières partitions doivent être sélectionnées."
-MSG_ZH[$MSG_FIRST_PARTITIONS_NOT_SELECTED]="至少需要选择前两个分区."
+MSG_ZH[$MSG_FIRST_PARTITIONS_NOT_SELECTED]="至少必须选择前两个分区."
+MSG_ES[$MSG_FIRST_PARTITIONS_NOT_SELECTED]="Deben seleccionarse al menos las dos primeras particiones."
+MSG_IT[$MSG_FIRST_PARTITIONS_NOT_SELECTED]="Devono essere selezionate almeno le prime due partizioni."
 
 MSG_SENSITIVE_WARNING=$((SCNT++))
 MSG_EN[$MSG_SENSITIVE_WARNING]="| ===> A lot of sensitive information is masqueraded in this log file. Nevertheless please check the log carefully before you distribute it <=== |"
 MSG_DE[$MSG_SENSITIVE_WARNING]="| ===>  Viele sensitive Informationen werden in dieser Logdatei maskiert. Vor dem Verteilen des Logs sollte es trotzdem ueberprueft werden  <=== |"
 MSG_FI[$MSG_SENSITIVE_WARNING]="| ===>            Sensitiivisiä tietoja on piilotettu tästä lokitiedostosta. Tarkista lisäksi loki huolellisesti ennen sen jakoa            <=== |"
 MSG_FR[$MSG_SENSITIVE_WARNING]="| ===>De nombreuses informations sensibles sont masquées dans ce fichier journal. Avant de distribuer le log, il faut quand même le vérifier<=== |"
-MSG_ZH[$MSG_SENSITIVE_WARNING]="| ===>                                    日志文件中的大量敏感信息已被屏蔽。但在分发日志之前仍请仔细检查                                    <=== |"
+MSG_ZH[$MSG_SENSITIVE_WARNING]="|                                 ===> 此日志文件中的大量敏感信息已被屏蔽。但在分发日志之前，请仍然仔细检查 <===                                 |"
+MSG_ES[$MSG_SENSITIVE_WARNING]="| ===>   Gran parte de la información sensible está enmascarada en este archivo de registro. Aun así, revíselo bien antes de distribuirlo   <=== |"
+MSG_IT[$MSG_SENSITIVE_WARNING]="| ===>  Molte informazioni sensibili sono mascherate in questo file di log. Tuttavia controllare attentamente il log prima di distribuirlo  <=== |"
 
 MSG_SENSITIVE_SEPARATOR=$((SCNT++))
 MSG_EN[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
+# shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
+MSG_ES[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
+# shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
+MSG_IT[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
 MSG_DE[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
 MSG_FI[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
 MSG_FR[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
@@ -1636,6 +1949,8 @@ declare -A MENU_DE
 declare -A MENU_FI
 declare -A MENU_FR
 declare -A MENU_ZH
+declare -A MENU_ES
+declare -A MENU_IT
 
 MCNT=0
 MENU_UNDEFINED=$((MCNT++))
@@ -1644,6 +1959,8 @@ MENU_DE[$MENU_UNDEFINED]="Unbekannte menuid."
 MENU_FI[$MENU_UNDEFINED]="Määrittämätön valikon id."
 MENU_FR[$MENU_UNDEFINED]="Id du menu inconnu."
 MENU_ZH[$MENU_UNDEFINED]="未定义的菜单id."
+MENU_ES[$MENU_UNDEFINED]="ID de menú no definido."
+MENU_IT[$MENU_UNDEFINED]="ID menu non definito."
 
 MENU_LANGUAGE=$((MCNT++))
 MENU_EN[$MENU_LANGUAGE]='"M1" "Language"'
@@ -1651,6 +1968,8 @@ MENU_DE[$MENU_LANGUAGE]='"M1" "Sprache"'
 MENU_FI[$MENU_LANGUAGE]='"M1" "Kieli"'
 MENU_FR[$MENU_LANGUAGE]='"M1" "Choisir la langue"'
 MENU_ZH[$MENU_LANGUAGE]='"M1" "语言"'
+MENU_ES[$MENU_LANGUAGE]='"M1" "Idioma"'
+MENU_IT[$MENU_LANGUAGE]='"M1" "Lingua"'
 
 MENU_INSTALL=$((MCNT++))
 MENU_EN[$MENU_INSTALL]='"M2" "Install $RASPIBACKUP_NAME using a default configuration"'
@@ -1658,6 +1977,8 @@ MENU_DE[$MENU_INSTALL]='"M2" "Installiere $RASPIBACKUP_NAME mit einer Standardko
 MENU_FI[$MENU_INSTALL]='"M2" "Asenna $RASPIBACKUP_NAME oletusasetuksilla"'
 MENU_FR[$MENU_INSTALL]='"M2" "Installer $RASPIBACKUP_NAME en utilisant une configuration par défaut"'
 MENU_ZH[$MENU_INSTALL]='"M2" "使用默认设置安装 $RASPIBACKUP_NAME "'
+MENU_ES[$MENU_INSTALL]='"M2" "Instalar $RASPIBACKUP_NAME con una configuración predeterminada"'
+MENU_IT[$MENU_INSTALL]='"M2" "Installa $RASPIBACKUP_NAME con una configurazione predefinita"'
 
 MENU_CONFIGURE=$((MCNT++))
 MENU_EN[$MENU_CONFIGURE]='"M2" "Configure major options"'
@@ -1665,6 +1986,8 @@ MENU_DE[$MENU_CONFIGURE]='"M2" "Konfiguriere die wichtigsten Optionen"'
 MENU_FI[$MENU_CONFIGURE]='"M2" "Määritä pääasetukset"'
 MENU_FR[$MENU_CONFIGURE]='"M2" "Configurer les options importantes"'
 MENU_ZH[$MENU_CONFIGURE]='"M2" "设置主要选项"'
+MENU_ES[$MENU_CONFIGURE]='"M2" "Configurar las opciones principales"'
+MENU_IT[$MENU_CONFIGURE]='"M2" "Configura le opzioni principali"'
 
 MENU_UNINSTALL=$((MCNT++))
 MENU_EN[$MENU_UNINSTALL]='"M4" "Uninstall $RASPIBACKUP_NAME"'
@@ -1672,6 +1995,8 @@ MENU_DE[$MENU_UNINSTALL]='"M4" "Lösche $RASPIBACKUP_NAME"'
 MENU_FI[$MENU_UNINSTALL]='"M4" "Poista $RASPIBACKUP_NAME -asennus"'
 MENU_FR[$MENU_UNINSTALL]='"M4" "Supprimer $RASPIBACKUP_NAME"'
 MENU_ZH[$MENU_UNINSTALL]='"M4" "卸载 $RASPIBACKUP_NAME"'
+MENU_ES[$MENU_UNINSTALL]='"M4" "Desinstalar $RASPIBACKUP_NAME"'
+MENU_IT[$MENU_UNINSTALL]='"M4" "Disinstalla $RASPIBACKUP_NAME"'
 
 MENU_UPDATE=$((MCNT++))
 MENU_EN[$MENU_UPDATE]='"M3" "Manage versions"'
@@ -1679,13 +2004,17 @@ MENU_DE[$MENU_UPDATE]='"M3" "Versionen verwalten"'
 MENU_FI[$MENU_UPDATE]='"M3" "Hallitse versioita"'
 MENU_FR[$MENU_UPDATE]='"M3" "Gérer les versions"'
 MENU_ZH[$MENU_UPDATE]='"M3" "管理版本"'
+MENU_ES[$MENU_UPDATE]='"M3" "Gestionar versiones"'
+MENU_IT[$MENU_UPDATE]='"M3" "Gestisci versioni"'
 
 MENU_ABOUT=$((MCNT++))
 MENU_EN[$MENU_ABOUT]='"M1" "About and useful links"'
 MENU_DE[$MENU_ABOUT]='"M1" "About und hilfreiche Links"'
 MENU_FI[$MENU_ABOUT]='"M1" "Tietoja ja hyödyllisiä linkkejä"'
-MENU_FR[$MENU_ABOUT]='"M1" "A propos et liens utiles"'
+MENU_FR[$MENU_ABOUT]='"M1" "À propos et liens utiles"'
 MENU_ZH[$MENU_ABOUT]='"M1" "关于&链接"'
+MENU_ES[$MENU_ABOUT]='"M1" "Acerca de y enlaces útiles"'
+MENU_IT[$MENU_ABOUT]='"M1" "Informazioni e link utili"'
 
 MENU_REGULARBACKUP_ENABLE=$((MCNT++))
 MENU_EN[$MENU_REGULARBACKUP_ENABLE]='"R1" "Enable regular backup"'
@@ -1693,6 +2022,8 @@ MENU_DE[$MENU_REGULARBACKUP_ENABLE]='"R1" "Regelmäßiges Backup einschalten"'
 MENU_FI[$MENU_REGULARBACKUP_ENABLE]='"R1" "Ota käyttöön säännöllinen varmuuskopiointi"'
 MENU_FR[$MENU_REGULARBACKUP_ENABLE]='"R1" "Activer une sauvegarde régulière"'
 MENU_ZH[$MENU_REGULARBACKUP_ENABLE]='"R1" "开启定期备份"'
+MENU_ES[$MENU_REGULARBACKUP_ENABLE]='"R1" "Activar la copia de seguridad periódica"'
+MENU_IT[$MENU_REGULARBACKUP_ENABLE]='"R1" "Attiva il backup periodico"'
 
 MENU_REGULARBACKUP_DISABLE=$((MCNT++))
 MENU_EN[$MENU_REGULARBACKUP_DISABLE]='"R1" "Disable regular backup"'
@@ -1700,20 +2031,26 @@ MENU_DE[$MENU_REGULARBACKUP_DISABLE]='"R1" "Regelmäßiges Backup auschalten"'
 MENU_FI[$MENU_REGULARBACKUP_DISABLE]='"R1" "Poista säännöllinen varmuuskopiointi käytöstä"'
 MENU_FR[$MENU_REGULARBACKUP_DISABLE]='"R1" "Désactiver la sauvegarde régulière"'
 MENU_ZH[$MENU_REGULARBACKUP_DISABLE]='"R1" "禁用定期备份"'
+MENU_ES[$MENU_REGULARBACKUP_DISABLE]='"R1" "Desactivar la copia de seguridad periódica"'
+MENU_IT[$MENU_REGULARBACKUP_DISABLE]='"R1" "Disattiva il backup periodico"'
 
 MENU_CONFIG_DAY=$((MCNT++))
 MENU_EN[$MENU_CONFIG_DAY]='"R2" "Weekday of regular backup"'
 MENU_DE[$MENU_CONFIG_DAY]='"R2" "Wochentag des regelmäßigen Backups"'
 MENU_FI[$MENU_CONFIG_DAY]='"R2" "Säännöllisen varmuuskopioinnin viikonpäivä"'
 MENU_FR[$MENU_CONFIG_DAY]='"R2" "Choisir le jour de la semaine de la sauvegarde"'
-MENU_ZH[$MENU_CONFIG_DAY]='"R2" "每日备份"'
+MENU_ZH[$MENU_CONFIG_DAY]='"R2" "定期备份的星期"'
+MENU_ES[$MENU_CONFIG_DAY]='"R2" "Día de la semana de la copia periódica"'
+MENU_IT[$MENU_CONFIG_DAY]='"R2" "Giorno della settimana del backup periodico"'
 
 MENU_CONFIG_TIME=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TIME]='"R3" "Time of regular backup"'
 MENU_DE[$MENU_CONFIG_TIME]='"R3" "Zeit des regelmäßigen Backups"'
 MENU_FI[$MENU_CONFIG_TIME]='"R3" "Säännöllisen varmuuskopioinnin kellonaika"'
-MENU_FR[$MENU_CONFIG_TIME]='"R3" "Choisir une heure pour la sauvegarde "'
-MENU_ZH[$MENU_CONFIG_TIME]='"R3" "定期备份间隔"'
+MENU_FR[$MENU_CONFIG_TIME]='"R3" "Choisir une heure pour la sauvegarde"'
+MENU_ZH[$MENU_CONFIG_TIME]='"R3" "定期备份的时间"'
+MENU_ES[$MENU_CONFIG_TIME]='"R3" "Hora de la copia periódica"'
+MENU_IT[$MENU_CONFIG_TIME]='"R3" "Ora del backup periodico"'
 
 MENU_CONFIG_LANGUAGE_EN=$((MCNT++))
 MENU_EN[$MENU_CONFIG_LANGUAGE_EN]='"EN" "English"'
@@ -1721,6 +2058,8 @@ MENU_DE[$MENU_CONFIG_LANGUAGE_EN]='"EN" "Englisch"'
 MENU_FI[$MENU_CONFIG_LANGUAGE_EN]='"EN" "englanti"'
 MENU_FR[$MENU_CONFIG_LANGUAGE_EN]='"EN" "Anglais"'
 MENU_ZH[$MENU_CONFIG_LANGUAGE_EN]='"EN" "英语"'
+MENU_ES[$MENU_CONFIG_LANGUAGE_EN]='"EN" "Inglés"'
+MENU_IT[$MENU_CONFIG_LANGUAGE_EN]='"EN" "Inglese"'
 
 MENU_CONFIG_LANGUAGE_DE=$((MCNT++))
 MENU_EN[$MENU_CONFIG_LANGUAGE_DE]='"DE" "German"'
@@ -1728,27 +2067,37 @@ MENU_DE[$MENU_CONFIG_LANGUAGE_DE]='"DE" "Deutsch"'
 MENU_FI[$MENU_CONFIG_LANGUAGE_DE]='"DE" "saksa"'
 MENU_FR[$MENU_CONFIG_LANGUAGE_DE]='"DE" "Allemand"'
 MENU_ZH[$MENU_CONFIG_LANGUAGE_DE]='"DE" "德语"'
+MENU_ES[$MENU_CONFIG_LANGUAGE_DE]='"DE" "Alemán"'
+MENU_IT[$MENU_CONFIG_LANGUAGE_DE]='"DE" "Tedesco"'
 
 MENU_CONFIG_LANGUAGE_FI=$((MCNT++))
 MENU_EN[$MENU_CONFIG_LANGUAGE_FI]='"FI" "Finnish"'
 MENU_DE[$MENU_CONFIG_LANGUAGE_FI]='"FI" "Finnisch"'
 MENU_FI[$MENU_CONFIG_LANGUAGE_FI]='"FI" "suomi"'
-MENU_FR[$MENU_CONFIG_LANGUAGE_FI]='"FI" "Finlandais"'
+MENU_FR[$MENU_CONFIG_LANGUAGE_FI]='"FI" "Finnois"'
 MENU_ZH[$MENU_CONFIG_LANGUAGE_FI]='"FI" "芬兰语"'
+MENU_ES[$MENU_CONFIG_LANGUAGE_FI]='"FI" "Finés"'
+MENU_IT[$MENU_CONFIG_LANGUAGE_FI]='"FI" "Finlandese"'
 
 MENU_CONFIG_LANGUAGE_FR=$((MCNT++))
 MENU_EN[$MENU_CONFIG_LANGUAGE_FR]='"FR" "French"'
 MENU_DE[$MENU_CONFIG_LANGUAGE_FR]='"FR" "Französisch"'
-MENU_FI[$MENU_CONFIG_LANGUAGE_FR]='"FR" "Ranskan kieli"'
+MENU_FI[$MENU_CONFIG_LANGUAGE_FR]='"FR" "ranska"'
 MENU_FR[$MENU_CONFIG_LANGUAGE_FR]='"FR" "Français"'
-MENU_ZH[$MENU_CONFIG_LANGUAGE_FR]='"FR" "法語"'
+MENU_ZH[$MENU_CONFIG_LANGUAGE_FR]='"FR" "法语"'
+MENU_ES[$MENU_CONFIG_LANGUAGE_FR]='"FR" "Francés"'
+MENU_IT[$MENU_CONFIG_LANGUAGE_FR]='"FR" "Francese"'
 
 MENU_CONFIG_LANGUAGE_ZH=$((MCNT++))
 MENU_EN[$MENU_CONFIG_LANGUAGE_ZH]='"ZH" "Chinese"'
 MENU_DE[$MENU_CONFIG_LANGUAGE_ZH]='"ZH" "Chinesisch"'
-MENU_FI[$MENU_CONFIG_LANGUAGE_ZH]='"ZH" "Kiina"'
+MENU_FI[$MENU_CONFIG_LANGUAGE_ZH]='"ZH" "kiina"'
 MENU_FR[$MENU_CONFIG_LANGUAGE_ZH]='"ZH" "Chinois"'
 MENU_ZH[$MENU_CONFIG_LANGUAGE_ZH]='"ZH" "中文"'
+MENU_ES[$MENU_CONFIG_LANGUAGE_ZH]='"ZH" "Chino"'
+MENU_IT[$MENU_CONFIG_LANGUAGE_ZH]='"ZH" "Cinese"'
+
+
 
 MENU_CONFIG_MESSAGE_N=$((MCNT++))
 MENU_EN[$MENU_CONFIG_MESSAGE_N]='"Normal" "Display important messages only"'
@@ -1756,6 +2105,8 @@ MENU_DE[$MENU_CONFIG_MESSAGE_N]='"Normal" "Nur wichtige Meldungen anzeigen"'
 MENU_FI[$MENU_CONFIG_MESSAGE_N]='"Normaali" "Näytä vain tärkeät viestit"'
 MENU_FR[$MENU_CONFIG_MESSAGE_N]='"Normal" "Afficher uniquement les messages importants"'
 MENU_ZH[$MENU_CONFIG_MESSAGE_N]='"一般" "仅显示重要信息"'
+MENU_ES[$MENU_CONFIG_MESSAGE_N]='"Normal" "Mostrar solo los mensajes importantes"'
+MENU_IT[$MENU_CONFIG_MESSAGE_N]='"Normale" "Mostra solo i messaggi importanti"'
 
 MENU_CONFIG_MESSAGE_V=$((MCNT++))
 MENU_EN[$MENU_CONFIG_MESSAGE_V]='"Verbose" "Display all messages"'
@@ -1763,6 +2114,8 @@ MENU_DE[$MENU_CONFIG_MESSAGE_V]='"Detailiert" "Alle Meldungen anzeigen"'
 MENU_FI[$MENU_CONFIG_MESSAGE_V]='"Tarkka" "Näytä kaikki viestit"'
 MENU_FR[$MENU_CONFIG_MESSAGE_V]='"Complet" "Afficher tous les messages"'
 MENU_ZH[$MENU_CONFIG_MESSAGE_V]='"详细" "显示所有信息"'
+MENU_ES[$MENU_CONFIG_MESSAGE_V]='"Detallado" "Mostrar todos los mensajes"'
+MENU_IT[$MENU_CONFIG_MESSAGE_V]='"Dettagliato" "Mostra tutti i messaggi"'
 
 MENU_CONFIG_BACKUPPATH=$((MCNT++))
 MENU_EN[$MENU_CONFIG_BACKUPPATH]='"C2" "Backup path"'
@@ -1770,6 +2123,8 @@ MENU_DE[$MENU_CONFIG_BACKUPPATH]='"C2" "Backupverzeichnispfad"'
 MENU_FI[$MENU_CONFIG_BACKUPPATH]='"C2" "Varmuuskopioiden sijainti"'
 MENU_FR[$MENU_CONFIG_BACKUPPATH]='"C2" "Choisir le répertoire de sauvegarde"'
 MENU_ZH[$MENU_CONFIG_BACKUPPATH]='"C2" "备份路径"'
+MENU_ES[$MENU_CONFIG_BACKUPPATH]='"C2" "Ruta de copia de seguridad"'
+MENU_IT[$MENU_CONFIG_BACKUPPATH]='"C2" "Percorso di backup"'
 
 MENU_CONFIG_BACKUPS=$((MCNT++))
 MENU_EN[$MENU_CONFIG_BACKUPS]='"C3" "Backup versions"'
@@ -1777,13 +2132,17 @@ MENU_DE[$MENU_CONFIG_BACKUPS]='"C3" "Backupversionen"'
 MENU_FI[$MENU_CONFIG_BACKUPS]='"C3" "Varmuuskopioiden versioiden säilytys"'
 MENU_FR[$MENU_CONFIG_BACKUPS]='"C3" "Versions de sauvegarde"'
 MENU_ZH[$MENU_CONFIG_BACKUPS]='"C3" "备份版本"'
+MENU_ES[$MENU_CONFIG_BACKUPS]='"C3" "Versiones de copia de seguridad"'
+MENU_IT[$MENU_CONFIG_BACKUPS]='"C3" "Versioni di backup"'
 
 MENU_CONFIG_TYPE=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TYPE]='"C4" "Backup type"'
 MENU_DE[$MENU_CONFIG_TYPE]='"C4" "Backup Typ"'
-MENU_FI[$MENU_CONFIG_TYPE]='"C4" "Varmuuskopiontien tyyppi"'
+MENU_FI[$MENU_CONFIG_TYPE]='"C4" "Varmuuskopiotyyppi"'
 MENU_FR[$MENU_CONFIG_TYPE]='"C4" "Type de sauvegarde"'
 MENU_ZH[$MENU_CONFIG_TYPE]='"C4" "备份类型"'
+MENU_ES[$MENU_CONFIG_TYPE]='"C4" "Tipo de copia de seguridad"'
+MENU_IT[$MENU_CONFIG_TYPE]='"C4" "Tipo di backup"'
 
 MENU_CONFIG_TAR_COMPRESSION_TOOL=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TAR_COMPRESSION_TOOL]='"C4" "TAR compression tool"'
@@ -1791,6 +2150,8 @@ MENU_DE[$MENU_CONFIG_TAR_COMPRESSION_TOOL]='"C4" "TAR Kompressiontool"'
 MENU_FI[$MENU_CONFIG_TAR_COMPRESSION_TOOL]='"C4" "TAR-pakkaustyökalu"'
 MENU_FR[$MENU_CONFIG_TAR_COMPRESSION_TOOL]='"C4" "Outil de compression TAR"'
 MENU_ZH[$MENU_CONFIG_TAR_COMPRESSION_TOOL]='"C4" "TAR压缩工具"'
+MENU_ES[$MENU_CONFIG_TAR_COMPRESSION_TOOL]='"C4" "Herramienta de compresión de TAR"'
+MENU_IT[$MENU_CONFIG_TAR_COMPRESSION_TOOL]='"C4" "Strumento di compressione TAR"'
 
 MENU_CONFIG_MODE=$((MCNT++))
 MENU_EN[$MENU_CONFIG_MODE]='"C5" "Backup mode"'
@@ -1798,20 +2159,26 @@ MENU_DE[$MENU_CONFIG_MODE]='"C5" "Backup Modus"'
 MENU_FI[$MENU_CONFIG_MODE]='"C5" "Varmuuskopiointitila"'
 MENU_FR[$MENU_CONFIG_MODE]='"C5" "Mode de sauvegarde"'
 MENU_ZH[$MENU_CONFIG_MODE]='"C5" "备份模式"'
+MENU_ES[$MENU_CONFIG_MODE]='"C5" "Modo de copia de seguridad"'
+MENU_IT[$MENU_CONFIG_MODE]='"C5" "Modalità di backup"'
 
 MENU_CONFIG_SERVICES=$((MCNT++))
 MENU_EN[$MENU_CONFIG_SERVICES]='"C6" "Services to stop and start"'
 MENU_DE[$MENU_CONFIG_SERVICES]='"C6" "Zu stoppende und startende Services"'
 MENU_FI[$MENU_CONFIG_SERVICES]='"C6" "Palveluiden pysäyttäminen ja uudelleenkäynnistäminen"'
-MENU_FR[$MENU_CONFIG_SERVICES]='"C6" "Services à arrêter ou à démarrer"'
-MENU_ZH[$MENU_CONFIG_SERVICES]='"C6" "需要处理的系统服务"'
+MENU_FR[$MENU_CONFIG_SERVICES]='"C6" "Services à arrêter et à démarrer"'
+MENU_ZH[$MENU_CONFIG_SERVICES]='"C6" "需要停止和启动的服务"'
+MENU_ES[$MENU_CONFIG_SERVICES]='"C6" "Servicios a detener e iniciar"'
+MENU_IT[$MENU_CONFIG_SERVICES]='"C6" "Servizi da arrestare e avviare"'
 
 MENU_CONFIG_MESSAGE=$((MCNT++))
 MENU_EN[$MENU_CONFIG_MESSAGE]='"C7" "Message verbosity"'
 MENU_DE[$MENU_CONFIG_MESSAGE]='"C7" "Meldungsgenauigkeit"'
 MENU_FI[$MENU_CONFIG_MESSAGE]='"C7" "Viestien yksityiskohtaisuus"'
 MENU_FR[$MENU_CONFIG_MESSAGE]='"C7" "Affichage des messages"'
-MENU_ZH[$MENU_CONFIG_MESSAGE]='"C7" "信息设置"'
+MENU_ZH[$MENU_CONFIG_MESSAGE]='"C7" "信息详细程度"'
+MENU_ES[$MENU_CONFIG_MESSAGE]='"C7" "Nivel de detalle de los mensajes"'
+MENU_IT[$MENU_CONFIG_MESSAGE]='"C7" "Livello di dettaglio dei messaggi"'
 
 MENU_CONFIG_EMAIL=$((MCNT++))
 MENU_EN[$MENU_CONFIG_EMAIL]='"C8" "eMail notification"'
@@ -1819,20 +2186,26 @@ MENU_DE[$MENU_CONFIG_EMAIL]='"C8" "eMail Benachrichtigung"'
 MENU_FI[$MENU_CONFIG_EMAIL]='"C8" "Sähköposti-ilmoitus"'
 MENU_FR[$MENU_CONFIG_EMAIL]='"C8" "Notification par courrier électronique"'
 MENU_ZH[$MENU_CONFIG_EMAIL]='"C8" "邮件通知"'
+MENU_ES[$MENU_CONFIG_EMAIL]='"C8" "Notificación por correo electrónico"'
+MENU_IT[$MENU_CONFIG_EMAIL]='"C8" "Notifica via eMail"'
 
 MENU_CONFIG_REGULAR=$((MCNT++))
 MENU_EN[$MENU_CONFIG_REGULAR]='"C9" "Regular backup"'
 MENU_DE[$MENU_CONFIG_REGULAR]='"C9" "Regelmäßiges Backup"'
 MENU_FI[$MENU_CONFIG_REGULAR]='"C9" "Säännöllinen varmuuskopiointi"'
-MENU_FR[$MENU_CONFIG_REGULAR]='"C9" "Sauvegardes Régulières"'
+MENU_FR[$MENU_CONFIG_REGULAR]='"C9" "Sauvegardes régulières"'
 MENU_ZH[$MENU_CONFIG_REGULAR]='"C9" "定期备份"'
+MENU_ES[$MENU_CONFIG_REGULAR]='"C9" "Copia de seguridad periódica"'
+MENU_IT[$MENU_CONFIG_REGULAR]='"C9" "Backup periodico"'
 
 MENU_CONFIG_CLONE=$((MCNT++))
 MENU_EN[$MENU_CONFIG_CLONE]='"C10" "Backup clone"'
 MENU_DE[$MENU_CONFIG_CLONE]='"C10" "Backup Clone"'
-MENU_FI[$MENU_CONFIG_CLONE]='"C10" "Varmuuskopioklooni"'
-MENU_FR[$MENU_CONFIG_CLONE]='"C10" "Clone de sauvegarde"'
-MENU_ZH[$MENU_CONFIG_CLONE]='"C10" "克隆备份"'
+MENU_FI[$MENU_CONFIG_CLONE]='"C10" "Varmuuskopion kloonaus"'
+MENU_FR[$MENU_CONFIG_CLONE]='"C10" "Clonage de la sauvegarde"'
+MENU_ZH[$MENU_CONFIG_CLONE]='"C10" "备份克隆"'
+MENU_ES[$MENU_CONFIG_CLONE]='"C10" "Clonación de la copia de seguridad"'
+MENU_IT[$MENU_CONFIG_CLONE]='"C10" "Clonazione del backup"'
 
 MENU_CONFIG_ZIP=$((MCNT++))
 MENU_EN[$MENU_CONFIG_ZIP]='"C11" "Compression with $CONFIG_BACKUPTYPE"'
@@ -1840,6 +2213,8 @@ MENU_DE[$MENU_CONFIG_ZIP]='"C11" "Komprimierung bei $CONFIG_BACKUPTYPE"'
 MENU_FI[$MENU_CONFIG_ZIP]='"C11" "Pakkaus $CONFIG_BACKUPTYPE-varmuuskopiossa"'
 MENU_FR[$MENU_CONFIG_ZIP]='"C11" "Compression avec $CONFIG_BACKUPTYPE"'
 MENU_ZH[$MENU_CONFIG_ZIP]='"C11" "$CONFIG_BACKUPTYPE 压缩"'
+MENU_ES[$MENU_CONFIG_ZIP]='"C11" "Compresión con $CONFIG_BACKUPTYPE"'
+MENU_IT[$MENU_CONFIG_ZIP]='"C11" "Compressione con $CONFIG_BACKUPTYPE"'
 
 MENU_CONFIG_ZIP_NA=$((MCNT++))
 MENU_EN[$MENU_CONFIG_ZIP_NA]='" " " "'
@@ -1847,6 +2222,8 @@ MENU_DE[$MENU_CONFIG_ZIP_NA]='" " " "'
 MENU_FI[$MENU_CONFIG_ZIP_NA]='" " " "'
 MENU_FR[$MENU_CONFIG_ZIP_NA]='" " " "'
 MENU_ZH[$MENU_CONFIG_ZIP_NA]='" " " "'
+MENU_ES[$MENU_CONFIG_ZIP_NA]='" " " "'
+MENU_IT[$MENU_CONFIG_ZIP_NA]='" " " "'
 
 MENU_CONFIG_MODE_KEEP=$((MCNT++))
 MENU_EN[$MENU_CONFIG_MODE_KEEP]='"Simple" "Keep a maximum number of backups"'
@@ -1854,13 +2231,17 @@ MENU_DE[$MENU_CONFIG_MODE_KEEP]='"Einfach" "Eine maximale Anzahl von Backups vor
 MENU_FI[$MENU_CONFIG_MODE_KEEP]='"Yksinkertainen" "Säilytä valitsemasi lukumäärän verran varmuuskopioita"'
 MENU_FR[$MENU_CONFIG_MODE_KEEP]='"Simple" "En choisissant un nombre maximum de sauvegardes"'
 MENU_ZH[$MENU_CONFIG_MODE_KEEP]='"简单" "保留最大数量的备份文件"'
+MENU_ES[$MENU_CONFIG_MODE_KEEP]='"Simple" "Conservar un número máximo de copias de seguridad"'
+MENU_IT[$MENU_CONFIG_MODE_KEEP]='"Semplice" "Conserva un numero massimo di backup"'
 
 MENU_CONFIG_MODE_SMART=$((MCNT++))
 MENU_EN[$MENU_CONFIG_MODE_SMART]='"Smart" "Smart backup strategy"'
 MENU_DE[$MENU_CONFIG_MODE_SMART]='"Intelligent" "Intelligente Backupstrategie "'
 MENU_FI[$MENU_CONFIG_MODE_SMART]='"Älykäs" "Älykäs varmuuskopiointistrategia"'
-MENU_FR[$MENU_CONFIG_MODE_SMART]='"Intelligente" "Avec la stratégie ntelligente"'
+MENU_FR[$MENU_CONFIG_MODE_SMART]='"Intelligente" "Avec la stratégie intelligente"'
 MENU_ZH[$MENU_CONFIG_MODE_SMART]='"智能" "智能备份策略"'
+MENU_ES[$MENU_CONFIG_MODE_SMART]='"Inteligente" "Estrategia inteligente de copias de seguridad"'
+MENU_IT[$MENU_CONFIG_MODE_SMART]='"Intelligente" "Strategia di backup intelligente"'
 
 MENU_CONFIG_MODE_NORMAL=$((MCNT++))
 MENU_EN[$MENU_CONFIG_MODE_NORMAL]='"Standard" "Backup the two standard partitions"'
@@ -1868,13 +2249,17 @@ MENU_DE[$MENU_CONFIG_MODE_NORMAL]='"Standard" "Sichere die zwei Standardpartitio
 MENU_FI[$MENU_CONFIG_MODE_NORMAL]='"Standardi" "Varmuuskopioi kaksi standardiosiota"'
 MENU_FR[$MENU_CONFIG_MODE_NORMAL]='"Standard" "Sauvegarde des deux partitions standards"'
 MENU_ZH[$MENU_CONFIG_MODE_NORMAL]='"标准" "备份2个标准分区"'
+MENU_ES[$MENU_CONFIG_MODE_NORMAL]='"Estándar" "Copia de seguridad de las dos particiones estándar"'
+MENU_IT[$MENU_CONFIG_MODE_NORMAL]='"Standard" "Backup delle due partizioni standard"'
 
 MENU_CONFIG_MODE_PARTITION=$((MCNT++))
 MENU_EN[$MENU_CONFIG_MODE_PARTITION]='"Extended" "Backup more than two partitions"'
 MENU_DE[$MENU_CONFIG_MODE_PARTITION]='"Erweitert" "Sichere mehr als zwei Partitionen"'
 MENU_FI[$MENU_CONFIG_MODE_PARTITION]='"Laajennettu" "Varmuuskopioi enemmän kuin kaksi osiota"'
-MENU_FR[$MENU_CONFIG_MODE_PARTITION]='"Elargi" "Sauvegarde de plus de deux partitions"'
+MENU_FR[$MENU_CONFIG_MODE_PARTITION]='"Étendu" "Sauvegarde de plus de deux partitions"'
 MENU_ZH[$MENU_CONFIG_MODE_PARTITION]='"扩展" "备份多于2个分区"'
+MENU_ES[$MENU_CONFIG_MODE_PARTITION]='"Ampliado" "Copia de seguridad de más de dos particiones"'
+MENU_IT[$MENU_CONFIG_MODE_PARTITION]='"Esteso" "Backup di più di due partizioni"'
 
 
 
@@ -1884,6 +2269,8 @@ MENU_DE[$MENU_CONFIG_MAIL_MAIL]='"mail" ""'
 MENU_FI[$MENU_CONFIG_MAIL_MAIL]='"mail" ""'
 MENU_FR[$MENU_CONFIG_MAIL_MAIL]='"mail" ""'
 MENU_ZH[$MENU_CONFIG_MAIL_MAIL]='"mail" ""'
+MENU_ES[$MENU_CONFIG_MAIL_MAIL]='"mail" ""'
+MENU_IT[$MENU_CONFIG_MAIL_MAIL]='"mail" ""'
 
 MENU_CONFIG_MAIL_SSMTP=$((MCNT++))
 MENU_EN[$MENU_CONFIG_MAIL_SSMTP]='"ssmtp" ""'
@@ -1891,6 +2278,8 @@ MENU_DE[$MENU_CONFIG_MAIL_SSMTP]='"ssmtp" ""'
 MENU_FI[$MENU_CONFIG_MAIL_SSMTP]='"ssmtp" ""'
 MENU_FR[$MENU_CONFIG_MAIL_SSMTP]='"ssmtp" ""'
 MENU_ZH[$MENU_CONFIG_MAIL_SSMTP]='"ssmtp" ""'
+MENU_ES[$MENU_CONFIG_MAIL_SSMTP]='"ssmtp" ""'
+MENU_IT[$MENU_CONFIG_MAIL_SSMTP]='"ssmtp" ""'
 
 MENU_CONFIG_MAIL_MSMTP=$((MCNT++))
 MENU_EN[$MENU_CONFIG_MAIL_MSMTP]='"msmtp" ""'
@@ -1898,6 +2287,8 @@ MENU_DE[$MENU_CONFIG_MAIL_MSMTP]='"msmtp" ""'
 MENU_FI[$MENU_CONFIG_MAIL_MSMTP]='"msmtp" ""'
 MENU_FR[$MENU_CONFIG_MAIL_MSMTP]='"msmtp" ""'
 MENU_ZH[$MENU_CONFIG_MAIL_MSMTP]='"msmtp" ""'
+MENU_ES[$MENU_CONFIG_MAIL_MSMTP]='"msmtp" ""'
+MENU_IT[$MENU_CONFIG_MAIL_MSMTP]='"msmtp" ""'
 
 MENU_CONFIG_TAR_COMPRESSION_TOOL_ZSTD=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TAR_COMPRESSION_TOOL_ZSTD]='"zstd" "ZSTD (suggested)"'
@@ -1905,6 +2296,8 @@ MENU_DE[$MENU_CONFIG_TAR_COMPRESSION_TOOL_ZSTD]='"zstd" "ZSTD (empfohlen)"'
 MENU_FI[$MENU_CONFIG_TAR_COMPRESSION_TOOL_ZSTD]='"zstd" "ZSTD (suositeltu)"'
 MENU_FR[$MENU_CONFIG_TAR_COMPRESSION_TOOL_ZSTD]='"zstd" "ZSTD (recommandé)"'
 MENU_ZH[$MENU_CONFIG_TAR_COMPRESSION_TOOL_ZSTD]='"zstd" "ZSTD (推荐)"'
+MENU_ES[$MENU_CONFIG_TAR_COMPRESSION_TOOL_ZSTD]='"zstd" "ZSTD (recomendado)"'
+MENU_IT[$MENU_CONFIG_TAR_COMPRESSION_TOOL_ZSTD]='"zstd" "ZSTD (consigliato)"'
 
 MENU_CONFIG_TAR_COMPRESSION_TOOL_XZ=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TAR_COMPRESSION_TOOL_XZ]='"xz" "XZ"'
@@ -1912,6 +2305,8 @@ MENU_DE[$MENU_CONFIG_TAR_COMPRESSION_TOOL_XZ]='"xz" "XZ"'
 MENU_FI[$MENU_CONFIG_TAR_COMPRESSION_TOOL_XZ]='"xz" "XZ"'
 MENU_FR[$MENU_CONFIG_TAR_COMPRESSION_TOOL_XZ]='"xz" "XZ"'
 MENU_ZH[$MENU_CONFIG_TAR_COMPRESSION_TOOL_XZ]='"xz" "XZ"'
+MENU_ES[$MENU_CONFIG_TAR_COMPRESSION_TOOL_XZ]='"xz" "XZ"'
+MENU_IT[$MENU_CONFIG_TAR_COMPRESSION_TOOL_XZ]='"xz" "XZ"'
 
 MENU_CONFIG_TAR_COMPRESSION_TOOL_LZOP=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZOP]='"lzop" "LZOP"'
@@ -1919,6 +2314,8 @@ MENU_DE[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZOP]='"lzop" "LZOP"'
 MENU_FI[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZOP]='"lzop" "LZOP"'
 MENU_FR[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZOP]='"lzop" "LZOP"'
 MENU_ZH[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZOP]='"lzop" "LZOP"'
+MENU_ES[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZOP]='"lzop" "LZOP"'
+MENU_IT[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZOP]='"lzop" "LZOP"'
 
 MENU_CONFIG_TAR_COMPRESSION_TOOL_LZMA=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZMA]='"lzma" "LZMA"'
@@ -1926,6 +2323,8 @@ MENU_DE[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZMA]='"lzma" "LZMA"'
 MENU_FI[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZMA]='"lzma" "LZMA"'
 MENU_FR[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZMA]='"lzma" "LZMA"'
 MENU_ZH[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZMA]='"lzma" "LZMA"'
+MENU_ES[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZMA]='"lzma" "LZMA"'
+MENU_IT[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZMA]='"lzma" "LZMA"'
 
 MENU_CONFIG_TAR_COMPRESSION_TOOL_LZIP=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZIP]='"lzip" "LZIP"'
@@ -1933,13 +2332,17 @@ MENU_DE[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZIP]='"lzip" "LZIP"'
 MENU_FI[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZIP]='"lzip" "LZIP"'
 MENU_FR[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZIP]='"lzip" "LZIP"'
 MENU_ZH[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZIP]='"lzip" "LZIP"'
+MENU_ES[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZIP]='"lzip" "LZIP"'
+MENU_IT[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZIP]='"lzip" "LZIP"'
 
 MENU_CONFIG_TAR_COMPRESSION_TOOL_GZIP=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TAR_COMPRESSION_TOOL_GZIP]='"gzip" "GZIP (tar default)"'
 MENU_DE[$MENU_CONFIG_TAR_COMPRESSION_TOOL_GZIP]='"gzip" "GZIP (tar Standard)"'
 MENU_FI[$MENU_CONFIG_TAR_COMPRESSION_TOOL_GZIP]='"gzip" "GZIP (tar-oletus)"'
-MENU_FR[$MENU_CONFIG_TAR_COMPRESSION_TOOL_GZIP]='"gzip" "GZIP (par défaut de tar)"'
+MENU_FR[$MENU_CONFIG_TAR_COMPRESSION_TOOL_GZIP]='"gzip" "GZIP (par défaut pour tar)"'
 MENU_ZH[$MENU_CONFIG_TAR_COMPRESSION_TOOL_GZIP]='"gzip" "GZIP (tar默认)"'
+MENU_ES[$MENU_CONFIG_TAR_COMPRESSION_TOOL_GZIP]='"gzip" "GZIP (predeterminado de tar)"'
+MENU_IT[$MENU_CONFIG_TAR_COMPRESSION_TOOL_GZIP]='"gzip" "GZIP (predefinito di tar)"'
 
 MENU_CONFIG_TAR_COMPRESSION_TOOL_BZIP2=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TAR_COMPRESSION_TOOL_BZIP2]='"bzip2" "BZIP2"'
@@ -1947,6 +2350,8 @@ MENU_DE[$MENU_CONFIG_TAR_COMPRESSION_TOOL_BZIP2]='"bzip2" "BZIP2"'
 MENU_FI[$MENU_CONFIG_TAR_COMPRESSION_TOOL_BZIP2]='"bzip2" "BZIP2"'
 MENU_FR[$MENU_CONFIG_TAR_COMPRESSION_TOOL_BZIP2]='"bzip2" "BZIP2"'
 MENU_ZH[$MENU_CONFIG_TAR_COMPRESSION_TOOL_BZIP2]='"bzip2" "BZIP2"'
+MENU_ES[$MENU_CONFIG_TAR_COMPRESSION_TOOL_BZIP2]='"bzip2" "BZIP2"'
+MENU_IT[$MENU_CONFIG_TAR_COMPRESSION_TOOL_BZIP2]='"bzip2" "BZIP2"'
 
 MENU_CONFIG_TAR_COMPRESSION_TOOL_LZ4=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZ4]='"lz4" "LZ4"'
@@ -1954,13 +2359,17 @@ MENU_DE[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZ4]='"lz4" "LZ4"'
 MENU_FI[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZ4]='"lz4" "LZ4"'
 MENU_FR[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZ4]='"lz4" "LZ4"'
 MENU_ZH[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZ4]='"lz4" "LZ4"'
+MENU_ES[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZ4]='"lz4" "LZ4"'
+MENU_IT[$MENU_CONFIG_TAR_COMPRESSION_TOOL_LZ4]='"lz4" "LZ4"'
 
 MENU_CONFIG_TYPE_DD=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TYPE_DD]='"dd" "Backup with dd and a restore on Windows is also possible"'
 MENU_DE[$MENU_CONFIG_TYPE_DD]='"dd" "Sichere mit dd und eine Wiederherstellung unter Windows ist auch möglich"'
 MENU_FI[$MENU_CONFIG_TYPE_DD]='"dd" "dd-varmuuskopio, mahdollistaa palautuksen Windowsissa"'
-MENU_FR[$MENU_CONFIG_TYPE_DD]='"dd" "Sauvegarder avec dd et restaurer sous Windows"'
-MENU_ZH[$MENU_CONFIG_TYPE_DD]='"dd" "使用dd备份并且在Windows上恢复"'
+MENU_FR[$MENU_CONFIG_TYPE_DD]='"dd" "Sauvegarde avec dd, restauration sous Windows également possible"'
+MENU_ZH[$MENU_CONFIG_TYPE_DD]='"dd" "使用dd备份, 也可以在Windows上恢复"'
+MENU_ES[$MENU_CONFIG_TYPE_DD]='"dd" "Copia de seguridad con dd; también se puede restaurar en Windows"'
+MENU_IT[$MENU_CONFIG_TYPE_DD]='"dd" "Backup con dd; è possibile anche un ripristino su Windows"'
 
 MENU_CONFIG_TYPE_TAR=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TYPE_TAR]='"tar" "Backup with tar"'
@@ -1968,13 +2377,17 @@ MENU_DE[$MENU_CONFIG_TYPE_TAR]='"tar" "Sichere mit tar"'
 MENU_FI[$MENU_CONFIG_TYPE_TAR]='"tar" "tar-varmuuskopio"'
 MENU_FR[$MENU_CONFIG_TYPE_TAR]='"tar" "Sauvegarde avec tar"'
 MENU_ZH[$MENU_CONFIG_TYPE_TAR]='"tar" "使用tar备份"'
+MENU_ES[$MENU_CONFIG_TYPE_TAR]='"tar" "Copia de seguridad con tar"'
+MENU_IT[$MENU_CONFIG_TYPE_TAR]='"tar" "Backup con tar"'
 
 MENU_CONFIG_TYPE_RSYNC=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TYPE_RSYNC]='"rsync" "Backup with rsync and use hardlinks"'
 MENU_DE[$MENU_CONFIG_TYPE_RSYNC]='"rsync" "Sichere mit rsync und benutze Hardlinks"'
 MENU_FI[$MENU_CONFIG_TYPE_RSYNC]='"rsync" "rsync-varmuuskopio kovilla linkeillä"'
 MENU_FR[$MENU_CONFIG_TYPE_RSYNC]='"rsync" "Sauvegarde avec rsync et liens physiques"'
-MENU_ZH[$MENU_CONFIG_TYPE_RSYNC]='"rsync" "使用rsync备份并使用硬链接"'
+MENU_ZH[$MENU_CONFIG_TYPE_RSYNC]='"rsync" "使用rsync和硬链接备份"'
+MENU_ES[$MENU_CONFIG_TYPE_RSYNC]='"rsync" "Copia de seguridad con rsync usando enlaces duros"'
+MENU_IT[$MENU_CONFIG_TYPE_RSYNC]='"rsync" "Backup con rsync usando hardlink"'
 
 
 
@@ -1984,34 +2397,46 @@ MENU_DE[$MENU_CONFIG_TYPE_DD_NA]='"" "Sichern mit dd nicht möglich bei diesem M
 MENU_FI[$MENU_CONFIG_TYPE_DD_NA]='"" "DD-varmuuskopio ei ole mahdollista tässä tilassa"'
 MENU_FR[$MENU_CONFIG_TYPE_DD_NA]='"" "Un enregistrement avec dd ne peut se faire dans ce mode"'
 MENU_ZH[$MENU_CONFIG_TYPE_DD_NA]='"" "此模式不可使用dd备份"'
+MENU_ES[$MENU_CONFIG_TYPE_DD_NA]='"" "La copia de seguridad con dd no es posible en este modo"'
+MENU_IT[$MENU_CONFIG_TYPE_DD_NA]='"" "Backup con dd non possibile in questa modalità"'
 
 MENU_CONFIG_COMPRESS_OFF=$((MCNT++))
 MENU_EN[$MENU_CONFIG_COMPRESS_OFF]='"off" "No compression"'
 MENU_DE[$MENU_CONFIG_COMPRESS_OFF]='"aus" "Keine Komprimierung"'
-MENU_FI[$MENU_CONFIG_COMPRESS_OFF]='"pois" "Ei pakkausta"'
-MENU_FR[$MENU_CONFIG_COMPRESS_OFF]='"non" "Pas de compression"'
-MENU_ZH[$MENU_CONFIG_COMPRESS_OFF]='"关" "不压缩"'
+MENU_FI[$MENU_CONFIG_COMPRESS_OFF]='"off" "Ei pakkausta"'
+MENU_FR[$MENU_CONFIG_COMPRESS_OFF]='"off" "Pas de compression"'
+MENU_ZH[$MENU_CONFIG_COMPRESS_OFF]='"off" "不压缩"'
+MENU_ES[$MENU_CONFIG_COMPRESS_OFF]='"off" "Sin compresión"'
+MENU_IT[$MENU_CONFIG_COMPRESS_OFF]='"off" "Nessuna compressione"'
 
 MENU_CONFIG_COMPRESS_ON=$((MCNT++))
 MENU_EN[$MENU_CONFIG_COMPRESS_ON]='"on" "$COMPRESSION_TYPE compression"'
 MENU_DE[$MENU_CONFIG_COMPRESS_ON]='"an" "$COMPRESSION_TYPE Kompression"'
-MENU_FI[$MENU_CONFIG_COMPRESS_ON]='"päällä" "$COMPRESSION_TYPE-pakkaus"'
-MENU_FR[$MENU_CONFIG_COMPRESS_ON]='"oui" "Compression $COMPRESSION_TYPE"'
-MENU_ZH[$MENU_CONFIG_COMPRESS_ON]='"开" "$COMPRESSION_TYPE 压缩"'
+MENU_FI[$MENU_CONFIG_COMPRESS_ON]='"on" "$COMPRESSION_TYPE-pakkaus"'
+MENU_FR[$MENU_CONFIG_COMPRESS_ON]='"on" "Compression $COMPRESSION_TYPE"'
+MENU_ZH[$MENU_CONFIG_COMPRESS_ON]='"on" "$COMPRESSION_TYPE 压缩"'
+MENU_ES[$MENU_CONFIG_COMPRESS_ON]='"on" "Compresión $COMPRESSION_TYPE"'
+MENU_IT[$MENU_CONFIG_COMPRESS_ON]='"on" "Compressione $COMPRESSION_TYPE"'
 
 MENU_DAYS_SHORT=$((MCNT++))
 MENU_EN[$MENU_DAYS_SHORT]='"Daily" "Sun" "Mon" "Tue" "Wed" "Thu" "Fri" "Sat"'
 MENU_DE[$MENU_DAYS_SHORT]='"Täglich" "So" "Mo" "Di" "Mi" "Do" "Fr" "Sa"'
 MENU_FI[$MENU_DAYS_SHORT]='"Päivittäin" "Su" "Ma" "Ti" "Ke" "To" "Pe" "La"'
 MENU_FR[$MENU_DAYS_SHORT]='"Journalier" "Di" "Lu" "Ma" "Me" "Je" "Ve" "Sa"'
-MENU_ZH[$MENU_DAYS_SHORT]='"Daily" "Sun" "Mon" "Tue" "Wed" "Thu" "Fri" "Sat"'
+MENU_ZH[$MENU_DAYS_SHORT]='"每天" "周日" "周一" "周二" "周三" "周四" "周五" "周六"'
+MENU_ES[$MENU_DAYS_SHORT]='"Diario" "Dom" "Lun" "Mar" "Mié" "Jue" "Vie" "Sáb"'
+MENU_IT[$MENU_DAYS_SHORT]='"Giornaliero" "Dom" "Lun" "Mar" "Mer" "Gio" "Ven" "Sab"'
 
 MENU_DAYS_LONG=$((MCNT++))
 MENU_EN[$MENU_DAYS_LONG]='"Daily" "Sunday" "Monday" "Tuesday" "Wednesday" "Thursday" "Friday" "Saturday"'
 MENU_DE[$MENU_DAYS_LONG]='"Täglich" "Sonntag" "Montag" "Dienstag" "Mittwoch" "Donnerstag" "Freitag" "Samstag"'
 MENU_FI[$MENU_DAYS_LONG]='"Päivittäin" "Sunnuntai" "Maanantai" "Tiistai" "Keskiviikko" "Torstai" "Perjantai" "Lauantai"'
 MENU_FR[$MENU_DAYS_LONG]='"Journalier" "Dimanche" "Lundi" "Mardi" "Mercredi" "Jeudi" "Vendredi" "Samedi"'
-MENU_ZH[$MENU_DAYS_LONG]='"Daily" "Sunday" "Monday" "Tuesday" "Wednesday" "Thursday" "Friday" "Saturday"'
+MENU_ZH[$MENU_DAYS_LONG]='"每天" "星期日" "星期一" "星期二" "星期三" "星期四" "星期五" "星期六"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ES[$MENU_DAYS_LONG]='"Diario" "Domingo" "Lunes" "Martes" "Miércoles" "Jueves" "Viernes" "Sábado"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_IT[$MENU_DAYS_LONG]='"Giornaliero" "Domenica" "Lunedì" "Martedì" "Mercoledì" "Giovedì" "Venerdì" "Sabato"'
 
 MENU_PACKAGE_UPDATE=$((MCNT++))
 MENU_EN[$MENU_PACKAGE_UPDATE]='"P1" "Update current release"'
@@ -2280,37 +2705,82 @@ function finished() {
 	:
 }
 
-function displayWidth() { # text - columns of one line of text on the screen, e.g. 2 for a Chinese character
-	if [[ "$1" == *[!\ -~]* ]]; then
-		wc -L <<< "$1"
+function charWidth() { # <char> - sets CHAR_WIDTH to the columns of the character on the screen: 2 for Chinese, 0 for combining characters
+	local c="$1" cp
+	if [[ "$c" == [\ -~] ]]; then
+		CHAR_WIDTH=1
+		return
+	fi
+	printf -v cp '%d' "'$c"
+	if (( (cp >= 0x1100 && cp <= 0x115F) || (cp >= 0x2E80 && cp <= 0xA4CF && cp != 0x303F) || (cp >= 0xAC00 && cp <= 0xD7A3) \
+		|| (cp >= 0xF900 && cp <= 0xFAFF) || (cp >= 0xFE30 && cp <= 0xFE4F) || (cp >= 0xFF00 && cp <= 0xFF60) \
+		|| (cp >= 0xFFE0 && cp <= 0xFFE6) || (cp >= 0x1F300 && cp <= 0x1F64F) || (cp >= 0x1F900 && cp <= 0x1F9FF) \
+		|| (cp >= 0x20000 && cp <= 0x3FFFD) )); then
+		CHAR_WIDTH=2
+	elif (( (cp >= 0x0300 && cp <= 0x036F) || (cp >= 0x200B && cp <= 0x200F) )); then
+		CHAR_WIDTH=0
 	else
-		echo "${#1}"
+		CHAR_WIDTH=1
 	fi
 }
 
-function center() { # <columns of the window> <text> - centers every line, lines which are too long are wrapped
-	local columns=$(( $1 - 4 )) line word part width	# without border and margin of the window
-	local -a words lines
+# Centers every line of the text in a whiptail window. Lines which are too long are wrapped before, otherwise whiptail
+# wraps them and the following lines start at the left border. Lines are wrapped at blanks and between Chinese characters,
+# but not before punctuation, e.g. 失败.
+function center() { # <columns of the window> <text>
+	local columns=$(( $1 - 4 )) # whiptail uses 2 columns on each side for border and margin
+	local line c i cur curWidth brk brkWidth prevWide rest out isNoLineStart
+	local -a lines
+	local noLineStart='[.,;:!?)%，。、；：！？）》」』】]'
 	shift 1
+
 	while IFS= read -r line; do
-		lines=("$line")
-		if (( $(displayWidth "$line") > columns )); then
-			read -r -a words <<< "$line"
-			lines=() part=""
-			for word in "${words[@]}"; do
-				if [[ -n "$part" ]] && (( $(displayWidth "$part $word") > columns )); then
-					lines+=("$part")
-					part="$word"
-				else
-					part="${part:+$part }$word"
+		line="${line#"${line%%[! ]*}"}" # leading blanks
+		line="${line%"${line##*[! ]}"}" # trailing blanks
+		lines=() cur="" curWidth=0 brk=0 brkWidth=0 prevWide=0
+		for (( i = 0; i < ${#line}; i++ )); do
+			c="${line:i:1}"
+			charWidth "$c"
+			isNoLineStart=0
+			# shellcheck disable=SC2053 # noLineStart is a pattern
+			[[ "$c" == $noLineStart ]] && isNoLineStart=1
+			if [[ "$c" == " " ]]; then
+				(( curWidth == 0 )) && continue # no blank at the begin of a wrapped line
+				brk=${#cur} brkWidth=$curWidth prevWide=0
+			elif (( (CHAR_WIDTH == 2 || prevWide) && curWidth > 0 && ! isNoLineStart )); then
+				brk=${#cur} brkWidth=$curWidth
+			fi
+			if (( curWidth > 0 && curWidth + CHAR_WIDTH > columns )); then
+				if (( brk > 0 )); then
+					out="${cur:0:brk}"
+					rest="${cur:brk}"
+					lines+=("${out%"${out##*[! ]}"}")
+					cur="${rest#"${rest%%[! ]*}"}"
+					curWidth=$(( curWidth - brkWidth - (${#rest} - ${#cur}) ))
+				else # no place to wrap: cut it
+					lines+=("$cur")
+					cur="" curWidth=0
 				fi
+				brk=0 brkWidth=0
+				[[ "$c" == " " ]] && continue
+			fi
+			cur+="$c"
+			(( curWidth += CHAR_WIDTH ))
+			(( prevWide = CHAR_WIDTH == 2 ))
+		done
+		lines+=("$cur")
+
+		for out in "${lines[@]}"; do
+			if [[ -z "$out" ]]; then
+				echo
+				continue
+			fi
+			curWidth=0
+			for (( i = 0; i < ${#out}; i++ )); do
+				charWidth "${out:i:1}"
+				(( curWidth += CHAR_WIDTH ))
 			done
-			lines+=("$part")
-		fi
-		for part in "${lines[@]}"; do
-			part="${part#"${part%%[! ]*}"}"		# leading blanks
-			width="$(displayWidth "$part")"
-			printf '%*s%s\n' $(( width < columns ? (columns - width) / 2 : 0 )) "" "$part"
+			printf '%*s%s\n' $(( curWidth < columns ? (columns - curWidth) / 2 : 0 )) "" "$out"
 		done
 	done <<< "$*"
 }
@@ -3195,7 +3665,7 @@ function parseConfig() {
 
 	if (( ! $CONFIG_PARSED )); then
 
-		matches=$(grep -E "DEFAULT_(MSG_LEVEL|KEEPBACKUPS|BACKUPPATH|BACKUPTYPE|ZIP_BACKUP|PARTITIONBASED_BACKUP|PARTITIONS_TO_BACKUP|LANGUAGE|STARTSERVICES|STOPSERVICES|EMAIL|MAIL_PROGRAM|SMART_RECYCLE|SMART_RECYCLE_DRYRUN|SMART_RECYCLE_OPTIONS|RESIZE_FS|TAR_COMPRESSION_TOOL)=" "$CONFIG_ABS_FILE")
+		matches=$(grep -E "DEFAULT_(MSG_LEVEL|KEEPBACKUPS|BACKUPPATH|BACKUPTYPE|ZIP_BACKUP|PARTITIONBASED_BACKUP|PARTITIONS_TO_BACKUP|LANGUAGE|STARTSERVICES|STOPSERVICES|EMAIL|MAIL_PROGRAM|SMART_RECYCLE|SMART_RECYCLE_DRYRUN|SMART_RECYCLE_OPTIONS|RESIZE_FS|TAR_COMPRESSION_TOOL|CLONE_DEVICE|CLONE_PARTUUID)=" "$CONFIG_ABS_FILE")
 		while IFS="=" read key value; do
 			key=${key//\"/}
 			key=${key/DEFAULT/CONFIG}
@@ -4940,12 +5410,12 @@ function config_service_sequence_do() {
 		done
 
 		local m; m="$(getMessageText $MSG_SEQUENCE_OK)"
-		local t; t=$(center $WINDOW_COLS_WIDE "$m")
+		local t; t=$(center $(( WT_WIDTH / 2 )) "$m")
 		local y; y="$(getMessageText $BUTTON_YES)"
 		local n; n="$(getMessageText $BUTTON_NO)"
 		local tt; tt="$(getMessageText $TITLE_CONFIRM)"
 
-		ANSWER=$(whiptail --notags --checklist "$m" --title "$tt" --ok-button "$o1" --cancel-button "$c1" $WT_HEIGHT $(($WT_WIDTH/2)) 7 \
+		ANSWER=$(whiptail --notags --checklist "$t" --title "$tt" --ok-button "$o1" --cancel-button "$c1" $WT_HEIGHT $(($WT_WIDTH/2)) 7 \
 			"${tl[@]}" \
 			3>&1 1>&2 2>&3)
 		if [ $? -eq 0 ]; then
@@ -5948,7 +6418,7 @@ function systemd_update_do() {
 	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME systemd configuration" "Configure systemd timer")
 	progressbar_do "UPDATE_DESCRIPTION" "Updating $RASPIBACKUP_NAME systemd configuration" systemd_update_execute systemd_timer_execute
 
-	systemd-analyze verify ${SYSTEMD_DIR}/${RASPIBACKUP_NAME}.* &>>"$LOG_FILE"
+	find "${SYSTEMD_DIR}" -maxdepth 1 -type f -name "${RASPIBACKUP_NAME}.*" -exec systemd-analyze verify {} + &>>"$LOG_FILE"
 
 	local rc=$?
 	if (( $rc )); then

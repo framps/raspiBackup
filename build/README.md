@@ -1050,10 +1050,10 @@ publish the current code there once after the first package release, and with ev
 which should be announced to them:
 
 ```
-# 1. Use a version higher than the one of the installations without apt (0.7.4):
+# 1. Use a version higher than the ones of the installations without apt (0.7.4.1, e.g. 0.7.5):
 #    VERSION in raspiBackup.sh and VERSION in properties/raspiBackup.properties. Commit and push them.
 #    publish.sh inserts VERSION of raspiBackup.sh into raspiBackupInstallUI.sh and as
-#    VERSION_INSTALLER into the properties, it's higher than the installer 0.5 out there.
+#    VERSION_INSTALLER into the properties, it's higher than the installer 0.5.1 out there.
 
 # 2. Publish raspiBackup.sh, raspiBackupConfig.sh (also as raspiBackupInstallUI.sh),
 #    the config templates and raspiBackup.properties into published/ and commit them on master

@@ -7,9 +7,13 @@
 ![](https://img.shields.io/github/last-commit/framps/raspiBackup.svg?style=flat) 
 ![](https://img.shields.io/github/stars/framps/raspiBackup?style=flat) 
 
-#### A high level summary is available on [this page](https://raspibackup.linux-tips-and-tricks.de/en/home/).
+## Quick links
 
-#### The complete raspiBackup documentation is available on [this page](https://framps.github.io/raspiBackupDoc)
+[One pager](https://raspibackup.linux-tips-and-tricks.de/en/home/)
+
+[Comprehensive Documentation](https://framps.github.io/raspiBackupDoc)
+
+## Features
 
 * Primary features
   * Unattended full or incremental system backup with no shutdown of the system.
@@ -20,6 +24,7 @@
   * No manual intervention required. Backups are created via systemd timer over night.
   * Important services can be stopped before starting the backup and will be restarted when the backup finished.
   * Any device mountable on Linux can be used as backup space (local USB disk, remote nfs drive, remote samba share, remote ssh server using sshfs, remote ftp server using curlftpfs, webdav drive using davfs, ...).
+  * A local clone device can be synced with latest backup
   * Supported storage devices
     * SD card
     * eMMC
@@ -36,8 +41,8 @@
   * Number of backup versions to keep configurable either for sum of backups or on individual backup types
   * Smart recycle backup strategy available (e.g. save backups of last 7 days, last 4 weeks, last 12 months and last n years) - also known as grandfather, father and son backup rotation principle. The smart recycle strategy algorithm was inspired by Manuel Dewalds great article [Automating backups on a Raspberry Pi NAS](https://opensource.com/article/18/8/automate-backups-raspberry-pi)
   * Manual backups allow to create a kind of snapshot (so called raspiBackup snapshots) of the system just before major updates are done on
-* Possible to synchronize a clone device with latest backup
-  * If it's important to get the system up and running again immediately without any manual backup restore, raspiBackup can synchronize at the end of the backup run the just created backup with any device. The device then can be used immediately in the event of an unexpected system failure to boot up the system again.
+* Backup created can be synced with a local connected clone device
+  * In case it's important to get the system up and running again immediately without any manual backup restore, raspiBackup can synchronize at the end of the backup run the just created backup with any local attached device, for example an SD card. The device then can be used immediately in the event of an unexpected system failure to boot up the system again.
 * Linux backup tools used
   * Standard Linux backup tools dd, tar and rsync can be used to create a backup.
   * dd and tar are full backups. rsync uses hardlinks for incremental backups.
@@ -51,6 +56,8 @@
     * Finnish ([teemue](https://github.com/teemue))
     * Chinese ([GoogleBeEvil](https://github.com/GoogleBeEvil))
     * French ([mgrafr](https://github.com/mgrafr))
+    * Italien (Messages translated by Claude)
+    * Spanish (Messages translated by Claude)
     * Many thanks to the folks above who translated raspiBackup messages into their native language 👍 
       * Any translation help to add other languages to raspiBackup is greatly appreciated. Please read [this page](https://framps.github.io/raspiBackupDoc/de/local-language-support-for-languages-other-than-de-and-en-l10n.html)
   * More than 270 messages inform about
