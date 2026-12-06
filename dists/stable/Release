@@ -2,7 +2,7 @@ Acquire-By-Hash: yes
 Architectures: armhf arm64 amd64 i386
 Codename: stable
 Components: main
-Date: Sun, 06 Dec 2026 21:05:35 +0000
+Date: Sun, 06 Dec 2026 21:14:28 +0000
 Description: raspiBackup - Backup your Raspberry Pi systems
 Label: raspiBackup
 Origin: raspiBackup
