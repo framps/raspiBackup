@@ -59,7 +59,7 @@ def command(cmd):
         if "raspibackup=" in rest:
             return "apt install =ver"
         if re.search(r"(^|\s)-t\s+\S+", rest):
-            return "apt install -t beta"
+            return "apt install -t prerelease"
         if "raspibackup/" in rest:
             return "apt install /stable"
         return "apt install"
@@ -71,7 +71,7 @@ def command(cmd):
 # e.g. by unattended-upgrades. apt install of a version and apt purge only prepare a state for the next check.
 USER_COMMANDS = {
     "-U": "-U · M3 P1", "-R": "-R · M3 P2", "-p": "-p · M3 P3", "-S": "-S · M3 P4", "-V": "-V · M3 P5",
-    "apt install -t beta": "-p · M3 P3", "apt install /stable": "-S · M3 P4",
+    "apt install -t prerelease": "-p · M3 P3", "apt install /stable": "-S · M3 P4",
     "apt upgrade": "system update",
     "apt install =ver": "test setup", "apt install": "test setup", "apt purge": "test setup", "apt remove": "test setup",
 }

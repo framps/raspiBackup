@@ -57,8 +57,12 @@ Called without options it starts an interactive
 .BR whiptail (1)
 user interface with the following main menu entries:
 .TP
-.B M1 About and useful links
-Version information and links to the documentation.
+.B M1 Language
+Language of
+.B raspiBackupConfig
+and of the messages of
+.BR raspiBackup .
+It's saved in the configuration.
 .TP
 .B M2 Configure major options
 Configure the language, backup path, backup type, backup mode, number of backups to keep
@@ -69,7 +73,7 @@ regular backup (enable or disable it, weekday and time).
 .B M3 Manage versions
 Update
 .BR raspiBackup ,
-revert it to the previous release, install a beta or any other version.
+revert it to the previous release, install or revert a pre-release or install any other version.
 .TP
 .B M4 Uninstall raspiBackup
 Uninstall
@@ -77,6 +81,9 @@ Uninstall
 with
 .BR apt-get (8)
 and remove the apt repository.
+.TP
+.B M9 About and useful links
+Version information and links to the documentation.
 .PP
 Regular backups are run either by a
 .BR systemd (1)
@@ -99,7 +106,7 @@ apt repository, but it isn't in any suite of the repository: apt never offers it
 It's installed only if it's signed with the key of the repository.
 Afterwards the package is held, so neither
 .B apt-get upgrade
-nor a newer hotfix or beta replaces the fix.
+nor a newer hotfix or pre-release replaces the fix.
 Use
 .B \-F
 again to install a newer fix of the same branch,
@@ -108,7 +115,7 @@ to go back to the release, and
 .B \-U
 to install the release which contains the fix as soon as it's published.
 .B \-U
-installs the newest release then, never a beta.
+installs the newest release then, never a pre-release.
 Only available if
 .B raspiBackup
 is installed as Debian package
@@ -208,7 +215,7 @@ Unattended update of
 with
 .BR apt-get (8)
 to the latest version.
-An installed beta is updated to the latest beta or to the release which follows it.
+An installed pre-release is updated to the latest pre-release or to the release which follows it.
 If the installed version is held because it was reverted in the update menu or with
 .BR \-R ,
 .B \-U
@@ -238,7 +245,7 @@ of raspiBackup or like the version of the package, e.g.
 .B 0.7.5-beta1
 or
 .BR 0.7.5~beta1 .
-It's held unless it's the latest release or the latest beta and newer than the release, so
+It's held unless it's the latest release or the latest pre-release and newer than the release, so
 .B apt upgrade
 doesn't update it until it's updated with
 .B \-U
@@ -333,7 +340,7 @@ Install the key, add the repository and install the package:
 .B sudo tee /etc/apt/sources.list.d/raspibackup.sources <<EOF
 .B Types: deb
 .B URIs: https://framps.github.io/raspiBackup
-.B Suites: stable beta
+.B Suites: stable prerelease
 .B Components: main
 .B Signed\-By: /usr/share/keyrings/raspibackup\-archive\-keyring.gpg
 .B EOF
@@ -358,17 +365,19 @@ To upgrade only
 .B sudo apt install \-\-only\-upgrade raspibackup
 .fi
 .RE
-.SS Install a beta
-Betas are installed only on request. Once a beta is installed, upgrades
-install newer betas and finally the next release.
+.SS Install a pre-release
+Pre-releases (release candidates, betas and alphas) are in the suite
+.B beta
+and are installed only on request. Once a pre-release is installed, upgrades
+install newer pre-releases and finally the next release.
 .PP
 .RS
 .nf
 .B sudo apt update
-.B sudo apt install \-t beta raspibackup
+.B sudo apt install \-t prerelease raspibackup
 .fi
 .RE
-.SS Uninstall a beta
+.SS Uninstall a pre-release
 Revert to the current release:
 .PP
 .RS

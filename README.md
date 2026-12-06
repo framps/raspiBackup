@@ -141,7 +141,7 @@ sudo install -m 644 raspibackup-archive-keyring.gpg /usr/share/keyrings/raspibac
 sudo tee /etc/apt/sources.list.d/raspibackup.sources > /dev/null <<EOF
 Types: deb
 URIs: https://framps.github.io/raspiBackup
-Suites: stable beta
+Suites: stable prerelease
 Components: main
 Signed-By: /usr/share/keyrings/raspibackup-archive-keyring.gpg
 EOF
@@ -149,13 +149,13 @@ sudo apt-get update
 sudo apt-get install raspibackup
 ```
 
-#### Betas
+#### Pre-releases
 
-The repository has the suites `stable` and `beta`. Betas are installed only on request. Once a beta is installed, upgrades install newer betas and finally the next release.
+The repository has the suites `stable` and `prerelease`. Pre-releases (release candidates, betas and alphas) are installed only on request. Once a pre-release is installed, upgrades install newer pre-releases and finally the next release.
 
 ```
 sudo apt-get update
-sudo apt-get install -t beta raspibackup       # install the latest beta
+sudo apt-get install -t prerelease raspibackup       # install the latest pre-release
 sudo apt-get install raspibackup/stable        # back to the current release
 ```
 

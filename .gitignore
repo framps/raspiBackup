@@ -19,3 +19,4 @@ Session.vim
 .cdprc
 packageTest-results/
 CLAUDE.md
+__pycache__/

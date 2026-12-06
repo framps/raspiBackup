@@ -2,7 +2,7 @@
 #
 # Regressiontest of raspiBackupConfig: functions which don't need a dialog.
 # Versions, days of the timer, configuration update and merge, cron and systemd timer update,
-# masquerading of the log and the actions of the unattended options -i -U -R -m -u.
+# masquerading of the log and the actions of the unattended options -i -U -R -p -S -V -F -m -u.
 # apt-cache, dpkg-query, systemctl and all functions which change the system are replaced by stubs,
 # all files are created in a temporary directory, so neither root nor a repository is needed.
 #
@@ -16,6 +16,8 @@ TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 LOG_FILE="$TMP/raspiBackupConfig.log"
 TEMPLATE_EN="../../../config/raspiBackup_en.conf"
+FILE_TO_INSTALL_ABS_PATH="$TMP/bin"	# -u lists own files of these directories, not of the system
+CONFIG_FILE_ABS_PATH="$TMP/etc"
 
 error=0
 checks=0
@@ -53,27 +55,18 @@ assertEquals "compare missing parts are 0" "0" "$(compareVersions 0.7 0.7.0)"
 assertEquals "compare four parts" "-1" "$(compareVersions 0.6.3 0.6.3.1)"
 assertEquals "compare ignores suffix" "0" "$(compareVersions 0.7.5-beta1 0.7.5)"
 
-# --- isNewerVersion: 0 update available, 1 current is latest, 2 current is newer
-
-assertRc "update available" 0 isNewerVersion 0.7.4 0.7.5
-assertRc "current is latest" 1 isNewerVersion 0.7.5 0.7.5
-assertRc "current is newer" 2 isNewerVersion 0.7.6 0.7.5
-assertRc "unknown current version" 1 isNewerVersion "" 0.7.5
-assertRc "unknown available version" 1 isNewerVersion 0.7.5 ""
-assertRc "update of older version with suffix" 0 isNewerVersion 0.7.4-beta 0.7.5
-assertRc "beta is replaced by release" 0 isNewerVersion 0.7.5-beta 0.7.5
-assertRc "beta with number is replaced by release" 0 isNewerVersion 0.7.5-beta1 0.7.5
-assertRc "development version is replaced by release" 0 isNewerVersion 0.7.5-dev 0.7.5
-assertRc "hotfix is kept" 2 isNewerVersion 0.7.5-hotfix 0.7.5
-assertRc "other suffix is latest" 1 isNewerVersion 0.7.5-m1 0.7.5
-assertRc "newer beta is kept" 2 isNewerVersion 0.7.6-beta 0.7.5
-
 # --- versions of the Debian package
 
-assertRc "beta" 0 isBetaVersion 0.7.5~beta1
-assertRc "release isn't a beta" 1 isBetaVersion 0.7.5
-assertRc "hotfix isn't a beta" 1 isBetaVersion 0.7.5-m1
-assertRc "individual fix isn't a beta" 1 isBetaVersion 0.7.5-m2~u972.1
+assertRc "beta is a pre-release" 0 isPreReleaseVersion 0.7.5~beta1
+assertRc "alpha is a pre-release" 0 isPreReleaseVersion 0.7.5~alpha1
+assertRc "rc is a pre-release" 0 isPreReleaseVersion 0.7.5~rc1
+assertRc "release isn't a pre-release" 1 isPreReleaseVersion 0.7.5
+assertRc "hotfix isn't a pre-release" 1 isPreReleaseVersion 0.7.5-m1
+assertRc "fix of a branch isn't a pre-release" 1 isPreReleaseVersion 0.7.5-m1+m972.1
+assertRc "fix of a branch" 0 isFixVersion 0.7.5-m1+m972.1
+assertRc "hotfix isn't a fix of a branch" 1 isFixVersion 0.7.5-m1
+assertEquals "kind of an rc" "rc" "$(preReleaseKind 0.7.5~rc1)"
+assertEquals "kind of a release" "" "$(preReleaseKind 0.7.5)"
 
 if command -v dpkg > /dev/null; then
 	versions="0.7.4 0.7.5~beta1 0.7.5 0.7.5-m2~u972.1 0.7.5-m1 0.7.5-m2"
@@ -83,25 +76,47 @@ if command -v dpkg > /dev/null; then
 	assertEquals "no lower version" "" "$(tr ' ' '\n' <<< "$versions" | highestVersion 0.7.4)"
 	assertEquals "no version" "" "$(highestVersion < /dev/null)"
 
+	assertEquals "newest pre-release of each kind, newest first" "0.7.7~alpha1 0.7.6~rc1 0.7.6~beta2" \
+		"$(printf '%s\n' 0.7.6~alpha1 0.7.6~beta1 0.7.6~beta2 0.7.6~rc1 0.7.7~alpha1 0.7.5 | newestPreReleases 0.7.5 | tr '\n' ' ' | sed 's/ $//')"
+	assertEquals "no pre-release newer than the release" "" "$(printf '%s\n' 0.7.6~beta1 0.7.6~rc1 | newestPreReleases 0.7.6)"
+
 	# stubs of the package database and the repository
-	INSTALLED=""; STABLE=""; BETA=""
+	INSTALLED=""; STABLE=""; PRE_RELEASE=""; CANDIDATE=""; DEPRECATED=""
 	dpkg-query() { echo -n "$INSTALLED"; }
 	apt-cache() {
 		local v
-		[[ "$1" == madison ]] || return 0
-		for v in $STABLE; do echo " $PACKAGE_NAME | $v | https://example.invalid/raspiBackup stable/main all Packages"; done
-		for v in $BETA; do echo " $PACKAGE_NAME | $v | https://example.invalid/raspiBackup beta/main all Packages"; done
+		case "$1" in
+			madison)	# once per architecture like apt-cache, and padded
+				for v in $STABLE; do echo " $PACKAGE_NAME | $v | https://example.invalid/raspiBackup stable/main arm64 Packages"; echo " $PACKAGE_NAME | $v | https://example.invalid/raspiBackup stable/main armhf Packages"; done
+				for v in $PRE_RELEASE; do echo " $PACKAGE_NAME | $v | https://example.invalid/raspiBackup prerelease/main arm64 Packages"; done
+				;;
+			show)
+				for v in $STABLE $PRE_RELEASE; do
+					printf 'Package: %s\nVersion: %s\n' "$PACKAGE_NAME" "$v"
+					[[ " $DEPRECATED " == *" $v "* ]] && echo "Deprecated: yes"
+					echo ""
+				done
+				;;
+			policy) printf '%s:\n  Installed: %s\n  Candidate: %s\n' "$PACKAGE_NAME" "${INSTALLED:-(none)}" "${CANDIDATE:-(none)}" ;;
+		esac
 	}
 
-	checkPackageVersions() { # description installed stable previous beta
+	checkPackageVersions() { # description installed stable previous preRelease - highest versions
 		parsePackageVersions
 		assertEquals "$1: installed" "$2" "$PACKAGE_VERSION_INSTALLED"
 		assertEquals "$1: stable" "$3" "$PACKAGE_VERSION_STABLE"
 		assertEquals "$1: previous" "$4" "$PACKAGE_VERSION_PREVIOUS"
-		assertEquals "$1: beta" "$5" "$PACKAGE_VERSION_BETA"
+		assertEquals "$1: pre-release" "$5" "$PACKAGE_VERSION_PRE_RELEASE"
 	}
 
-	STABLE="0.7.4 0.7.5 0.7.5-m1"; BETA="0.7.6~beta1 0.7.6~beta2"
+	checkOffers() { # description update preRelease revertPreRelease - versions of P1/-U, P3/-p and P4/-S
+		parsePackageVersions
+		assertEquals "$1: P1 -U" "$2" "$PACKAGE_OFFER_UPDATE"
+		assertEquals "$1: P3 -p" "$3" "$PACKAGE_OFFER_PRE_RELEASE"
+		assertEquals "$1: P4 -S" "$4" "$PACKAGE_OFFER_REVERT_PRE_RELEASE"
+	}
+
+	STABLE="0.7.4 0.7.5 0.7.5-m1"; PRE_RELEASE="0.7.6~beta1 0.7.6~beta2"
 	INSTALLED="0.7.5-m1"
 	checkPackageVersions "hotfix installed" "0.7.5-m1" "0.7.5-m1" "0.7.5" "0.7.6~beta2"
 	INSTALLED="0.7.5"
@@ -110,10 +125,33 @@ if command -v dpkg > /dev/null; then
 	checkPackageVersions "oldest release installed" "0.7.4" "0.7.5-m1" "" "0.7.6~beta2"
 	INSTALLED="0.7.6~beta1"
 	checkPackageVersions "beta installed, previous is the release" "0.7.6~beta1" "0.7.5-m1" "" "0.7.6~beta2"
-	INSTALLED="0.7.5-m2~u972.1"
-	checkPackageVersions "individual fix installed" "0.7.5-m2~u972.1" "0.7.5-m1" "0.7.5-m1" "0.7.6~beta2"
-	STABLE=""; BETA=""; INSTALLED=""
+	INSTALLED="0.7.5-m1+m972.1"
+	checkPackageVersions "fix of a branch installed" "0.7.5-m1+m972.1" "0.7.5-m1" "0.7.5-m1" "0.7.6~beta2"
+	STABLE=""; PRE_RELEASE=""; INSTALLED=""
 	checkPackageVersions "nothing available" "" "" "" ""
+
+	# offers of the update menu and the options
+	STABLE="0.7.4 0.7.5 0.7.5-m1"; PRE_RELEASE="0.7.6~alpha1 0.7.6~beta1 0.7.6~rc1"; INSTALLED="0.7.5"; CANDIDATE="0.7.5-m1"
+	checkOffers "release installed" "0.7.5-m1" "0.7.6~rc1" ""
+	PRE_RELEASE="0.7.6~beta2 0.7.6~rc1 0.7.7~alpha1"
+	checkOffers "most current pre-release is the highest one" "0.7.5-m1" "0.7.7~alpha1" ""
+	PRE_RELEASE="0.7.6~beta1 0.7.6~rc1"; DEPRECATED="0.7.6~rc1"
+	checkOffers "deprecated pre-release isn't offered" "0.7.5-m1" "0.7.6~beta1" ""
+	DEPRECATED=""; STABLE="0.7.5 0.7.6"; CANDIDATE="0.7.6"
+	checkOffers "pre-release older than the latest release isn't offered" "0.7.6" "" ""
+	STABLE="0.7.5 0.7.5-m1 0.7.6"; PRE_RELEASE=""; DEPRECATED="0.7.6"
+	checkOffers "deprecated candidate is replaced by the newest version which isn't deprecated" "0.7.5-m1" "" ""
+	DEPRECATED="0.7.5-m1 0.7.6"
+	checkOffers "no update if all newer versions are deprecated" "" "" ""
+	DEPRECATED=""; STABLE="0.7.5"; PRE_RELEASE="0.7.6~beta1 0.7.6~rc1"; INSTALLED="0.7.6~beta1"; CANDIDATE="0.7.6~rc1"
+	checkOffers "pre-release installed" "0.7.6~rc1" "0.7.6~rc1" "0.7.5"
+	INSTALLED="0.7.6~rc1"
+	checkOffers "most current pre-release installed" "" "" "0.7.5"
+	STABLE="0.7.5 0.7.6"; CANDIDATE="0.7.6"
+	checkOffers "pre-release replaced by the release" "0.7.6" "" ""
+	STABLE="0.7.5 0.7.5-m1 0.7.6"; PRE_RELEASE="0.7.7~beta1"; INSTALLED="0.7.5-m1+m972.1"; CANDIDATE="0.7.7~beta1"
+	checkOffers "fix of a branch is updated to the newest release, never to a pre-release" "0.7.6" "0.7.7~beta1" ""
+	STABLE=""; PRE_RELEASE=""; INSTALLED=""; CANDIDATE=""; DEPRECATED=""
 
 	unset -f dpkg-query apt-cache
 else
@@ -356,7 +394,8 @@ FILE_TO_INSTALL_ABS_FILE="$TMP/bin/raspiBackup.sh"
 ACTIONS=()
 for action in check4InternetAvailable repository_add_execute package_install_execute config_update_execute \
 	systemd_install_execute cron_install_execute package_revert_execute package_upgrade_execute \
-	config_merge_package_execute migrate_execute update_installer_execute extensions_uninstall_execute \
+	package_pre_release_execute package_revert_pre_release_execute package_version_option_execute package_fix_execute \
+	config_merge_package_execute migrate_execute extensions_uninstall_execute \
 	systemd_uninstall_execute cron_uninstall_execute package_uninstall_execute config_uninstall_execute \
 	misc_uninstall_execute uninstall_script_execute uninstall_execute repository_remove_execute; do
 	eval "$action() { ACTIONS+=($action); }"
@@ -372,11 +411,16 @@ checkUnattended() { # description option packageMode legacy expectedRc expectedA
 		rm -f "$FILE_TO_INSTALL_ABS_FILE"
 	fi
 	isPackageInstalled() { (( PACKAGE_MODE )); }
-	MODE_INSTALL=0; MODE_UPDATE=0; MODE_REVERT=0; MODE_MERGE=0; MODE_UNINSTALL=0; MODE_UNATTENDED=1
+	MODE_INSTALL=0; MODE_UPDATE=0; MODE_REVERT=0; MODE_PRE_RELEASE=0; MODE_REVERT_PRE_RELEASE=0; MODE_VERSION=0; MODE_FIX=0
+	MODE_MERGE=0; MODE_UNINSTALL=0; MODE_UNATTENDED=1
 	case "$option" in
 		-i) MODE_INSTALL=1 ;;
 		-U) MODE_UPDATE=1 ;;
 		-R) MODE_REVERT=1 ;;
+		-p) MODE_PRE_RELEASE=1 ;;
+		-S) MODE_REVERT_PRE_RELEASE=1 ;;
+		-V) MODE_VERSION=1; VERSION_TARGET="0.7.4" ;;
+		-F) MODE_FIX=1; FIX_BRANCH="m_972" ;;
 		-m) MODE_MERGE=1 ;;
 		-u) MODE_UNINSTALL=1 ;;
 	esac
@@ -408,13 +452,28 @@ checkUnattended "-i migrates installation without apt" -i 0 1 0 check4InternetAv
 checkUnattended "-U migrates installation without apt" -U 0 1 0 check4InternetAvailable migrate_execute
 checkUnattended "-U upgrades package and merges config" -U 1 0 0 \
 	check4InternetAvailable package_upgrade_execute config_merge_package_execute
-checkUnattended "-U without raspiBackup updates the installer" -U 0 0 0 check4InternetAvailable update_installer_execute
+checkUnattended "-U refused without raspiBackup" -U 0 0 1
 checkUnattended "-R reverts package and merges config" -R 1 0 0 \
 	check4InternetAvailable package_revert_execute config_merge_package_execute
 checkUnattended "-R refused without package" -R 0 1 1
+checkUnattended "-p installs pre-release and merges config" -p 1 0 0 \
+	check4InternetAvailable package_pre_release_execute config_merge_package_execute
+checkUnattended "-p refused without package" -p 0 1 1
+checkUnattended "-S reverts pre-release and merges config" -S 1 0 0 \
+	check4InternetAvailable package_revert_pre_release_execute config_merge_package_execute
+checkUnattended "-S refused without package" -S 0 1 1
+checkUnattended "-V installs version and merges config" -V 1 0 0 \
+	check4InternetAvailable package_version_option_execute config_merge_package_execute
+checkUnattended "-V refused without package" -V 0 1 1
+checkUnattended "-F installs fix and merges config" -F 1 0 0 \
+	check4InternetAvailable package_fix_execute config_merge_package_execute
+checkUnattended "-F refused without package" -F 0 1 1
 checkUnattended "-m merges config of package" -m 1 0 0 config_merge_package_execute
 checkUnattended "-m does nothing without package" -m 0 1 0
-checkUnattended "-u uninstalls everything" -u 1 0 0 \
+ASSUME_YES=0	# no terminal: the question is answered with no
+checkUnattended "-u without -y and terminal does nothing" -u 1 0 1
+ASSUME_YES=1
+checkUnattended "-u -y uninstalls everything" -u 1 0 0 \
 	extensions_uninstall_execute systemd_uninstall_execute cron_uninstall_execute package_uninstall_execute \
 	config_uninstall_execute misc_uninstall_execute uninstall_script_execute uninstall_execute repository_remove_execute
 

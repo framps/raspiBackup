@@ -41,7 +41,7 @@ Packages already in the pool are kept, so older versions stay installable
 All packages share one pool but are listed in two suites:
 
     <REPO_SUITE>       (stable) all versions without '~', e.g. 0.7.4, 0.7.4-1, 0.7.4-m1
-    <REPO_BETA_SUITE>  (beta)   all versions with '~', e.g. 0.7.5~beta1, 0.7.5~rc1
+    <REPO_PRE_RELEASE_SUITE>  (beta)   all versions with '~', e.g. 0.7.5~beta1, 0.7.5~rc1
 
 Fixes of branches for one tester (makePackage.sh --fix, e.g. 0.7.4-m1+m972.1) are in no suite.
 They are in 'repo/fixes/<branch>', the file 'latest' there names the newest one.
@@ -51,10 +51,10 @@ Versions listed in DEPRECATED of build.conf get the field 'Deprecated: yes' in t
 raspiBackup warns their users at the start of every run and never reports them, raspiBackupConfig never offers them.
 They stay in the pool, so apt still knows them and the users of a deprecated version get the warning.
 
-The beta suite is marked 'NotAutomatic' and 'ButAutomaticUpgrades'. So apt never
+The pre-release suite is marked 'NotAutomatic' and 'ButAutomaticUpgrades'. So apt never
 installs a beta by itself, but updates an installed beta to newer betas:
 
-    apt-get install -t beta raspibackup     # install the latest beta
+    apt-get install -t prerelease raspibackup     # install the latest pre-release
     apt-get install raspibackup/stable      # revert to the stable version
 
 Chain of trust which is checked by apt on the user's system:
@@ -89,7 +89,7 @@ source ./common.sh
 source ./build.conf
 
 REPO_SUITE="${REPO_SUITE:-stable}"
-REPO_BETA_SUITE="${REPO_BETA_SUITE:-beta}"
+REPO_PRE_RELEASE_SUITE="${REPO_PRE_RELEASE_SUITE:-prerelease}"
 REPO_COMPONENT="${REPO_COMPONENT:-main}"
 REPO_ARCHITECTURES="${REPO_ARCHITECTURES:-armhf arm64 amd64 i386}"
 
@@ -174,13 +174,13 @@ if [[ -n "$(xargs <<< "${DEPRECATED:-}")" ]] ; then
 fi
 
 create_suite() {
-    # $1 suite, $2 "beta" to list only versions with '~', otherwise only the ones without
-    local suite="$1" beta="$2" dist="dists/$1" arch release filter
+    # $1 suite, $2 "pre_release" to list only versions with '~', otherwise only the ones without
+    local suite="$1" pre_release="$2" dist="dists/$1" arch release filter
     local -a options=()
 
-    if [[ "$beta" == beta ]] ; then
+    if [[ "$pre_release" == pre_release ]] ; then
         filter='/(^|\n)Version: [^\n]*~/'
-        # apt installs from this suite only on request (-t beta), but keeps an installed beta updated
+        # apt installs from this suite only on request (-t prerelease), but keeps an installed pre-release updated
         options=(-o APT::FTPArchive::Release::NotAutomatic=yes -o APT::FTPArchive::Release::ButAutomaticUpgrades=yes)
     else
         filter='!/(^|\n)Version: [^\n]*~/'
@@ -230,7 +230,7 @@ create_suite() {
 
 # both suites always exist, raspiBackupInstall.sh adds both to the sources
 create_suite "$REPO_SUITE" stable
-create_suite "$REPO_BETA_SUITE" beta
+create_suite "$REPO_PRE_RELEASE_SUITE" pre_release
 
 # fixes of branches for one tester: in no suite, raspiBackupConfig -F reads the file 'latest' of the branch
 if [[ -d "$REPO/$FIXES_DIR" ]] ; then
@@ -273,7 +273,7 @@ chmod 644 "$REPO/${PACKAGE_NAME}-archive-keyring".*
 show "Verify repository signatures"
 
 keyring="$(realpath "$REPO/${PACKAGE_NAME}-archive-keyring.gpg")"
-for suite in "$REPO_SUITE" "$REPO_BETA_SUITE"; do
+for suite in "$REPO_SUITE" "$REPO_PRE_RELEASE_SUITE"; do
     dist="dists/$suite"
     signer="$(gpgv --status-fd 1 --keyring "$keyring" "$REPO/$dist/InRelease" 2>/dev/null \
         | awk '$2 == "VALIDSIG" { print $NF }')"

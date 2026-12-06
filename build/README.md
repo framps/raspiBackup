@@ -119,15 +119,15 @@ Existing installation:
 
 ```
 sudo apt-get update
-sudo apt-get install -t beta raspibackup
+sudo apt-get install -t prerelease raspibackup
 ```
 
-apt installs the highest version of the suite `beta`, `raspiBackupConfig -p` the most current
+apt installs the highest version of the suite `prerelease`, `raspiBackupConfig -p` the most current
 pre-release. If there is no pre-release in the repository, apt installs the current release instead.
 
-Installations made before the beta suite existed have only `Suites: stable` in
-`/etc/apt/sources.list.d/raspibackup.sources`. Change it to `Suites: stable beta`
-or run `raspiBackupInstall.sh` again. Otherwise apt doesn't know any beta.
+Installations made before the pre-release suite existed have only `Suites: stable` in
+`/etc/apt/sources.list.d/raspibackup.sources`. Change it to `Suites: stable prerelease`
+or run `raspiBackupInstall.sh` again. Otherwise apt doesn't know any pre-release.
 
 Check which version is installed and which ones are available:
 
@@ -143,7 +143,7 @@ sudo apt-get update && sudo apt-get upgrade
 
 A tester gets every newer pre-release and finally the release, e.g.
 `0.7.5~beta1 -> 0.7.5~beta2 -> 0.7.5~rc1 -> 0.7.5`. After the release apt stays on `stable` again.
-To test the next pre-release install it again with `apt-get install -t beta raspibackup`.
+To test the next pre-release install it again with `apt-get install -t prerelease raspibackup`.
 
 #### Revert a pre-release to the current release
 
@@ -153,7 +153,7 @@ sudo apt-get install raspibackup/stable
 ```
 
 apt asks to confirm the downgrade. Afterwards `apt-get upgrade` doesn't install pre-releases any
-more until one is installed again with `-t beta`.
+more until one is installed again with `-t prerelease`.
 
 The configuration `/usr/local/etc/raspiBackup.conf` isn't reverted. If the pre-release updated
 it (`raspiBackupConfig` merges new options), the newer configuration is used by the release:
@@ -167,7 +167,7 @@ The configuration before the last installation is saved as `raspiBackup.conf~`.
 
 Every published version stays in the repository until it is removed with
 `build/publishRepo.sh --remove <version>`, so any older release can be installed again.
-Stable versions are listed in the suite `stable`, beta versions in the suite `beta`.
+Stable versions are listed in the suite `stable`, pre-releases in the suite `prerelease`.
 
 ```
 # on a system with the repository (after sudo apt-get update)
@@ -176,7 +176,7 @@ apt-cache madison raspibackup           # one line per version and suite
 
 # without apt, directly from the published indices
 curl -s https://framps.github.io/raspiBackup/dists/stable/main/binary-amd64/Packages | grep ^Version
-curl -s https://framps.github.io/raspiBackup/dists/beta/main/binary-amd64/Packages   | grep ^Version
+curl -s https://framps.github.io/raspiBackup/dists/prerelease/main/binary-amd64/Packages   | grep ^Version
 ```
 
 #### Revert
@@ -365,7 +365,7 @@ install -m 644 /tmp/raspibackup-archive-keyring.gpg /usr/share/keyrings/raspibac
 cat > /etc/apt/sources.list.d/raspibackup.sources <<EOF
 Types: deb
 URIs: https://framps.github.io/raspiBackup
-Suites: stable beta
+Suites: stable prerelease
 Components: main
 Signed-By: /usr/share/keyrings/raspibackup-archive-keyring.gpg
 EOF
@@ -373,8 +373,8 @@ apt update
 ```
 
 Compare the fingerprint with a second source, see [How the package is verified](#111-how-the-package-is-verified).
-`Signed-By` trusts the key for this repository only. Betas are installed only on request,
-although `beta` is in `Suites:`, see [Beta versions](#14-beta-versions).
+`Signed-By` trusts the key for this repository only. Pre-releases are installed only on request,
+although `prerelease` is in `Suites:`, see [Beta versions](#14-beta-versions).
 
 #### Install and configure
 
@@ -415,8 +415,8 @@ apt install raspibackup=<version>
 #### Betas and other versions
 
 ```
-apt install -t beta raspibackup                     # latest beta, apt upgrade updates it to newer betas and the release
-apt install raspibackup/stable                      # back from a beta to the current release
+apt install -t prerelease raspibackup                     # latest pre-release, apt upgrade updates it to newer pre-releases and the release
+apt install raspibackup/stable                      # back from a pre-release to the current release
 apt list -a raspibackup                             # all versions in the repository
 apt install --allow-downgrades raspibackup=0.7.4    # an older version
 apt-mark hold raspibackup                           # keep it, apt upgrade doesn't replace it any more
@@ -450,14 +450,14 @@ install -m 644 /tmp/raspibackup-archive-keyring.gpg /usr/share/keyrings/raspibac
 cat > /etc/apt/sources.list.d/raspibackup.sources <<EOF
 Types: deb
 URIs: https://framps.github.io/raspiBackup
-Suites: stable beta
+Suites: stable prerelease
 Components: main
 Signed-By: /usr/share/keyrings/raspibackup-archive-keyring.gpg
 EOF
 ```
 
-An existing repository isn't changed. Only if `Suites:` misses `beta`, `raspiBackupConfig` adds it
-before every `apt-get update` (installations made before the beta suite existed).
+An existing repository isn't changed. Only if `Suites:` misses `prerelease`, `raspiBackupConfig` adds it
+before every `apt-get update` (installations made before the pre-release suite existed).
 
 #### Install (`-i`, menu install)
 
@@ -636,7 +636,7 @@ GitHub account and for commits made in the web interface (signed by GitHub's key
 
    `apt-get download` needs the repository added already. Without it download the `.deb`
    listed under `Filename:` in `Packages` from `https://framps.github.io/raspiBackup/`.
-   For a beta use `beta` instead of `stable`.
+   For a pre-release use `prerelease` instead of `stable`.
 
 ---
 
@@ -661,7 +661,7 @@ Check these settings:
 | `GPG_KEYID`     | full fingerprint of the signing key                                  |
 | `GPG_KEY_UID`   | regex, only matching user IDs of the key are published (e.g. `GITHUB-KEY`), empty = all |
 | `REPO_SUITE`    | `stable`, has to match `REPO_SUITE` in `raspiBackupInstall.sh`       |
-| `REPO_BETA_SUITE` | `beta`, has to match `REPO_BETA_SUITE` in `raspiBackupInstall.sh`  |
+| `REPO_PRE_RELEASE_SUITE` | `prerelease`, has to match `REPO_PRE_RELEASE_SUITE` in `raspiBackupInstall.sh`  |
 | `VERSION_RASPIBACKUP` | version inserted into `raspiBackup` and used for the package, empty = `VERSION` of `raspiBackup.sh` |
 | `DEB_REVISION` | Debian revision appended to the package version for a minor fix, e.g. `1` -> `0.7.5-1`, empty = none |
 | `FIXES` | fix branches in the package, e.g. `m_972 m_965`, empty = branches `m_<issue>` merged since the last tag, see [Fix branches in the package](#24-fix-branches-in-the-package) |
@@ -768,7 +768,7 @@ Notes:
 
 | Purpose                           | `VERSION`         | Debian version     | Where                                   |
 |-----------------------------------|-------------------|--------------------|-----------------------------------------|
-| beta, release candidate           | `0.7.6-beta1`     | `0.7.6~beta1`      | suite `beta`, installed only on request |
+| beta, release candidate           | `0.7.6-beta1`     | `0.7.6~beta1`      | suite `prerelease`, installed only on request |
 | release                           | `0.7.5`           | `0.7.5`            | suite `stable`                          |
 | minor fix, not reported          | `0.7.5`           | `0.7.5-1`          | suite `stable`, `DEB_REVISION="1"`      |
 | hotfix for all users              | `0.7.5-m1`        | `0.7.5-m1`         | suite `stable`                          |
@@ -797,9 +797,9 @@ They sort in this order, so every version is replaced by the next public one:
 - Behind the `~` the text is compared alphabetically. That's why `alpha < beta < rc` works,
   but `0.7.6~m972` would sort between `0.7.6~beta1` and `0.7.6~rc1`. Use only `alpha`, `beta`
   and `rc` for pre-releases.
-- `buildRepo.sh` puts every version containing `~` into the suite `beta`.
+- `buildRepo.sh` puts every version containing `~` into the suite `prerelease`.
 - Never use `~` for a fix of a published release: `0.7.5~1` sorts before `0.7.5`, so users of
-  `0.7.5` never get it (only as a downgrade), and it lands in suite `beta`. A fix of `0.7.5` is
+  `0.7.5` never get it (only as a downgrade), and it lands in suite `prerelease`. A fix of `0.7.5` is
   `0.7.5-1` (not reported) or `0.7.5-m1` (reported).
 - Rule of thumb: should the version replace something already published? Then no `~`.
   Should it be replaced by something not published yet? Then `~`.
@@ -809,7 +809,7 @@ They sort in this order, so every version is replaced by the next public one:
 | fix of `0.7.5`, silent                | `0.7.5-1`          | no                           | `apt upgrade`, `raspiBackupConfig -U`, new installation |
 | fix of `0.7.5` for everybody, announced | `0.7.5-m1`       | yes                          | `apt upgrade`, `raspiBackupConfig -U`, new installation |
 | next release                          | `0.7.6`            | yes                          | `apt upgrade`, `raspiBackupConfig -U`, new installation |
-| test version before `0.7.6`           | `0.7.6~beta1`      | as beta available            | `raspiBackupConfig -p`, `apt-get install -t beta`, `raspiBackupInstall.sh --prerelease` |
+| test version before `0.7.6`           | `0.7.6~beta1`      | as beta available            | `raspiBackupConfig -p`, `apt-get install -t prerelease`, `raspiBackupInstall.sh --prerelease` |
 | fix of a branch, tested by one user   | `0.7.5-m1+m972.1`  | no, never offered to others  | the tester with `raspiBackupConfig -F m_972`      |
 
 ### 2.4 Fix branches in the package
@@ -844,14 +844,14 @@ The repository has two suites. Both share the packages in `pool/`:
 | Suite    | Contains                                    | Installed by apt                          |
 |----------|---------------------------------------------|-------------------------------------------|
 | `stable` | releases and hotfixes, e.g. `0.7.4`, `0.7.4-m972` | always, the default                 |
-| `beta`   | all versions containing `~`, e.g. `0.7.5~beta1`, `0.7.5~rc1` | only on request          |
+| `prerelease` | all versions containing `~`, e.g. `0.7.5~beta1`, `0.7.5~rc1` | only on request          |
 
 `buildRepo.sh` sorts the packages into the suites by their version. The `Release` file of
-`beta` is marked `NotAutomatic: yes` and `ButAutomaticUpgrades: yes`. So apt
+`prerelease` is marked `NotAutomatic: yes` and `ButAutomaticUpgrades: yes`. So apt
 
-- never installs a beta by itself, not even with `apt-get upgrade`,
-- installs a beta only with `apt-get install -t beta raspibackup`,
-- keeps an installed beta updated to newer betas and finally to the release.
+- never installs a pre-release by itself, not even with `apt-get upgrade`,
+- installs a pre-release only with `apt-get install -t prerelease raspibackup`,
+- keeps an installed pre-release updated to newer pre-releases and finally to the release.
 
 `makePackage.sh` converts the suffixes `-alpha`, `-beta` and `-rc` of `VERSION` in `raspiBackup.sh`
 to `~alpha`, `~beta` and `~rc`, e.g. `0.7.5-beta1` to `0.7.5~beta1`. A `~` sorts before
@@ -872,14 +872,14 @@ would never be installed on systems running the beta.
 git commit -am "Beta 0.7.5-beta1"
 git push
 
-# 2. Build, sign and add the package to the local repository. It goes into the suite beta.
+# 2. Build, sign and add the package to the local repository. It goes into the suite prerelease.
 build/makePackage.sh
 
 # 3. Publish the repository on GitHub Pages
 build/publishRepo.sh
 
 # 4. Check after one or two minutes that the beta is online
-curl -fsS https://framps.github.io/raspiBackup/dists/beta/main/binary-armhf/Packages | grep ^Version
+curl -fsS https://framps.github.io/raspiBackup/dists/prerelease/main/binary-armhf/Packages | grep ^Version
 ```
 
 Next steps:
@@ -894,7 +894,7 @@ Notes:
 
 - **Every beta build needs a new, higher version** (`beta1`, `beta2`, ...). A rebuild with
   the same version won't reach beta testers.
-- Nothing has to be removed from `beta` after the release. Old betas stay in the repository
+- Nothing has to be removed from `prerelease` after the release. Old betas stay in the repository
   but are never installed again, because the release is newer.
 - To give up a beta, publish the release or a new beta which contains the good code.
   Beta testers can also revert themselves, see below.
@@ -965,7 +965,7 @@ repository, installs it and holds the package. Nothing replaces it then: neither
 releases after the backup, also the release with the fix, and refers to `raspiBackupConfig -U`.
 `-U` installs the newest release then and releases the hold. It never installs a beta, although
 apt's candidate can be a beta: a package installed from a file has the same apt priority as
-the beta suite. `-R` installs the release the fix is based on and holds it, `-F` installs the fix
+the pre-release suite. `-R` installs the release the fix is based on and holds it, `-F` installs the fix
 again. Like before with the fixed `raspiBackup.sh`: if the tester updates with `-U` to an
 unrelated hotfix before the fix is released, the fix is gone. Tell the tester which version
 contains the fix.
@@ -1247,7 +1247,7 @@ On the build machine (`buildhost` stands for its IP address, which `serve` uses 
 cd build/test
 ./testRepo.sh init m_972                  # once: test build directory for branch m_972, build.conf from build/build.conf
 ./testRepo.sh build 0.9.1                 # build the latest commit of m_972 as 0.9.1 into the test repository
-./testRepo.sh build 0.9.2-beta1           # more versions, a beta goes into the suite beta
+./testRepo.sh build 0.9.2-beta1           # more versions, a beta goes into the suite prerelease
 ./testRepo.sh deprecate "0.9.1"           # deprecate versions, "" removes the marks
 ./testRepo.sh build --fix 1               # fix for one tester, VERSION of raspiBackup.sh, e.g. 0.9.2-m_972
 ./testRepo.sh list                        # versions and fixes in the test repository

@@ -145,7 +145,7 @@ list_fixes() {
     local note="${1:-}" path
     sort -V | while read -r path; do
         [[ -z "$path" ]] && continue
-        printf '%-24s %-8s %s\n' "$(sed -E 's/^[^_]*_([^_]*)_.*/\1/' <<< "${path##*/}")" "${path%%/*}" "$note"
+        printf '%-24s %-10s %s\n' "$(sed -E 's/^[^_]*_([^_]*)_.*/\1/' <<< "${path##*/}")" "${path%%/*}" "$note"
     done
 }
 
@@ -166,9 +166,9 @@ list_versions() {
     local note="${1:-}"
     sed -E 's/^[^_]*_([^_]*)_.*/\1/' | sort -u | sort_debian_versions | while read -r version; do
         if [[ "$version" == *~* ]] ; then
-            printf '%-24s %-8s %s\n' "$version" "${REPO_BETA_SUITE:-beta}" "$note"
+            printf '%-24s %-10s %s\n' "$version" "${REPO_PRE_RELEASE_SUITE:-prerelease}" "$note"
         else
-            printf '%-24s %-8s %s\n' "$version" "${REPO_SUITE:-stable}" "$note"
+            printf '%-24s %-10s %s\n' "$version" "${REPO_SUITE:-stable}" "$note"
         fi
     done
 }
@@ -233,11 +233,11 @@ dry_run() {
     while read -r version; do
         name="$(find "$DRY_RUN_DIR" -name "${PACKAGE_NAME}_${version}_*.deb" -printf '%f\n' | head -n 1)"
         suite="${REPO_SUITE:-stable}"
-        [[ "$version" == *~* ]] && suite="${REPO_BETA_SUITE:-beta}"
+        [[ "$version" == *~* ]] && suite="${REPO_PRE_RELEASE_SUITE:-prerelease}"
         note=""
         grep -qxF -- "$name" <<< "$(printf '%s\n' "${published_names[@]}")" || note="(new)"
         is_deprecated "$version" "${DEPRECATED:-}" && note="${note:+$note }deprecated"
-        printf '%-24s %-8s %s\n' "$version" "$suite" "$note"
+        printf '%-24s %-10s %s\n' "$version" "$suite" "$note"
     done < <(find "$DRY_RUN_DIR" -name '*.deb' -printf '%f\n' | sed -E 's/^[^_]*_([^_]*)_.*/\1/' | sort -u | sort_debian_versions)
     if (( ${#removed_versions[@]} > 0 )) ; then
         echo ""

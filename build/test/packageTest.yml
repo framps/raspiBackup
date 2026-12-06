@@ -63,5 +63,6 @@ jobs:
           path: |
             /var/tmp/raspiBackupPkgTest.*.report
             /var/tmp/raspiBackupPkgTest.*.log
+            /var/tmp/raspiBackupPkgTest.*/test.log
           if-no-files-found: ignore
           retention-days: 14

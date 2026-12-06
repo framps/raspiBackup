@@ -532,7 +532,7 @@ news() { # deprecated [skipDeprecated] - messages of the installed raspiBackup a
             sed -n "/^function $f() /,/^}/p" "$RASPIBACKUP"
         done
         cat <<'EOF_NEWS'
-PACKAGE_NAME=raspibackup PACKAGE_SUITE=stable PACKAGE_BETA_SUITE=beta
+PACKAGE_NAME=raspibackup PACKAGE_SUITE=stable PACKAGE_PRE_RELEASE_SUITE=prerelease
 REGRESSION_TEST=1    # no refreshPackageIndex, the test updates the package index
 UPDATE_REMINDER_MAX=3 PACKAGE_UPDATE_REMINDER_FILE=reminder LOG_FILE=/dev/null
 VAR_LIB_DIRECTORY="$(mktemp -d)"
@@ -566,7 +566,7 @@ offers() { # what the update menu M3 of the installed raspiBackupConfig offers, 
     (cd "$WORK" && bash -c 'source "$1" > /dev/null 2>&1 || exit 1
         LOG_FILE=/dev/null
         parsePackageVersions
-        echo "P1 ${PACKAGE_OFFER_UPDATE:--} P2 ${PACKAGE_VERSION_PREVIOUS:--} P3 ${PACKAGE_OFFER_PRE_RELEASE:--} P4 ${PACKAGE_OFFER_REVERT_BETA:--}"' \
+        echo "P1 ${PACKAGE_OFFER_UPDATE:--} P2 ${PACKAGE_VERSION_PREVIOUS:--} P3 ${PACKAGE_OFFER_PRE_RELEASE:--} P4 ${PACKAGE_OFFER_REVERT_PRE_RELEASE:--}"' \
         _ "$RASPIBACKUPCONFIG" 2>> "$LOG")
 }
 
@@ -627,7 +627,7 @@ build() { # version [--no-repo] [--revision <n>] - builds the package with makeP
     done
     debVersion="$(debianVersion "$version")${revision:+-$revision}"
     local where="suite stable"
-    [[ "$debVersion" == *"~"* ]] && where="suite beta"
+    [[ "$debVersion" == *"~"* ]] && where="suite prerelease"
     [[ " ${buildOptions[*]} " == *" --no-repo "* ]] && where=".deb only, not in the repository"
     if [[ "$where" == suite* ]]; then
         step "maintainer: build and publish $debVersion in $where${revision:+ (minor fix $revision of $version)}"
@@ -645,7 +645,7 @@ build() { # version [--no-repo] [--revision <n>] - builds the package with makeP
     [[ "$(dpkg-deb -f "$deb" Version)" == "$debVersion" ]] || abort "$deb has version $(dpkg-deb -f "$deb" Version)"
     cp "$deb" "$deb.sig" "$DEBS/"
     BUILT+=("$(printf '%-22s %s' "$debVersion" "${where%%,*}")")
-    SCRIPT_VERSION[$debVersion]="$version"
+    SCRIPT_VERSION[$debVersion]="$version${revision:+-$revision}"   # like makePackage.sh: 0.9.6 --revision 1 -> 0.9.6-1
 }
 
 buildFix() { # version try - builds try <try> of the fix of a fix branch with makePackage.sh --fix, it's in no suite
@@ -848,7 +848,7 @@ CURRENT_SECTION="beta"
 section "2. Beta update and reversal" "A beta is installed only on request, updated to the next beta, reverted to the release and finally replaced by the next release."
 
 publish "$V_BETA1"
-assertInSuite "$D_BETA1" beta
+assertInSuite "$D_BETA1" prerelease
 assertAvailable "the beta to stable users" "BETAVERSION_AVAILABLE $D_BETA1" "P1 - P2 $V_OLD P3 $D_BETA1 P4 -"
 
 aptUpgrade
@@ -866,8 +866,8 @@ assertInstalled "$D_BETA1"
 assertRc 0 "revert beta to release" rbc -S
 assertInstalled "$V_REL"
 
-step "apt-get install -t beta"
-run apt-get install -y -t beta "$PACKAGE_NAME" || fail "apt-get install -t beta $PACKAGE_NAME"
+step "apt-get install -t prerelease"
+run apt-get install -y -t prerelease "$PACKAGE_NAME" || fail "apt-get install -t prerelease $PACKAGE_NAME"
 assertInstalled "$D_BETA1"
 
 publish "$V_BETA2"
@@ -961,7 +961,7 @@ assertInstalled "$D_TRY2" held
 
 # apt's candidate is the beta now, it has the same priority as the fix installed from a file
 publish "$V_BETA3"
-assertInSuite "$D_BETA3" beta
+assertInSuite "$D_BETA3" prerelease
 aptUpgrade
 assertInstalled "$D_TRY2" held
 assertOffers "the hotfix as update and the beta only as beta to the tester" "P1 $V_FIX2 P2 $V_FIX1 P3 $D_BETA3 P4 -"
@@ -1398,7 +1398,7 @@ fi
 CURRENT_SECTION="pre-release cycle"
 section "9. Pre-release cycle" "alpha1, alpha2, beta1, beta2, rc1, rc2 and the release are published one after the other. Stable users don't get pre-releases, a tester gets each of them and finally the release."
 
-# all pre-releases go into suite beta, VERSION -> Debian version like makePackage.sh: 0.9.11-alpha1 -> 0.9.11~alpha1
+# all pre-releases go into suite prerelease, VERSION -> Debian version like makePackage.sh: 0.9.11-alpha1 -> 0.9.11~alpha1
 V_ALPHA11_1="0.9.11-alpha1";  D_ALPHA11_1="$(debianVersion "$V_ALPHA11_1")"
 V_ALPHA11_2="0.9.11-alpha2";  D_ALPHA11_2="$(debianVersion "$V_ALPHA11_2")"
 V_BETA11_1="0.9.11-beta1";    D_BETA11_1="$(debianVersion "$V_BETA11_1")"
@@ -1421,7 +1421,7 @@ assertInstalled "$V_CONF"
 
 # stable users don't get pre-releases, they are only reported
 publish "$V_ALPHA11_1"
-assertInSuite "$D_ALPHA11_1" beta
+assertInSuite "$D_ALPHA11_1" prerelease
 aptUpgrade
 assertInstalled "$V_CONF"
 assertRc 0 "update doesn't install an alpha" rbc -U
@@ -1435,26 +1435,26 @@ assertInstalled "$D_ALPHA11_1"
 assertNews "no news for alpha tester" "" ""
 
 publish "$V_ALPHA11_2"
-assertInSuite "$D_ALPHA11_2" beta
+assertInSuite "$D_ALPHA11_2" prerelease
 assertNews "newer alpha is reported to alpha tester" "NEW_VERSION_AVAILABLE $D_ALPHA11_2 $D_ALPHA11_1" ""
 assertOffers "the newer alpha to the alpha tester" "P1 $D_ALPHA11_2 P2 - P3 $D_ALPHA11_2 P4 $V_CONF"
 aptUpgrade
 assertInstalled "$D_ALPHA11_2"
 
 publish "$V_BETA11_1"
-assertInSuite "$D_BETA11_1" beta
+assertInSuite "$D_BETA11_1" prerelease
 assertNews "beta is reported to alpha tester" "NEW_VERSION_AVAILABLE $D_BETA11_1 $D_ALPHA11_2" ""
 aptUpgrade
 assertInstalled "$D_BETA11_1"
 
 publish "$V_BETA11_2"
-assertInSuite "$D_BETA11_2" beta
+assertInSuite "$D_BETA11_2" prerelease
 assertNews "newer beta is reported to beta tester" "NEW_VERSION_AVAILABLE $D_BETA11_2 $D_BETA11_1" ""
 assertRc 0 "update beta to newer beta" rbc -U
 assertInstalled "$D_BETA11_2"
 
 publish "$V_RC11_1"
-assertInSuite "$D_RC11_1" beta
+assertInSuite "$D_RC11_1" prerelease
 assertNews "release candidate is reported to beta tester" "NEW_VERSION_AVAILABLE $D_RC11_1 $D_BETA11_2" ""
 aptUpgrade
 assertInstalled "$D_RC11_1"
@@ -1471,7 +1471,7 @@ assertRc 0 "install the most current pre-release, the release candidate, again" 
 assertInstalled "$D_RC11_1"
 
 publish "$V_RC11_2"
-assertInSuite "$D_RC11_2" beta
+assertInSuite "$D_RC11_2" prerelease
 assertNews "newer release candidate is reported to rc tester" "NEW_VERSION_AVAILABLE $D_RC11_2 $D_RC11_1" ""
 aptUpgrade
 assertInstalled "$D_RC11_2"

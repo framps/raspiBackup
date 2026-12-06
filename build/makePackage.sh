@@ -145,12 +145,12 @@ GPG_KEYID=
 # other identities. Empty publishes all user IDs. The fingerprint doesn't change.
 GPG_KEY_UID=
 
-# REPO_SUITE, REPO_BETA_SUITE, REPO_COMPONENT, REPO_ARCHITECTURES
+# REPO_SUITE, REPO_PRE_RELEASE_SUITE, REPO_COMPONENT, REPO_ARCHITECTURES
 # Layout of the signed apt repository created by buildRepo.sh.
-# Versions with '~' (e.g. 0.7.5~beta1) go into REPO_BETA_SUITE, all others into REPO_SUITE.
+# Versions with '~' (e.g. 0.7.5~beta1) go into REPO_PRE_RELEASE_SUITE, all others into REPO_SUITE.
 # raspiBackupInstall.sh has to use the same suites.
 REPO_SUITE=stable
-REPO_BETA_SUITE=beta
+REPO_PRE_RELEASE_SUITE=prerelease
 REPO_COMPONENT=main
 REPO_ARCHITECTURES="armhf arm64 amd64 i386"
 EOF_CONF
@@ -278,7 +278,7 @@ fi
 # underscores are not allowed in Debian version numbers
 # change m_972 to m-972
 VERSION="$(sed -E 's/_/-/g' <<< "$VERSION")"
-# pre-releases have to sort before the release and go into the beta suite
+# pre-releases have to sort before the release and go into the pre-release suite
 # change 0.7.5-beta1 to 0.7.5~beta1
 VERSION="$(sed -E 's/-(alpha|beta|rc)/~\L\1/I' <<< "$VERSION")"
 # package only fix: 0.7.5 -> 0.7.5-1, 0.7.5 < 0.7.5-1 < 0.7.5-2 < 0.7.5-m1 < 0.7.6
@@ -357,7 +357,7 @@ show "Fix branches: ${FIXES:-none}"
 SCRIPT_VERSION="$VERSION_RASPIBACKUP${DEB_REVISION:+-$DEB_REVISION}"
 
 suite="$REPO_SUITE"
-[[ "$VERSION" == *"~"* ]] && suite="$REPO_BETA_SUITE"
+[[ "$VERSION" == *"~"* ]] && suite="$REPO_PRE_RELEASE_SUITE"
 [[ -n "$fix_branch" ]] && suite="$fix_branch"
 
 if (( DRY_RUN )); then
@@ -390,13 +390,13 @@ if (( DRY_RUN )); then
         fi
         # highest version of the same suite in the local repository, see publishRepo.sh --dry-run for the published ones
         highest=""
-        # same suite only: pre-releases with '~' are in the beta suite
-        is_beta=0
-        [[ "$VERSION" == *"~"* ]] && is_beta=1
+        # same suite only: pre-releases with '~' are in the pre-release suite
+        is_pre_release=0
+        [[ "$VERSION" == *"~"* ]] && is_pre_release=1
         while read -r v; do
-            v_beta=0
-            [[ "$v" == *"~"* ]] && v_beta=1
-            (( v_beta == is_beta )) || continue
+            v_pre_release=0
+            [[ "$v" == *"~"* ]] && v_pre_release=1
+            (( v_pre_release == is_pre_release )) || continue
             if [[ -z "$highest" ]] || dpkg --compare-versions "$v" gt "$highest"; then
                 highest="$v"
             fi

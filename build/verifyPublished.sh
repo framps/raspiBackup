@@ -79,7 +79,7 @@ FPR="${GPG_KEYID:-}"
 CHECK_DEBS=1
 PAGES_REMOTE="${PAGES_REMOTE:-origin}"
 PAGES_BRANCH="${PAGES_BRANCH:-gh-pages}"
-SUITES=("${REPO_SUITE:-stable}" "${REPO_BETA_SUITE:-beta}")
+SUITES=("${REPO_SUITE:-stable}" "${REPO_PRE_RELEASE_SUITE:-prerelease}")
 
 while (( $# > 0 )); do
     case "$1" in
