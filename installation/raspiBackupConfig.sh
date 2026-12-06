@@ -2123,13 +2123,13 @@ MENU_ES[$MENU_UPDATE]='"M3" "Gestionar versiones"'
 MENU_IT[$MENU_UPDATE]='"M3" "Gestisci versioni"'
 
 MENU_ABOUT=$((MCNT++))
-MENU_EN[$MENU_ABOUT]='"M1" "About and useful links"'
-MENU_DE[$MENU_ABOUT]='"M1" "About und hilfreiche Links"'
-MENU_FI[$MENU_ABOUT]='"M1" "Tietoja ja hyödyllisiä linkkejä"'
-MENU_FR[$MENU_ABOUT]='"M1" "À propos et liens utiles"'
-MENU_ZH[$MENU_ABOUT]='"M1" "关于&链接"'
-MENU_ES[$MENU_ABOUT]='"M1" "Acerca de y enlaces útiles"'
-MENU_IT[$MENU_ABOUT]='"M1" "Informazioni e link utili"'
+MENU_EN[$MENU_ABOUT]='"M9" "About and useful links"'
+MENU_DE[$MENU_ABOUT]='"M9" "About und hilfreiche Links"'
+MENU_FI[$MENU_ABOUT]='"M9" "Tietoja ja hyödyllisiä linkkejä"'
+MENU_FR[$MENU_ABOUT]='"M9" "À propos et liens utiles"'
+MENU_ZH[$MENU_ABOUT]='"M9" "关于&链接"'
+MENU_ES[$MENU_ABOUT]='"M9" "Acerca de y enlaces útiles"'
+MENU_IT[$MENU_ABOUT]='"M9" "Informazioni e link utili"'
 
 MENU_REGULARBACKUP_ENABLE=$((MCNT++))
 MENU_EN[$MENU_REGULARBACKUP_ENABLE]='"R1" "Enable regular backup"'
@@ -2211,6 +2211,24 @@ MENU_FR[$MENU_CONFIG_LANGUAGE_ZH]='"ZH" "Chinois"'
 MENU_ZH[$MENU_CONFIG_LANGUAGE_ZH]='"ZH" "中文"'
 MENU_ES[$MENU_CONFIG_LANGUAGE_ZH]='"ZH" "Chino"'
 MENU_IT[$MENU_CONFIG_LANGUAGE_ZH]='"ZH" "Cinese"'
+
+MENU_CONFIG_LANGUAGE_ES=$((MCNT++))
+MENU_EN[$MENU_CONFIG_LANGUAGE_ES]='"ES" "Spanish"'
+MENU_DE[$MENU_CONFIG_LANGUAGE_ES]='"ES" "Spanisch"'
+MENU_FI[$MENU_CONFIG_LANGUAGE_ES]='"ES" "espanja"'
+MENU_FR[$MENU_CONFIG_LANGUAGE_ES]='"ES" "Espagnol"'
+MENU_ZH[$MENU_CONFIG_LANGUAGE_ES]='"ES" "西班牙语"'
+MENU_ES[$MENU_CONFIG_LANGUAGE_ES]='"ES" "Español"'
+MENU_IT[$MENU_CONFIG_LANGUAGE_ES]='"ES" "Spagnolo"'
+
+MENU_CONFIG_LANGUAGE_IT=$((MCNT++))
+MENU_EN[$MENU_CONFIG_LANGUAGE_IT]='"IT" "Italian"'
+MENU_DE[$MENU_CONFIG_LANGUAGE_IT]='"IT" "Italienisch"'
+MENU_FI[$MENU_CONFIG_LANGUAGE_IT]='"IT" "italia"'
+MENU_FR[$MENU_CONFIG_LANGUAGE_IT]='"IT" "Italien"'
+MENU_ZH[$MENU_CONFIG_LANGUAGE_IT]='"IT" "意大利语"'
+MENU_ES[$MENU_CONFIG_LANGUAGE_IT]='"IT" "Italiano"'
+MENU_IT[$MENU_CONFIG_LANGUAGE_IT]='"IT" "Italiano"'
 
 
 
@@ -6766,6 +6784,10 @@ function config_language_do() {
 
 	for l in "${SUPPORTED_LANGUAGES[@]}"; do
 		local menuLang="MENU_CONFIG_LANGUAGE_$l"
+		if [[ -z "${!menuLang}" ]]; then # otherwise getMenuText doesn't set m and the previous language is listed again
+			logItem "No menu entry $menuLang for supported language $l"
+			continue
+		fi
 		getMenuText ${!menuLang} m
 		[[ "$l" == "$CONFIG_LANGUAGE" ]] && state=on || state=off
 		lng+=("${m[@]}" "$state")
@@ -7001,20 +7023,22 @@ function uiInstall() {
 
 	while :; do
 
-		getMenuText $MENU_ABOUT m9
+		getMenuText $MENU_LANGUAGE m1
 		getMenuText $MENU_CONFIGURE m3
 		getMenuText $MENU_UNINSTALL m4
 		getMenuText $MENU_UPDATE m5
+		getMenuText $MENU_ABOUT m9
 
 		local f1; f1="$(getMessageText $BUTTON_FINISH)"
 		local sel1; sel1="$(getMessageText $BUTTON_SELECT)"
 
-		local s9="${m9[0]}"
+		local s1="${m1[0]}"
 		local s3="${m3[0]}"
 		local s4="${m4[0]}"
 		local s5="${m5[0]}"
+		local s9="${m9[0]}"
 
-		local mx=( "${m9[@]}" )
+		local mx=( "${m1[@]}" )
 
 		if isRaspiBackupInstalled; then
 			mx+=("${m3[@]}")
@@ -7028,6 +7052,8 @@ function uiInstall() {
 			mx+=("${m4[@]}")
 		fi
 
+		mx+=("${m9[@]}")
+
 		TITLE="$(getMessageText $MSG_TITLE)"
 		FUN=$(whiptail --title "$TITLE" --menu "" $WT_HEIGHT $WT_WIDTH $((WT_MENU_HEIGHT-3)) --cancel-button "$f1" --ok-button "$sel1"\
 			"${mx[@]}" \
@@ -7038,10 +7064,22 @@ function uiInstall() {
 		elif [ $RET -eq 0 ]; then
 			logItem "$FUN"
 			case "$FUN" in
-				"$s9") about_do ;;
+				"$s1") config_language_do
+					local r=$?
+					logItem "rc: $r"
+					if (( r )) && isConfigInstalled; then	# language changed, save it in the configuration
+						# save only the language: changes of M2 the user didn't want to save are still in memory
+						local language="$CONFIG_LANGUAGE"
+						CONFIG_PARSED=0		# parseConfig reads the file only once
+						parseConfig
+						CONFIG_LANGUAGE="$language"
+						config_update_do
+					fi
+					;;
 				"$s3") config_menu ;;
 				"$s4") uninstall_do ;;
 				"$s5") update_menu ;;
+				"$s9") about_do ;;
 				\ *) : ;;
 				*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
 			esac || whiptail --msgbox "There was an error running option $FUN" $ROWS_MENU $WINDOW_COLS 1
