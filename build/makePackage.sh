@@ -352,6 +352,10 @@ if [[ -z "${FIXES:-}" && -n "$last_tag" ]]; then
 fi
 FIXES="$(xargs <<< "${FIXES:-}")"
 show "Fix branches: ${FIXES:-none}"
+# version shown by raspiBackup --version and in raspiBackupConfig, e.g. 0.7.5-1 for a package only fix.
+# Not the Debian version: it keeps the suffixes beta, hotfix and -m_ which raspiBackup evaluates
+SCRIPT_VERSION="$VERSION_RASPIBACKUP${DEB_REVISION:+-$DEB_REVISION}"
+
 suite="$REPO_SUITE"
 [[ "$VERSION" == *"~"* ]] && suite="$REPO_BETA_SUITE"
 [[ -n "$fix_branch" ]] && suite="$fix_branch"
@@ -360,7 +364,7 @@ if (( DRY_RUN )); then
     show "Dry run: nothing is built, signed or added to the repository"
     echo "Branch:              $BRANCH_TO_DEB, commit $git_commit"
     echo "Package:             ${PACKAGE_NAME} $VERSION -> $DEB_TGT/${PACKAGE_NAME}${VERSION_FILES}.deb"
-    echo "raspiBackup(Config): $VERSION_RASPIBACKUP"
+    echo "raspiBackup(Config): $SCRIPT_VERSION"
     echo "Fix branches:        ${FIXES:-none}"
     echo "Last tag:            ${last_tag:-none}"
     if [[ -n "$fix_branch" ]]; then
@@ -458,7 +462,7 @@ sha1=$(git log --pretty=format:"%h" -1)
 changelog=$(
     echo "${PACKAGE_NAME} ($VERSION) $suite; urgency=medium"
     echo ""
-    echo "  * raspiBackup and raspiBackupConfig $VERSION_RASPIBACKUP"
+    echo "  * raspiBackup and raspiBackupConfig $SCRIPT_VERSION"
     echo "  * Release notes: https://github.com/framps/raspiBackup/releases"
     if [[ -n "$FIXES" ]]; then
         echo "  * Fixes: $(sed -E 's/m_([0-9]+)/#\1/g' <<< "$FIXES")"
@@ -477,7 +481,7 @@ popd > /dev/null
 git worktree remove "$GITSRC"
 
 # Insert the version into the scripts, raspiBackupConfig has the version of raspiBackup
-sed -i -E "s/^VERSION=\"[^\"]*\"/VERSION=\"$VERSION_RASPIBACKUP\"/" "$TGT/$DIR_BIN/raspiBackup" "$TGT/$DIR_BIN/raspiBackupConfig"
+sed -i -E "s/^VERSION=\"[^\"]*\"/VERSION=\"$SCRIPT_VERSION\"/" "$TGT/$DIR_BIN/raspiBackup" "$TGT/$DIR_BIN/raspiBackupConfig"
 
 # Insert commit date and sha1 into the scripts
 sed -i -e "s/\\\$Date\\\$/\\\$Date: $last_date\\\$/g" -e "s/\\\$Sha1\\\$/\\\$Sha1: $sha1\\\$/g" "$TGT/$DIR_BIN"/raspiBackup* "$TGT/$DIR_SHARE/${PACKAGE_NAME}"/*.conf "$TGT/$DIR_SHARE/${PACKAGE_NAME}"/extensions/*

@@ -777,7 +777,8 @@ They sort in this order, so every version is replaced by the next public one:
 
 - A minor fix (small code fix, packaging, maintainer scripts, ...) keeps `VERSION` of raspiBackup
   and sets `DEB_REVISION` in `build.conf`: `"1"` for the first rebuild, `"2"` for the next one,
-  and so on. Empty it again for the next release. New installations get the fix, existing
+  and so on. `makePackage.sh` inserts it into the scripts as well, so `raspiBackup --version` and
+  `raspiBackupConfig` show the version of the package, e.g. `0.7.5-1`. Empty it again for the next release. New installations get the fix, existing
   installations get it with `apt upgrade`, but raspiBackup doesn't tell users of the same version
   about it (`0.7.5` -> `0.7.5-1`). Users of an older version are told about the latest one
   (`0.7.4` -> `0.7.5-1`). To have a minor fix reported to users of an earlier minor fix, add that
