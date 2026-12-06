@@ -849,7 +849,7 @@ section "2. Beta update and reversal" "A beta is installed only on request, upda
 
 publish "$V_BETA1"
 assertInSuite "$D_BETA1" prerelease
-assertAvailable "the beta to stable users" "BETAVERSION_AVAILABLE $D_BETA1" "P1 - P2 $V_OLD P3 $D_BETA1 P4 -"
+assertAvailable "the beta to stable users" "PRE_RELEASE_AVAILABLE $D_BETA1" "P1 - P2 $V_OLD P3 $D_BETA1 P4 -"
 
 aptUpgrade
 assertInstalled "$V_REL"
@@ -1128,7 +1128,7 @@ assertNews "held version: release is reported with raspiBackupConfig -U" "NEW_PA
 run apt-mark unhold "$PACKAGE_NAME"
 
 publish "$V_BETA9_1"
-assertNews "beta is reported" "NEW_VERSION_AVAILABLE $V_REL8 $D_MINOR6;BETAVERSION_AVAILABLE $D_BETA9_1" ""
+assertNews "beta is reported" "NEW_VERSION_AVAILABLE $V_REL8 $D_MINOR6;PRE_RELEASE_AVAILABLE $D_BETA9_1" ""
 assertNews "betas of a deprecated release aren't reported" "NEW_VERSION_AVAILABLE $V_REL8 $D_MINOR6" "$V_REL9"
 assertNews "deprecated beta isn't reported" "NEW_VERSION_AVAILABLE $V_REL8 $D_MINOR6" "$V_BETA9_1"
 
@@ -1145,16 +1145,16 @@ assertNews "deprecated beta is reported (Debian version in DEPRECATED)" \
 
 assertRc 0 "revert beta to release" rbc -S
 assertInstalled "$V_REL8"
-assertNews "deprecated latest release" "BETAVERSION_AVAILABLE $D_BETA9_2;SCRIPT_IS_DEPRECATED $V_REL8;DEPRECATED_REVERT $V_REL7 -R P2" "$V_REL8"
+assertNews "deprecated latest release" "PRE_RELEASE_AVAILABLE $D_BETA9_2;SCRIPT_IS_DEPRECATED $V_REL8;DEPRECATED_REVERT $V_REL7 -R P2" "$V_REL8"
 publish "$V_FIX8"
 assertNews "hotfix of deprecated release isn't reported" \
-    "BETAVERSION_AVAILABLE $D_BETA9_2;SCRIPT_IS_DEPRECATED $V_REL8;DEPRECATED_REVERT $V_REL7 -R P2" "$V_REL8"
-assertNews "hotfix is reported" "NEW_VERSION_AVAILABLE $V_FIX8 $V_REL8;BETAVERSION_AVAILABLE $D_BETA9_2" ""
+    "PRE_RELEASE_AVAILABLE $D_BETA9_2;SCRIPT_IS_DEPRECATED $V_REL8;DEPRECATED_REVERT $V_REL7 -R P2" "$V_REL8"
+assertNews "hotfix is reported" "NEW_VERSION_AVAILABLE $V_FIX8 $V_REL8;PRE_RELEASE_AVAILABLE $D_BETA9_2" ""
 aptUpgrade
 assertInstalled "$V_LATEST"
 assertNews "installed hotfix of deprecated release is deprecated" \
-    "BETAVERSION_AVAILABLE $D_BETA9_2;SCRIPT_IS_DEPRECATED $V_FIX8;DEPRECATED_REVERT $V_REL7 -R P2" "$V_REL8"
-assertNews "no news" "BETAVERSION_AVAILABLE $D_BETA9_2" ""
+    "PRE_RELEASE_AVAILABLE $D_BETA9_2;SCRIPT_IS_DEPRECATED $V_FIX8;DEPRECATED_REVERT $V_REL7 -R P2" "$V_REL8"
+assertNews "no news" "PRE_RELEASE_AVAILABLE $D_BETA9_2" ""
 
 #######################################################################################################################
 # uninstall

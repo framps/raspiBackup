@@ -129,6 +129,24 @@ Installations made before the pre-release suite existed have only `Suites: stabl
 `/etc/apt/sources.list.d/raspibackup.sources`. Change it to `Suites: stable prerelease`
 or run `raspiBackupInstall.sh` again. Otherwise apt doesn't know any pre-release.
 
+#### Installations with the suite `beta`
+
+Until 0.8.1~rc-1 the suite of the pre-releases was called `beta`. It's frozen now: new
+pre-releases are published in the suite `prerelease` only. So an installation of a version older
+than 0.8.1~rc-2 with `Suites: stable beta` doesn't get them, and its `raspiBackupConfig` doesn't
+change the suite. Change it once:
+
+```
+sudo sed -i -E 's/^Suites:.*/Suites: stable prerelease/' /etc/apt/sources.list.d/raspibackup.sources
+sudo raspiBackupConfig -U
+sudo sed -i -E 's/^Suites:.*/Suites: stable prerelease/' /etc/apt/sources.list.d/raspibackup.sources
+```
+
+The old `raspiBackupConfig` adds `beta` again before it updates itself, that's why the first
+command is repeated afterwards. From 0.8.1~rc-2 on `raspiBackupConfig` knows only `prerelease`
+and doesn't add `beta` any more. Afterwards `grep ^Suites /etc/apt/sources.list.d/raspibackup.sources`
+prints `Suites: stable prerelease`.
+
 Check which version is installed and which ones are available:
 
 ```
