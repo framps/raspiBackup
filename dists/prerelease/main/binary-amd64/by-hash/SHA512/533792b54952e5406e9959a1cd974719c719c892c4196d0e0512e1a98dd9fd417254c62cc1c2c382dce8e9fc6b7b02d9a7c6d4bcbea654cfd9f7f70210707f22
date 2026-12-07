@@ -1,0 +1,132 @@
+Package: raspibackup
+Architecture: all
+Version: 0.8.1~beta
+Priority: optional
+Section: admin
+Maintainer: framp <framp@linux-tips-and-tricks.de>
+Installed-Size: 935
+Depends: bash (>= 5), parted, e2fsprogs, rsync, whiptail, dosfstools, fdisk, curl
+Recommends: bash-completion
+Suggests: pv, jq, lsof, btrfs-progs, f2fs-tools, mailutils, default-mta | msmtp-mta | mail-transport-agent
+Filename: pool/main/r/raspibackup/raspibackup_0.8.1~beta_all.deb
+Size: 205928
+MD5sum: 32aced9c9cb68a4ad4277359be54e34b
+SHA1: 00d64f20c8af66e0104fcdd0fea64fc3d71efcc8
+SHA256: f51eb73dbcfc9b668e2fa630cf479cc3d5c6c397e1935505e98f50e6158b74af
+SHA512: 9c8152d99f82d82b66c7accd3f230d89560a931791e0b3b3b481a6ccf39202362ad86d52575cae9acffcfc586ded439152b8926fc1975511a57794719561f313
+Homepage: https://raspibackup.linux-tips-and-tricks.de
+Description: Backup and restore tool raspiBackup for Raspberry Pi systems
+ raspiBackup creates full backups (images) of a running Raspberry Pi
+ with dd, tar or rsync, including incremental rsync backups with hardlinks.
+ Backups can be stored on a USB disk, NAS (NFS, SMB/CIFS) or any mounted
+ device, and are restored to an SD card, USB disk, SSD or NVMe with
+ raspiBackup itself. Supports Raspberry Pi OS (Raspbian) and Ubuntu.
+ .
+ Old backup versions are deleted automatically: either a fixed number
+ of backups is kept, or smart recycle applies a more sophisticated
+ strategy. Backups are scheduled with a systemd timer, email and other
+ notifications report the result. raspiBackupConfig configures all of
+ it in a menu. Sample extensions run your own code before and after a
+ backup at different extension points.
+Git-Commit: 34ecf4ed43a1a81e50fdb931d6aa1cbfb7beb113
+Fixes: m_1019 m_1020
+
+Package: raspibackup
+Architecture: all
+Version: 0.8.1~rc-1
+Priority: optional
+Section: admin
+Maintainer: framp <framp@linux-tips-and-tricks.de>
+Installed-Size: 935
+Depends: bash (>= 5), parted, e2fsprogs, rsync, whiptail, dosfstools, fdisk, curl
+Recommends: bash-completion
+Suggests: pv, jq, lsof, btrfs-progs, f2fs-tools, mailutils, default-mta | msmtp-mta | mail-transport-agent
+Filename: pool/main/r/raspibackup/raspibackup_0.8.1~rc-1_all.deb
+Size: 205788
+MD5sum: 2aab1861c27877a25da696377719c934
+SHA1: 46f2f3f44a64d9d04716387170ec2e55a6503050
+SHA256: c8eafb89e6c7b27f5a662fd185bf9673fb1d0df0b4fbe0f7bfee8f1c7ca55d67
+SHA512: 71d77385f0a3ba5beb4cf43e4c4198873a7bd30fbaac828c87033574b180a07cab60f0785369cac9176d46edd323d59d86824c30d071fd273ba8c0d74a8d0e72
+Homepage: https://raspibackup.linux-tips-and-tricks.de
+Description: Backup and restore tool raspiBackup for Raspberry Pi systems
+ raspiBackup creates full backups (images) of a running Raspberry Pi
+ with dd, tar or rsync, including incremental rsync backups with hardlinks.
+ Backups can be stored on a USB disk, NAS (NFS, SMB/CIFS) or any mounted
+ device, and are restored to an SD card, USB disk, SSD or NVMe with
+ raspiBackup itself. Supports Raspberry Pi OS (Raspbian) and Ubuntu.
+ .
+ Old backup versions are deleted automatically: either a fixed number
+ of backups is kept, or smart recycle applies a more sophisticated
+ strategy. Backups are scheduled with a systemd timer, email and other
+ notifications report the result. raspiBackupConfig configures all of
+ it in a menu. Sample extensions run your own code before and after a
+ backup at different extension points.
+Git-Commit: 34ecf4ed43a1a81e50fdb931d6aa1cbfb7beb113
+Fixes: m_1019 m_1020
+
+Package: raspibackup
+Architecture: all
+Version: 0.8.1~rc-2
+Priority: optional
+Section: admin
+Maintainer: framp <framp@linux-tips-and-tricks.de>
+Installed-Size: 936
+Depends: bash (>= 5), parted, e2fsprogs, rsync, whiptail, dosfstools, fdisk, curl
+Recommends: bash-completion
+Suggests: pv, jq, lsof, btrfs-progs, f2fs-tools, mailutils, default-mta | msmtp-mta | mail-transport-agent
+Filename: pool/main/r/raspibackup/raspibackup_0.8.1~rc-2_all.deb
+Size: 206044
+MD5sum: 2d687615f91e4ba3212cc933b44ec7c8
+SHA1: cfd9de7ac9b24f31b3762eab289b77bba1afcfc6
+SHA256: ded03463e51558408c5b7f5be0a50af48e75112580d569951a812949c0c81c08
+SHA512: 94d610cbed8ad72761f935c0a6b7e766547933190957cdea478439578f711374ea106e99b6f6b4669659c397a2bae857f74d421560c5b0eb2f98c05558a37259
+Homepage: https://raspibackup.linux-tips-and-tricks.de
+Description: Backup and restore tool raspiBackup for Raspberry Pi systems
+ raspiBackup creates full backups (images) of a running Raspberry Pi
+ with dd, tar or rsync, including incremental rsync backups with hardlinks.
+ Backups can be stored on a USB disk, NAS (NFS, SMB/CIFS) or any mounted
+ device, and are restored to an SD card, USB disk, SSD or NVMe with
+ raspiBackup itself. Supports Raspberry Pi OS (Raspbian) and Ubuntu.
+ .
+ Old backup versions are deleted automatically: either a fixed number
+ of backups is kept, or smart recycle applies a more sophisticated
+ strategy. Backups are scheduled with a systemd timer, email and other
+ notifications report the result. raspiBackupConfig configures all of
+ it in a menu. Sample extensions run your own code before and after a
+ backup at different extension points.
+Git-Commit: 633a4679a756e9357621fa8765bb9fd2c2610aca
+Fixes: m_1019 m_1020
+
+Package: raspibackup
+Architecture: all
+Version: 0.8.1~rc-3
+Priority: optional
+Section: admin
+Maintainer: framp <framp@linux-tips-and-tricks.de>
+Installed-Size: 936
+Depends: bash (>= 5), parted, e2fsprogs, rsync, whiptail, dosfstools, fdisk, curl
+Recommends: bash-completion
+Suggests: pv, jq, lsof, btrfs-progs, f2fs-tools, mailutils, default-mta | msmtp-mta | mail-transport-agent
+Filename: pool/main/r/raspibackup/raspibackup_0.8.1~rc-3_all.deb
+Size: 205928
+MD5sum: ec38de357fc1acd42883efef7caf9b6e
+SHA1: fdcee61087a4a031e623301d5d3f5564868d8cc4
+SHA256: f329a89517d310e4142bba9f2282f05496a0e77bc1983f7434e7b03e343749ed
+SHA512: 62d3b167626b38a61086a3666ce41923850a7781551ec6198905ad61dd2eea8a7cf3c23a8e464e154cf6ac027a8ad65b13cf9aa7d4c5dc22e45e7b87de99f0f9
+Homepage: https://raspibackup.linux-tips-and-tricks.de
+Description: Backup and restore tool raspiBackup for Raspberry Pi systems
+ raspiBackup creates full backups (images) of a running Raspberry Pi
+ with dd, tar or rsync, including incremental rsync backups with hardlinks.
+ Backups can be stored on a USB disk, NAS (NFS, SMB/CIFS) or any mounted
+ device, and are restored to an SD card, USB disk, SSD or NVMe with
+ raspiBackup itself. Supports Raspberry Pi OS (Raspbian) and Ubuntu.
+ .
+ Old backup versions are deleted automatically: either a fixed number
+ of backups is kept, or smart recycle applies a more sophisticated
+ strategy. Backups are scheduled with a systemd timer, email and other
+ notifications report the result. raspiBackupConfig configures all of
+ it in a menu. Sample extensions run your own code before and after a
+ backup at different extension points.
+Git-Commit: 441748f4d4f102d01b8c90f37caea00ac84d6870
+Fixes: m_1019 m_1020
+
