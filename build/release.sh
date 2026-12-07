@@ -86,7 +86,7 @@ if [[ ! -f ./build.conf ]]; then
 fi
 
 if (( NEXT_REVISION )); then
-    # makePackage.sh doesn't use DEB_REVISION for a version argument, and a fix has its own version
+    # makePackage.sh doesn't use DEB_REVISION with a version argument, and a fix has its own version
     if [[ -n "$VERSION_ARG" || -n "$FIX_TRY" ]]; then
         echo "Error: --next-revision can't be used with a version or --fix"
         exit 1

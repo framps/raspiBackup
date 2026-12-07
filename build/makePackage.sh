@@ -33,6 +33,8 @@ Usage:
         makePackage.sh [options] --fix <try>
 
 That simple call builds a Debian package from raspiBackup.
+<version> replaces VERSION_RASPIBACKUP of build.conf and VERSION of raspiBackup.sh: the package,
+raspiBackup and raspiBackupConfig get this version, DEB_REVISION isn't used.
 Then it runs `lintian` to check the package for compliance.
 That is a reduced check to fit this package not being a "real" Debian package.
 Finally the package is added to the signed apt repository in 'repo' (see buildRepo.sh).
@@ -261,19 +263,19 @@ extractVersion() { # file
 
 # version from build.conf, if empty the version of raspiBackup.sh. raspiBackupConfig gets the same version
 VERSION_RASPIBACKUP="${VERSION_RASPIBACKUP:-$(extractVersion "$GITSRC/raspiBackup.sh")}"
-show "raspiBackup and raspiBackupConfig version: $VERSION_RASPIBACKUP"
 
-export VERSION="$VERSION_RASPIBACKUP"
-
-# allow to pass another version number for upgrade/downgrade tests
+# a version passed as argument replaces it like VERSION_RASPIBACKUP: package and scripts get this version, without DEB_REVISION
 if (( $# > 0 )); then
     if [[ -n "$FIX_TRY" ]]; then
         echo "Error: --fix computes the version, don't pass one" >&2
         exit 1
     fi
-    VERSION="$1"
+    VERSION_RASPIBACKUP="$1"
     DEB_REVISION=""
 fi
+show "raspiBackup and raspiBackupConfig version: $VERSION_RASPIBACKUP"
+
+export VERSION="$VERSION_RASPIBACKUP"
 
 # underscores are not allowed in Debian version numbers
 # change m_972 to m-972

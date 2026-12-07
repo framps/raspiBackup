@@ -228,7 +228,9 @@ expect_build A2 "VERSION_RASPIBACKUP 0.9.1 overrides raspiBackup.sh" 0.9.1 0.9.1
 conf DEB_REVISION=3;                                                                  makepackage
 expect_build A3 "DEB_REVISION 3" 0.9-3 0.9-3 "suite stable"
 conf DEB_REVISION=3;                                                                  makepackage 0.9.2
-expect_build A4 "argument 0.9.2, DEB_REVISION ignored, scripts keep VERSION" 0.9.2 0.9 "suite stable"
+expect_build A4 "argument 0.9.2: package and scripts, DEB_REVISION ignored" 0.9.2 0.9.2 "suite stable"
+conf;                                                                                 makepackage 0.9.3-beta1
+expect_build A4 "argument 0.9.3-beta1: pre-release in package and scripts" 0.9.3~beta1 0.9.3-beta1 "suite prerelease"
 conf;                                                   script_version 0.9-m1;        makepackage
 expect_build A5 "hotfix 0.9-m1" 0.9-m1 0.9-m1 "suite stable"
 conf;                                                   script_version 0.9.1-beta1;   makepackage

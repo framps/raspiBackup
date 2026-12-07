@@ -80,7 +80,7 @@ td.fix code { color: var(--k-fix) } td.pre code { color: var(--k-pre) } td.err {
 <section class="card">
   <h2>Releases, pre-releases and hotfixes</h2>
   <table class="stack"><thead><tr><th>#</th><th>Input</th><th>Package version</th><th>raspiBackup --version</th><th>Repository</th></tr></thead><tbody id="builds"></tbody></table>
-  <p class="note">A4 records the current behaviour: a version argument changes only the package version, the scripts keep VERSION of build.conf or raspiBackup.sh.</p>
+  <p class="note">A4: a version argument replaces VERSION_RASPIBACKUP and VERSION, package and scripts get the same version.</p>
 </section>
 
 <section class="card">
@@ -145,7 +145,8 @@ const builds = [
   ['A1','raspiBackup.sh VERSION 0.9','0.9','0.9','suite stable'],
   ['A2','build.conf VERSION_RASPIBACKUP 0.9.1, raspiBackup.sh 0.9','0.9.1','0.9.1','suite stable'],
   ['A3','VERSION 0.9, DEB_REVISION 3','0.9-3','0.9-3','suite stable'],
-  ['A4','argument 0.9.2, VERSION 0.9, DEB_REVISION 3','0.9.2','0.9','suite stable'],
+  ['A4','argument 0.9.2, VERSION 0.9, DEB_REVISION 3','0.9.2','0.9.2','suite stable'],
+  ['A4','argument 0.9.3-beta1','0.9.3~beta1','0.9.3-beta1','suite prerelease','pre'],
   ['A5','VERSION 0.9-m1 (hotfix)','0.9-m1','0.9-m1','suite stable'],
   ['A6','VERSION 0.9.1-beta1','0.9.1~beta1','0.9.1-beta1','suite prerelease','pre'],
   ['A7','VERSION 0.9.1-RC2','0.9.1~rc2','0.9.1-RC2','suite prerelease','pre'],
@@ -171,7 +172,7 @@ const errors = [
   ['E3','VERSION 0.8.1-rc2, local 0.9~beta1','warning: lower than 0.9~beta1 in suite prerelease'],
   ['E4','VERSION 0.7.7, local 0.9~beta1','no problems: a pre-release is in another suite'] ];
 document.getElementById('errors').innerHTML = errors.map(r => `<tr><td class="id">${r[0]}</td><td>${esc(r[1])}</td><td class="${r[2].startsWith('error') ? 'err' : ''}">${esc(r[2])}</td></tr>`).join('');
-document.getElementById('count').textContent = `Last run 2026-12-07 on m_972-2: PASSED, 37 checks of ${builds.length + fixes.length + errors.length + lanes.length} scenarios and the order of fixes`;
+document.getElementById('count').textContent = `Last run 2026-12-07 on m_972-2: PASSED, 38 checks of ${builds.length + fixes.length + errors.length + lanes.length} scenarios and the order of fixes`;
 }
 </script>
 </body>
