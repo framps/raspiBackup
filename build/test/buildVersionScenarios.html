@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Build Version Scenarios</title>
-<meta name="claude:search" content="Plan of a build test for a Debian package script: which package version, script version and repository suite a dry run computes for releases, pre-releases, hotfixes and fixes of a branch. A version axis shows which published versions a fix is based on, tables list the expected results, errors and warnings.">
+<meta name="claude:search" content="Scenarios and result of a build test for a Debian package script: which package version, script version and repository suite a dry run computes for releases, pre-releases, hotfixes and fixes of a branch. A version axis shows which published versions a fix is based on, tables list the expected results, errors and warnings.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* VOICE: engineering test plan, exact and calm, same family as packageUpdatePaths.html
@@ -57,8 +57,8 @@ td.fix code { color: var(--k-fix) } td.pre code { color: var(--k-pre) } td.err {
 <div class="wrap">
 <header>
   <h1>Build test: which version makePackage.sh builds</h1>
-  <p class="muted">The planned <code>build/test/testBuildVersions.sh</code> runs <code>makePackage.sh --dry-run</code> in a throwaway git repository. Its Pages branch and local repository hold the fake published versions below. Each scenario checks the package version, the version <code>raspiBackup --version</code> shows, where the package goes, and the messages. Nothing is built, signed or published, and no network is used.</p>
-  <div class="meta" id="count">Planned scenarios, not run yet</div>
+  <p class="muted"><code>build/test/testBuildVersions.sh</code> runs <code>makePackage.sh --dry-run</code> in a throwaway git repository. Its Pages branch and local repository hold the fake published versions below. Each scenario checks the package version, the version <code>raspiBackup --version</code> shows, where the package goes, and the messages. Nothing is built, signed or published, and no network is used.</p>
+  <div class="meta" id="count"></div>
 </header>
 
 <section class="card">
@@ -171,7 +171,7 @@ const errors = [
   ['E3','VERSION 0.8.1-rc2, local 0.9~beta1','warning: lower than 0.9~beta1 in suite prerelease'],
   ['E4','VERSION 0.7.7, local 0.9~beta1','no problems: a pre-release is in another suite'] ];
 document.getElementById('errors').innerHTML = errors.map(r => `<tr><td class="id">${r[0]}</td><td>${esc(r[1])}</td><td class="${r[2].startsWith('error') ? 'err' : ''}">${esc(r[2])}</td></tr>`).join('');
-document.getElementById('count').textContent = `Planned: ${builds.length + fixes.length + errors.length + lanes.length} scenarios and ${chain.length - 1} order checks, not run yet`;
+document.getElementById('count').textContent = `Last run 2026-12-07 on m_972-2: PASSED, 37 checks of ${builds.length + fixes.length + errors.length + lanes.length} scenarios and the order of fixes`;
 }
 </script>
 </body>

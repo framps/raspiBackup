@@ -1243,6 +1243,19 @@ It pushes a temporary branch `test-packageTest` with the workflow `packageTest.y
 result and deletes the branch. Report and log are downloaded to `build/test/packageTest-results/<run id>/`.
 `-n` only starts the test. Only committed and pushed changes are tested.
 
+#### Test the versions makePackage.sh builds
+
+`build/test/testBuildVersions.sh` checks which version `makePackage.sh` builds for releases,
+pre-releases, hotfixes and fixes of a branch, where the package goes and its errors and warnings.
+It runs `makePackage.sh --dry-run` of the working tree in a throwaway git repository with fake published
+versions, so it needs no sudo, no key and no network and takes about a minute. Run it after every change
+of the version handling of `makePackage.sh`. The scenarios are shown in
+[`build/test/buildVersionScenarios.html`](test/buildVersionScenarios.html).
+
+```
+build/test/testBuildVersions.sh               # -v shows the output of makePackage.sh, -k keeps the repository
+```
+
 #### Test by hand with a test repository
 
 New versions, betas, deprecations and fixes can be tried on a real system before they are published,
