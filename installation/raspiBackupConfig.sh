@@ -6342,25 +6342,36 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	local others="$PACKAGE_OTHER_VERSIONS"
 	[[ -z "$others" ]] && m5[1]="${m5[1]} $(getMessageText $MSG_PACKAGE_NOT_AVAILABLE)"
 
-	FUN=$(whiptail --title "${tt[1]}" --menu "" $WT_HEIGHT $WT_WIDTH $WT_MENU_HEIGHT --cancel-button "$b1" --ok-button "$o1" \
-		"${m1[@]}" \
-		"${m2[@]}" \
-		"${m3[@]}" \
-		"${m4[@]}" \
-		"${m5[@]}" \
-		3>&1 1>&2 2>&3)
-	RET=$?
-	if [ $RET -eq 0 ]; then
+	# an entry which isn't available is ignored, the menu stays open with this entry selected
+	local selected="$s1"
+	while :; do
+		FUN=$(whiptail --title "${tt[1]}" --menu "" $WT_HEIGHT $WT_WIDTH $WT_MENU_HEIGHT --cancel-button "$b1" --ok-button "$o1" \
+			--default-item "$selected" \
+			"${m1[@]}" \
+			"${m2[@]}" \
+			"${m3[@]}" \
+			"${m4[@]}" \
+			"${m5[@]}" \
+			3>&1 1>&2 2>&3)
+		RET=$?
+		(( RET )) && break	# back
 		logItem "$FUN"
+		selected="$FUN"
 		case "$FUN" in
-			"$s1") [[ -n "$update" ]] && package_version_do "$update" 0 ;;
-			"$s2") [[ -n "$previous" ]] && package_version_do "$previous" 1 ;;
-			"$s3") [[ -n "$preRelease" ]] && package_version_do "$preRelease" "$(packageHoldFor "$preRelease")" ;;
-			"$s4") [[ -n "$revertPreRelease" ]] && package_version_do "$revertPreRelease" 0 ;;
-			"$s5") [[ -n "$others" ]] && package_other_version_menu ;;
+			"$s1") [[ -z "$update" ]] && continue
+				package_version_do "$update" 0 ;;
+			"$s2") [[ -z "$previous" ]] && continue
+				package_version_do "$previous" 1 ;;
+			"$s3") [[ -z "$preRelease" ]] && continue
+				package_version_do "$preRelease" "$(packageHoldFor "$preRelease")" ;;
+			"$s4") [[ -z "$revertPreRelease" ]] && continue
+				package_version_do "$revertPreRelease" 0 ;;
+			"$s5") [[ -z "$others" ]] && continue
+				package_other_version_menu ;;
 			*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
 		esac
-	fi
+		break	# versions changed or the version menu was left: back to the main menu like before
+	done
 
 	logExit
 

@@ -38,7 +38,7 @@ repository in 'repo' and published on GitHub Pages. Options and the version are 
 
 Options:
 
-    -r | --next-revision  increase DEB_REVISION of build.conf by one before building (empty -> 1),
+    -n | --next-revision  increase DEB_REVISION of build.conf by one before building (empty -> 1),
                           e.g. to install a rebuild of the same version on a test system:
                           apt installs only a new version
     --dry-run             only show what makePackage.sh and publishRepo.sh would do, nothing is changed
@@ -61,7 +61,7 @@ PUBLISH_OPTIONS=()
 while (( $# > 0 )); do
     case "$1" in
         -h|--help) usage; exit 0 ;;
-        -r|--next-revision) NEXT_REVISION=1; shift ;;
+        -n|--next-revision) NEXT_REVISION=1; shift ;;
         --dry-run) DRY_RUN=1; BUILD_OPTIONS+=(--dry-run); PUBLISH_OPTIONS+=(--dry-run); shift ;;
         --no-check) BUILD_OPTIONS+=(--no-check); shift ;;
         --fix) FIX_TRY="${2:?missing try of --fix}"; BUILD_OPTIONS+=(--fix "$FIX_TRY"); shift 2 ;;
@@ -110,6 +110,27 @@ if ! ./publishRepo.sh "${PUBLISH_OPTIONS[@]}"; then
     exit 1
 fi
 
+released_version() { # prints the version of the package makePackage.sh built, it empties deb/ before every build
+    local deb version script suite
+    deb="deb/raspibackup$(cat deb/VERSION 2>/dev/null).deb"	# DEB_TGT of common.sh, release.sh runs in build/
+    if [[ ! -f "$deb" ]] || ! version="$(dpkg-deb -f "$deb" Version 2>/dev/null)"; then
+        echo "Released version unknown, no package found in deb/"
+        return
+    fi
+    # the version raspiBackup --version and raspiBackupConfig show, e.g. 0.7.5-rc1 for the package 0.7.5~rc1
+    script="$(dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/local/bin/raspiBackup 2>/dev/null \
+        | sed -n -E 's/^VERSION="([^"]*)".*/\1/p' | head -n 1)"
+    [[ "$script" == "$version" ]] && script=""	# only if it differs, e.g. for a pre-release
+    if [[ -n "$FIX_TRY" ]]; then
+        suite="no suite, fix for one tester"
+    elif [[ "$version" == *"~"* ]]; then
+        suite="suite $(sed -n -E 's/^REPO_PRE_RELEASE_SUITE="?([^" ]*)"?.*/\1/p' build.conf | tail -n 1)"
+    else
+        suite="suite $(sed -n -E 's/^REPO_SUITE="?([^" ]*)"?.*/\1/p' build.conf | tail -n 1)"
+    fi
+    echo "Released version:    $version${script:+ (raspiBackup --version: $script)}, $suite"
+}
+
 if (( ! DRY_RUN && PUSH )); then
     cat <<EOF_NEXT
 
@@ -120,4 +141,10 @@ Install it on a test system with
 
 A fix of a branch is installed with 'sudo raspiBackupConfig -F <branch>'.
 EOF_NEXT
+fi
+
+if (( ! DRY_RUN )); then
+    echo ""
+    (( PUSH )) || echo "Not pushed (--no-push)."
+    released_version
 fi

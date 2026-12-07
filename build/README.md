@@ -708,7 +708,7 @@ options are passed on (`--dry-run` to both, `--no-check` and `--fix <try>` to `m
 ```
 build/release.sh --dry-run
 build/release.sh
-build/release.sh -r               # while testing: DEB_REVISION + 1 first, e.g. 1.0-2 -> 1.0-3
+build/release.sh -n               # while testing: DEB_REVISION + 1 first, e.g. 1.0-2 -> 1.0-3
 ```
 
 apt installs only a new version, so a rebuild of the same version isn't installed on a test system.
@@ -723,7 +723,7 @@ touch `build/deb/` and `build/repo/` and doesn't commit or push. Only `makePacka
 | Command | Shows | Warns if |
 |---------|-------|----------|
 | `build/makePackage.sh --dry-run [--no-repo] [<version>]`, `build/makePackage.sh --dry-run --fix <try>` | branch and commit, package version, versions of raspiBackup and raspiBackupConfig, fix branches (`Fixes`), last tag, target suite or for `--fix` the fix directory | the version is a build of a fix branch (`-m_972`) which would go into a suite, the version is already in `build/repo/`, or it's lower than the highest version of its suite in `build/repo/` (apt wouldn't install it as update) |
-| `build/publishRepo.sh --dry-run [--remove <version>] [--remove-fix <branch>]` | versions which would be published, marked `(new)`, removed versions, fixes for testers per branch, removed fixes, the commit `raspiBackupInstall.sh` is published from | the local `raspiBackupInstall.sh` differs from the committed one, `BRANCH_TO_DEB` has no `raspiBackupInstall.sh` |
+| `build/publishRepo.sh --dry-run [--remove <version>] [--remove-pattern <pattern>] [--remove-fix <branch>]` | versions which would be published, marked `(new)`, removed versions, fixes for testers per branch, removed fixes, the commit `raspiBackupInstall.sh` is published from | the local `raspiBackupInstall.sh` differs from the committed one, `BRANCH_TO_DEB` has no `raspiBackupInstall.sh` |
 
 `build/publishRepo.sh --no-push` is no dry run: it signs and updates `build/repo/` and creates the
 commit locally, only pushing is skipped.
@@ -975,7 +975,7 @@ Useful commands:
 
 ```
 build/makePackage.sh --help                       # options: --dry-run, --fix <try>, --no-check (no lintian), --no-repo
-build/publishRepo.sh --help                 # options: --dry-run, --list, --no-push, --remove <version>, --remove-fix <branch>
+build/publishRepo.sh --help                 # options: --dry-run, --list, --no-push, --remove <version>, --remove-pattern <pattern>, --remove-fix <branch>
 build/buildRepo.sh                          # re-create and re-sign the repository index only
 git fetch origin gh-pages && git ls-tree -r --name-only FETCH_HEAD pool   # published versions
 ```
@@ -1036,6 +1036,16 @@ installed packages by itself. It only stops new installations and upgrades to th
 
 ```
 build/publishRepo.sh --remove 0.7.5             # or --remove 0.7.5-beta1, can be repeated
+```
+
+Several versions at once with a pattern like for file names in the shell: `*` any text, `?` one
+character, `[0-9]` one of the characters, the dot is literal. It has to match the whole Debian
+version as listed by `--list`, so check it with `--dry-run` first. Removing all versions is refused:
+
+```
+build/publishRepo.sh --dry-run --remove-pattern '*alpha*'    # all alphas
+build/publishRepo.sh --remove-pattern '0.8-*'                # 0.8-1, 0.8-2, ... but not 0.8 and 0.8.1
+build/publishRepo.sh --remove-pattern '0.8.1~*'              # all pre-releases of 0.8.1
 ```
 
 The packages are removed and the indices re-signed in the same commit on `gh-pages`, so the

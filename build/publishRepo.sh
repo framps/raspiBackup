@@ -41,7 +41,7 @@ Steps:
     - fetch the Pages branch from GitHub (created on first use)
     - copy packages already published there but missing in 'repo' back into 'repo',
       so no published version gets lost when building on another system
-    - delete the packages of the versions given with --remove from 'repo'
+    - delete the packages of the versions given with --remove or matched by --remove-pattern from 'repo'
     - delete the fixes of the branches given with --remove-fix from 'repo'
     - recreate and sign the repository index (buildRepo.sh)
     - replace the contents of the Pages branch by 'repo' and push it. That includes the fixes
@@ -62,6 +62,15 @@ Options:
     --remove <version>   unpublish this version, can be used multiple times
                          e.g. --remove 0.8.2-beta or --remove 0.8.2~beta
                          Systems which installed it keep it. Publish a higher version to replace it.
+    --remove-pattern <pattern>
+                         unpublish all versions matching the pattern, can be used multiple times.
+                         A pattern like for file names in the shell: '*' any text, '?' one character,
+                         '[0-9]' one of the characters, everything else is literal, also the dot.
+                         It has to match the whole Debian version as listed by --list, e.g.
+                         '*alpha*' removes all alphas, '0.8-*' 0.8-1, 0.8-2, ... but not 0.8 and 0.8.1,
+                         '0.8.1~*' all pre-releases of 0.8.1. Quote it, otherwise the shell may
+                         replace it by file names. Check it with --dry-run first.
+                         Removing all versions is refused.
     --remove-fix <branch>
                          unpublish all fixes of a fix branch, e.g. --remove-fix m_972, after the
                          tester installed the release with the fix. Can be used multiple times.
@@ -85,6 +94,7 @@ PUSH=1
 LIST=0
 DRY_RUN=0
 REMOVE=()
+REMOVE_PATTERNS=()
 REMOVE_FIXES=()
 while (( $# > 0 )); do
     case "$1" in
@@ -108,6 +118,13 @@ while (( $# > 0 )); do
                   REMOVE+=("$(sed -E 's/-(alpha|beta|rc)/~\L\1/I; s/_/-/g' <<< "$2")")
                   shift 2
                   ;;
+        --remove-pattern) if (( $# < 2 )) || [[ -z "$2" ]] ; then
+                            echo "Error: Missing pattern for --remove-pattern!"
+                            exit 1
+                        fi
+                        REMOVE_PATTERNS+=("$2")
+                        shift 2
+                        ;;
         --remove-fix) if (( $# < 2 )) || [[ ! "$2" =~ ^m_[0-9]+$ ]] ; then
                           echo "Error: --remove-fix requires a fix branch like m_972!"
                           exit 1
@@ -173,6 +190,36 @@ list_versions() {
     done
 }
 
+# adds the versions of the packages in directory $1 matching the shell patterns of --remove-pattern to REMOVE,
+# the whole version has to match
+resolve_remove_patterns() {
+    local dir="$1" pattern versions matched version
+    (( ${#REMOVE_PATTERNS[@]} > 0 )) || return 0
+    versions="$(find "$dir" -name '*.deb' -printf '%f\n' | sed -E 's/^[^_]*_([^_]*)_.*/\1/' | sort -u | sort_debian_versions)"
+    for pattern in "${REMOVE_PATTERNS[@]}"; do
+        matched=""
+        while read -r version; do
+            # shellcheck disable=SC2053 # the pattern isn't quoted, it's a pattern
+            [[ -n "$version" && "$version" == $pattern ]] && matched+="$version"$'\n'
+        done <<< "$versions"
+        matched="${matched%$'\n'}"
+        if [[ -z "$matched" ]] ; then
+            echo "Error: No version matches '$pattern'. Available versions:"
+            find "$dir" -name '*.deb' -printf '%f\n' | list_versions
+            exit 1
+        fi
+        echo "Versions matching '$pattern': $(tr '\n' ' ' <<< "$matched")"
+        while read -r version; do
+            grep -qxF -- "$version" <<< "$(printf '%s\n' "${REMOVE[@]}")" || REMOVE+=("$version")
+        done <<< "$matched"
+    done
+    # nothing would be left, buildRepo.sh would publish an empty repository
+    if [[ -z "$(grep -vxF -f <(printf '%s\n' "${REMOVE[@]}") <<< "$versions" || true)" ]] ; then
+        echo "Error: --remove-pattern would remove all versions of the repository"
+        exit 1
+    fi
+}
+
 # raspiBackupInstall.sh is published from the branch the packages are built from (BRANCH_TO_DEB, empty = current branch),
 # committed code only like makePackage.sh: every new user runs it, so an uncommitted change must never be published
 INSTALLER="raspiBackupInstall.sh"
@@ -216,6 +263,7 @@ dry_run() {
         find "$REPO/pool" -name '*.deb' -exec cp -f -t "$DRY_RUN_DIR" {} +
     fi
 
+    resolve_remove_patterns "$DRY_RUN_DIR"
     for version in "${REMOVE[@]}"; do
         mapfile -t debs < <(find "$DRY_RUN_DIR" -name "${PACKAGE_NAME}_${version}_*.deb")
         if (( ${#debs[@]} == 0 )) ; then
@@ -354,6 +402,7 @@ else
 fi
 
 removed=""
+resolve_remove_patterns "$REPO/pool"
 if (( ${#REMOVE[@]} > 0 )) ; then
     show "Remove versions ${REMOVE[*]}"
     for version in "${REMOVE[@]}"; do
