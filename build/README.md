@@ -9,8 +9,8 @@ https://framps.github.io/raspiBackup        <- branch gh-pages, created by publi
 
 Contents of this file:
 
-1. [Users](#1-users): install, update, betas, revert, migration, apt only, files, verification
-2. [Maintainer](#2-maintainer): releases, betas, fixes, deprecated versions, test, files of `build/`
+1. [Users](#1-users): install, update, pre-releases, revert, migration, apt only, files, verification
+2. [Maintainer](#2-maintainer): releases, pre-releases, fixes, deprecated versions, test, files of `build/`
 
 ---
 
@@ -98,13 +98,13 @@ Updates afterwards:
 sudo apt-get update && sudo apt-get upgrade
 ```
 
-To test beta versions see [Beta versions](#14-beta-versions).
+To test pre-releases see [Pre-releases](#14-pre-releases).
 
-### 1.4 Beta versions
+### 1.4 Pre-releases
 
 Pre-releases (alphas, betas and release candidates) are installed only on request. An installed
 pre-release is updated to newer pre-releases and finally to the release which follows them. How the suites work is described in
-[Beta versions](#25-beta-versions) of the maintainer chapter.
+[Pre-releases](#25-pre-releases) of the maintainer chapter.
 
 #### Install a pre-release
 
@@ -135,7 +135,7 @@ Check which version is installed and which ones are available:
 apt-cache policy raspibackup
 ```
 
-#### Upgrade a beta
+#### Upgrade a pre-release
 
 ```
 sudo apt-get update && sudo apt-get upgrade
@@ -375,7 +375,7 @@ apt update
 
 Compare the fingerprint with a second source, see [How the package is verified](#111-how-the-package-is-verified).
 `Signed-By` trusts the key for this repository only. Pre-releases are installed only on request,
-although `prerelease` is in `Suites:`, see [Beta versions](#14-beta-versions).
+although `prerelease` is in `Suites:`, see [Pre-releases](#14-pre-releases).
 
 #### Install and configure
 
@@ -413,7 +413,7 @@ apt-cache show raspibackup | grep -E '^(Version|Deprecated):'     # Deprecated: 
 apt install raspibackup=<version>
 ```
 
-#### Betas and other versions
+#### Pre-releases and other versions
 
 ```
 apt install -t prerelease raspibackup                     # latest pre-release, apt upgrade updates it to newer pre-releases and the release
@@ -423,7 +423,7 @@ apt install --allow-downgrades raspibackup=0.7.4    # an older version
 apt-mark hold raspibackup                           # keep it, apt upgrade doesn't replace it any more
 ```
 
-Details in [Beta versions](#14-beta-versions) and [Revert to a previous release](#15-revert-to-a-previous-release).
+Details in [Pre-releases](#14-pre-releases) and [Revert to a previous release](#15-revert-to-a-previous-release).
 
 #### Uninstall
 
@@ -505,7 +505,7 @@ for an installation of all repositories.
 
 #### Other versions (`-R`, `-p`, `-S`, `-V`, menu `P2`-`P5`)
 
-See the table above, [Beta versions](#14-beta-versions) and [Revert to a previous release](#15-revert-to-a-previous-release).
+See the table above, [Pre-releases](#14-pre-releases) and [Revert to a previous release](#15-revert-to-a-previous-release).
 Every option removes a hold first (`apt-mark unhold raspibackup`), `-R` and `P2` set it again
 (`apt-mark hold raspibackup`). `-V <version>` and `P5` install any version of the repository, e.g.
 `raspiBackupConfig -V 0.7.4` or `-V 0.7.5-beta1`, and hold it unless it's the latest release or the
@@ -836,7 +836,7 @@ apt-cache show raspibackup | grep -E '^(Version|Fixes):'
 Git tags and GitHub releases aren't created by the scripts, they are created manually. The last tag
 is the start for `Fixes` and the changelog of the next package.
 
-### 2.5 Beta versions
+### 2.5 Pre-releases
 
 #### How it works
 
@@ -865,10 +865,10 @@ everything, even before the end of the version:
 Without `~` a beta `0.7.5-beta1` would be newer than the release `0.7.5` and the release
 would never be installed on systems running the beta.
 
-#### Publish a beta
+#### Publish a pre-release
 
 ```
-# 1. Set the beta version in raspiBackup.sh and commit it. Only committed changes are packaged!
+# 1. Set the pre-release version in raspiBackup.sh and commit it. Only committed changes are packaged!
 #    VERSION="0.7.5-beta1"
 git commit -am "Beta 0.7.5-beta1"
 git push
@@ -879,7 +879,7 @@ build/makePackage.sh
 # 3. Publish the repository on GitHub Pages
 build/publishRepo.sh
 
-# 4. Check after one or two minutes that the beta is online
+# 4. Check after one or two minutes that the pre-release is online
 curl -fsS https://framps.github.io/raspiBackup/dists/prerelease/main/binary-armhf/Packages | grep ^Version
 ```
 

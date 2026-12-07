@@ -44,7 +44,7 @@ raspiBackup est installé comme paquet Debian depuis son dépôt apt signé avec
 curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash
 ```
 
-Le script ajoute le dépôt et installe le paquet `raspibackup`. Rien n’est laissé dans le répertoire courant, le journal est écrit dans `/tmp`. Les options sont passées avec `bash -s --`, par exemple `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease` installe la préversion la plus récente (bêta, release candidate ou alpha) et `... | bash -s -- --help` affiche toutes les options. Ensuite raspiBackup est configuré avec
+Le script ajoute le dépôt et installe le paquet `raspibackup`. Rien n’est laissé dans le répertoire courant, le journal est écrit dans `/tmp`. Les options sont passées avec `bash -s --`, par exemple `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease` installe la préversion la plus récente (bêta, release candidate ou alpha), `... | bash -s -- -y` installe raspiBackup sans aucune question, `... | bash -s -- -d <url>` l’installe depuis un miroir du dépôt à l’adresse `<url>` au lieu de GitHub et `... | bash -s -- --help` affiche toutes les options. Ensuite raspiBackup est configuré avec
 
 ```
 sudo raspiBackupConfig
@@ -52,7 +52,11 @@ sudo raspiBackupConfig
 
 Les mises à jour sont installées avec `sudo apt-get update && sudo apt-get upgrade`. Chaque mise à jour ajoute les nouvelles options à la configuration et conserve les valeurs existantes. `sudo raspiBackupConfig -U` met également à jour.
 
-Les détails (installation manuelle, versions bêta, retour à une version précédente, désinstallation) sont décrits dans le [README anglais](../README.md#installation).
+Les détails (installation manuelle, préversions, retour à une version précédente, désinstallation, fichiers) sont décrits dans le [README anglais](../README.md#installation).
+
+### Migration d’une installation sans apt
+
+raspiBackup installé avec l’ancien programme d’installation `raspiBackupInstallUI.sh` ou avec `install.sh` ne reçoit plus de mises à jour et le signale après chaque sauvegarde. Migrez-le vers le paquet Debian avec les commandes d’installation ci-dessus. La configuration, les extensions et le timer de sauvegarde (systemd ou cron) sont conservés. L’ancienne installation est sauvegardée avant la migration et peut être restaurée, voir le [README anglais](../README.md#migration-of-an-installation-without-apt).
 
 ## Dons
 
