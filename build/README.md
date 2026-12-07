@@ -302,6 +302,7 @@ Created when it's needed first, deleted by `apt-get purge` and `raspiBackupConfi
 | `report.counter` | number of reminders left | reminder about backups with the names used before release 0.7, `OLD_REMINDER_REPEAT` times (default 5) |
 | `package.reminder` | `<version> <count>`: last reported update, number of reports | an update is reported at most 3 times, every time while the installed version is deprecated. A newer version restarts the count. Package only |
 | `package.index` | only its time stamp | `apt-get update` of the raspiBackup repository at most once a day. Package only |
+| `raspiBackupConfig.navigation` | empty, written by `raspiBackupConfig` | the keys of the menus are displayed on the first invocation of `raspiBackupConfig` only. The package creates the configuration on installation, so a missing configuration doesn't show the first invocation |
 
 #### Configuration
 

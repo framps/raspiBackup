@@ -286,6 +286,7 @@ REPO_KEYRING="/usr/share/keyrings/${PACKAGE_NAME}-archive-keyring.gpg"
 REPO_SOURCES="/etc/apt/sources.list.d/${PACKAGE_NAME}.sources"
 REPO_FIXES_DIR="fixes"	# fixes of branches for one tester, next to the repository but in no suite, see makePackage.sh --fix
 VAR_LIB_DIRECTORY="/var/lib/$RASPIBACKUP_NAME"
+NAVIGATION_SHOWN_FILE="$VAR_LIB_DIRECTORY/raspiBackupConfig.navigation" # the keys of the menus were displayed on the first invocation
 PACKAGE_INDEX_REFRESHED=0 # package index of the repository already updated by this invocation
 PACKAGE_VERSIONS_DEPRECATED="" # marked in the apt repository (field Deprecated), never offered, read by parsePackageVersions
 
@@ -7043,19 +7044,20 @@ function uiInstall() {
 
 	calc_wt_size
 
-	local configFound=0
+	# keys of the menus on the first invocation, also for the questions below. The package created the config already
+	# on installation, so a missing config doesn't tell it's the first invocation
+	if [[ ! -f "$NAVIGATION_SHOWN_FILE" ]]; then
+		navigation_do
+		{ mkdir -p "$VAR_LIB_DIRECTORY" && touch "$NAVIGATION_SHOWN_FILE"; } &>>"$LOG_FILE"
+	fi
+
 	if isConfigInstalled; then
 		parseConfig
-		configFound=1
 		config_merge_check_do	# package may have been upgraded with apt without merging the config
 	fi
 
 	if isLegacyInstalled; then	# no updates without apt, offer the package right away
 		migrate_do
-	fi
-
-	if (( ! $configFound )); then
-		navigation_do
 	fi
 
 	while :; do
