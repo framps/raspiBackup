@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Version Scenarios</title>
+<meta name="claude:search" content="Plan of a build test for a Debian package script: which package version, script version and repository suite a dry run computes for releases, pre-releases, hotfixes and fixes of a branch. A version axis shows which published versions a fix is based on, tables list the expected results, errors and warnings.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE: engineering test plan, exact and calm, same family as packageUpdatePaths.html
+   IDEA: a version ruler like the order apt sorts by; each fix scenario is a lane that picks its base on it
+   PICTURE: SVG ruler of the fake published versions with one lane per fix build and the resulting version
+   COLOUR and TYPE: palette and IBM Plex of packageUpdatePaths.html, pink = fix, blue = pre-release, grey = ignored
+   LAYOUT: one column: title, ruler, order chain, tables of expected results */
+:root { color-scheme: light dark;
+  --bg: light-dark(#f6f7f9, #12151b); --surface: light-dark(#ffffff, #1a1e26); --fg: light-dark(#1d2330, #e5e8ee);
+  --muted: light-dark(#5d6676, #9aa3b2); --line: light-dark(#dde1e8, #2c323d); --grid: light-dark(#eceff3, #222731);
+  --k-update: light-dark(#1f8a5b, #4cc28c); --k-pre: light-dark(#3b63c8, #7e9dff); --k-fix: light-dark(#b03a7c, #e472b3);
+  --k-err: light-dark(#c4621a, #f08c45);
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace; }
+:root[data-theme=light] { color-scheme: light } :root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.55 var(--sans); overflow-x: clip }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 32px max(16px, 4vw) 56px; display: grid; gap: 30px }
+h1 { font-size: clamp(1.7rem, 3vw, 2.2rem); line-height: 1.1; font-weight: 600; margin: 0; text-wrap: balance }
+h2 { font-size: 1.1rem; font-weight: 600; margin: 0 0 4px }
+p { margin: 6px 0 0; max-width: 72ch }
+.muted { color: var(--muted) }
+.meta { font: 13px var(--mono); color: var(--muted); margin-top: 10px }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px 20px }
+.scroll { overflow-x: auto }
+.ruler { min-width: 980px; width: 100%; height: auto; display: block; color: var(--fg) }
+figcaption { color: var(--muted); font-size: 14px; margin-top: 10px; max-width: 80ch }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--muted); margin-top: 12px }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px }
+.chain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 14px var(--mono) }
+.chain span.v { padding: 4px 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); white-space: nowrap }
+.chain span.v.fix { border-color: var(--k-fix); color: var(--k-fix); font-weight: 500 }
+.chain span.v.pre { color: var(--k-pre) }
+.chain span.v.inst { border-style: dashed }
+.chain b { color: var(--muted); font-weight: 400 }
+table { width: 100%; border-collapse: collapse; font-size: 14px }
+th { text-align: left; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); padding: 6px 10px 6px 0 }
+td { border-bottom: 1px solid var(--grid); padding: 7px 10px 7px 0; vertical-align: top }
+td.id { font: 13px var(--mono); color: var(--muted); white-space: nowrap }
+code { font: 13px var(--mono); overflow-wrap: anywhere }
+td.fix code { color: var(--k-fix) } td.pre code { color: var(--k-pre) } td.err { color: var(--k-err) }
+.note { font-size: 13px; color: var(--muted) }
+@media (max-width: 600px) { table { font-size: 13px } .stack thead { display: none } .stack tr { display: grid; padding-block: 10px; border-bottom: 1px solid var(--line) }
+  .stack td { display: flow-root; border: 0; padding: 3px 0; padding-inline-start: 8.5em }
+  .stack td::before { content: attr(data-l); float: inline-start; width: 8em; margin-inline-start: -8.5em; color: var(--muted) } .stack td:empty { display: none } }
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Build test: which version makePackage.sh builds</h1>
+  <p class="muted">The planned <code>build/test/testBuildVersions.sh</code> runs <code>makePackage.sh --dry-run</code> in a throwaway git repository. Its Pages branch and local repository hold the fake published versions below. Each scenario checks the package version, the version <code>raspiBackup --version</code> shows, where the package goes, and the messages. Nothing is built, signed or published, and no network is used.</p>
+  <div class="meta" id="count">Planned scenarios, not run yet</div>
+</header>
+
+<section class="card">
+  <h2>Fixes: the release in VERSION picks the base</h2>
+  <p class="muted">The versions are in apt order. Each lane is one <code>--fix</code> build: the circles are the versions that count as the release named in VERSION, the filled one is the base, and × marks versions that look similar but are ignored.</p>
+  <figure style="margin:14px 0 0">
+    <div class="scroll"><svg class="ruler" id="ruler" role="img" aria-label="Version ruler: a fix is based on the newest published version of the release in VERSION; pre-releases, other releases such as 0.7.50 and 0.7.5.1 are ignored, an unpublished release is an error"></svg></div>
+    <figcaption>C2 builds a fix for 0.7.5 although 0.8-12 is the newest release, and the build prints a note. C4 finds its base only in the local repository, C1 only on the Pages branch. C5 fails, because 0.9 exists only as a pre-release.</figcaption>
+    <div class="legend"><span><i style="background:currentColor"></i>published on the Pages branch</span><span><i style="border:2px solid currentColor"></i>only in the local repository</span><span><i style="background:var(--k-pre)"></i>pre-release, never a base</span><span><i style="background:var(--k-fix)"></i>chosen base and resulting fix</span></div>
+  </figure>
+</section>
+
+<section class="card">
+  <h2>Where a fix sorts</h2>
+  <p class="muted">Checked with <code>dpkg --compare-versions</code>: every try is above its base and below every later public version. A tester on 0.8-12 gets a fix of 0.7.5 as a downgrade, so <code>raspiBackupConfig -F</code> asks first.</p>
+  <div class="chain" id="chain" style="margin-top:12px"></div>
+</section>
+
+<section class="card">
+  <h2>Releases, pre-releases and hotfixes</h2>
+  <table class="stack"><thead><tr><th>#</th><th>Input</th><th>Package version</th><th>raspiBackup --version</th><th>Repository</th></tr></thead><tbody id="builds"></tbody></table>
+  <p class="note">A4 records the current behaviour: a version argument changes only the package version, the scripts keep VERSION of build.conf or raspiBackup.sh.</p>
+</section>
+
+<section class="card">
+  <h2>More fix builds</h2>
+  <table class="stack"><thead><tr><th>#</th><th>Input</th><th>Package version</th><th>raspiBackup --version</th><th>Repository</th></tr></thead><tbody id="fixes"></tbody></table>
+</section>
+
+<section class="card">
+  <h2>Errors and dry-run warnings</h2>
+  <table class="stack"><thead><tr><th>#</th><th>Input</th><th>Expected</th></tr></thead><tbody id="errors"></tbody></table>
+</section>
+</div>
+
+<script>
+{
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// fake published versions in apt order: p = Pages branch, l = only local repository, pre = pre-release
+const axis = [
+  ['0.7.4','p'], ['0.7.5','p'], ['0.7.5-1','p'], ['0.7.5-m1','p'], ['0.7.5.1','p'], ['0.7.6','l'],
+  ['0.7.50','p'], ['0.8','p'], ['0.8-12','p'], ['0.8.1~rc1','p','pre'], ['0.9~beta1','l','pre'] ];
+const lanes = [
+  {id:'C1', input:'0.8-m_972 --fix 1', fam:['0.8','0.8-12'], base:'0.8-12', ign:['0.8.1~rc1'], out:'0.8-12+m972.1'},
+  {id:'C2', input:'0.7.5-m_972 --fix 2', fam:['0.7.5','0.7.5-1','0.7.5-m1'], base:'0.7.5-m1', ign:['0.7.5.1','0.7.50'], out:'0.7.5-m1+m972.2', note:'note: newest is 0.8-12'},
+  {id:'C3', input:'0.7.4-m_972 --fix 1', fam:['0.7.4'], base:'0.7.4', ign:[], out:'0.7.4-0+m972.1', note:'-0: base has no revision'},
+  {id:'C4', input:'0.7.6-m_972 --fix 1', fam:['0.7.6'], base:'0.7.6', ign:[], out:'0.7.6-0+m972.1', note:'base only in local repo'},
+  {id:'C5', input:'0.9-m_972 --fix 1', fam:[], base:null, ign:['0.9~beta1'], out:'Error: 0.9 not published', note:'lists published releases'} ];
+const X0 = 300, X1 = 960, top = 70, laneH = 56;
+const xs = i => X0 + i * (X1 - X0) / (axis.length - 1);
+const pos = Object.fromEntries(axis.map((a, i) => [a[0], xs(i)]));
+const H = top + 40 + lanes.length * laneH;
+let s = `<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--k-fix)"/></marker></defs>`;
+s += `<line x1="${X0-20}" y1="${top}" x2="${X1+20}" y2="${top}" stroke="currentColor" stroke-opacity=".5"/>`;
+s += `<text x="${X0-30}" y="${top+4}" text-anchor="end" font-size="12" fill="var(--muted)" font-family="var(--sans)">published versions</text>`;
+axis.forEach(([v, where, pre], i) => {
+  const x = xs(i), col = pre ? 'var(--k-pre)' : 'currentColor';
+  s += `<line x1="${x}" y1="${top}" x2="${x}" y2="${H-10}" stroke="var(--grid)"/>`;
+  s += where === 'p' ? `<circle cx="${x}" cy="${top}" r="6" fill="${col}"/>` : `<circle cx="${x}" cy="${top}" r="5" fill="var(--surface)" stroke="${col}" stroke-width="2"/>`;
+  s += `<text transform="translate(${x+4} ${top-14}) rotate(-35)" font-size="12" font-family="var(--mono)" fill="${pre ? 'var(--k-pre)' : 'currentColor'}">${esc(v)}</text>`;
+});
+lanes.forEach((l, k) => {
+  const y = top + 40 + k * laneH + 14;
+  s += `<text x="12" y="${y-4}" font-size="12" font-family="var(--mono)" fill="var(--muted)">${l.id}</text>`;
+  s += `<text x="40" y="${y-4}" font-size="12.5" font-family="var(--mono)" fill="currentColor">VERSION ${esc(l.input.split(' ')[0])}</text>`;
+  s += `<text x="40" y="${y+12}" font-size="12" font-family="var(--mono)" fill="var(--muted)">${esc(l.input.split(' ').slice(1).join(' '))}</text>`;
+  if (l.fam.length > 1) s += `<line x1="${pos[l.fam[0]]}" y1="${y}" x2="${pos[l.fam[l.fam.length-1]]}" y2="${y}" stroke="currentColor" stroke-opacity=".35" stroke-width="3" stroke-linecap="round"/>`;
+  l.fam.forEach(v => { s += v === l.base ? `<circle cx="${pos[v]}" cy="${y}" r="7" fill="var(--k-fix)"/>` : `<circle cx="${pos[v]}" cy="${y}" r="5" fill="var(--surface)" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5"/>`; });
+  l.ign.forEach(v => { const x = pos[v]; s += `<path d="M${x-5} ${y-5}L${x+5} ${y+5}M${x+5} ${y-5}L${x-5} ${y+5}" stroke="var(--muted)" stroke-width="2"/>`; });
+  const err = !l.base, rx = X1 + 48;
+  if (!err) s += `<path d="M${pos[l.base]+9} ${y}L${rx-8} ${y}" stroke="var(--k-fix)" stroke-width="1.5" stroke-dasharray="4 4" marker-end="url(#ah)"/>`;
+  s += `<text x="${rx}" y="${y+4}" font-size="13" font-weight="500" font-family="var(--mono)" fill="${err ? 'var(--k-err)' : 'var(--k-fix)'}">${esc(l.out)}</text>`;
+  if (l.note) s += `<text x="${rx}" y="${y+20}" font-size="11.5" font-family="var(--sans)" fill="var(--muted)">${esc(l.note)}</text>`;
+});
+const svg = document.getElementById('ruler');
+svg.setAttribute('viewBox', `0 0 1240 ${H}`);
+svg.innerHTML = s;
+
+const chain = [['0.7.5'],['0.7.5-0+m972.1','fix'],['0.7.5-1'],['0.7.5-m1'],['0.7.5-m1+m972.1','fix'],['0.7.5-m1+m972.2','fix'],['0.7.5-m2'],['0.7.6~beta1','pre'],['0.7.6'],['0.8-12','inst']];
+document.getElementById('chain').innerHTML = chain.map(([v, c]) => `<span class="v ${c||''}">${esc(v)}</span>`).join('<b>&lt;</b>') + '<span class="note" style="font-family:var(--sans)">&nbsp;dashed: installed on the tester\'s system</span>';
+
+// rows: id, input, package version, script version, repository; cls marks the version column
+const builds = [
+  ['A1','raspiBackup.sh VERSION 0.9','0.9','0.9','suite stable'],
+  ['A2','build.conf VERSION_RASPIBACKUP 0.9.1, raspiBackup.sh 0.9','0.9.1','0.9.1','suite stable'],
+  ['A3','VERSION 0.9, DEB_REVISION 3','0.9-3','0.9-3','suite stable'],
+  ['A4','argument 0.9.2, VERSION 0.9, DEB_REVISION 3','0.9.2','0.9','suite stable'],
+  ['A5','VERSION 0.9-m1 (hotfix)','0.9-m1','0.9-m1','suite stable'],
+  ['A6','VERSION 0.9.1-beta1','0.9.1~beta1','0.9.1-beta1','suite prerelease','pre'],
+  ['A7','VERSION 0.9.1-RC2','0.9.1~rc2','0.9.1-RC2','suite prerelease','pre'],
+  ['A8','VERSION 0.9.1-alpha1, DEB_REVISION 2','0.9.1~alpha1-2','0.9.1-alpha1-2','suite prerelease','pre'],
+  ['A9','VERSION 0.9-dev','0.9-dev','0.9-dev','suite stable'],
+  ['B1','VERSION 0.8-m_972 without --fix','0.8-m-972','0.8-m_972','suite stable + warning: build of a fix branch'],
+  ['B2','VERSION 0.8-m_972 --no-repo','0.8-m-972','0.8-m_972','not added, no warning'] ];
+const fixes = [
+  ['C6','VERSION 0.8-m_972, DEB_REVISION 5 --fix 3','0.8-12+m972.3','0.8-m_972','repo/fixes/m_972, revision ignored','fix'],
+  ['C8','VERSION 0.8-m_1001 --fix 1','0.8-12+m1001.1','0.8-m_1001','repo/fixes/m_1001','fix'] ];
+const row = r => `<tr><td class="id">${r[0]}</td><td>${esc(r[1])}</td><td class="${r[5]||''}"><code>${esc(r[2])}</code></td><td><code>${esc(r[3])}</code></td><td>${esc(r[4])}</td></tr>`;
+document.getElementById('builds').innerHTML = builds.map(row).join('');
+document.getElementById('fixes').innerHTML = fixes.map(row).join('');
+const errors = [
+  ['A10','DEB_REVISION x','error: DEB_REVISION has to be a number'],
+  ['C5','VERSION 0.9-m_972 --fix 1','error: release 0.9 isn\'t published, lists the published releases'],
+  ['C7','VERSION 0.8-m_972 --fix 1, try 1 in repo/fixes/m_972','error: try 1 exists already'],
+  ['D1','VERSION 0.8 --fix 1','error: --fix requires VERSION of a fix branch'],
+  ['D2','VERSION 0.8-m_972 --fix 1 0.8.5','error: --fix computes the version'],
+  ['D3','--fix 0, --fix abc, --fix without number','error: --fix requires the number of the try'],
+  ['E1','VERSION 0.7.6, in the local repository','warning: already in the repository'],
+  ['E2','VERSION 0.7.5-2, local 0.7.6','warning: lower than 0.7.6 in suite stable'],
+  ['E3','VERSION 0.8.1-rc2, local 0.9~beta1','warning: lower than 0.9~beta1 in suite prerelease'],
+  ['E4','VERSION 0.7.7, local 0.9~beta1','no problems: a pre-release is in another suite'] ];
+document.getElementById('errors').innerHTML = errors.map(r => `<tr><td class="id">${r[0]}</td><td>${esc(r[1])}</td><td class="${r[2].startsWith('error') ? 'err' : ''}">${esc(r[2])}</td></tr>`).join('');
+document.getElementById('count').textContent = `Planned: ${builds.length + fixes.length + errors.length + lanes.length} scenarios and ${chain.length - 1} order checks, not run yet`;
+}
+</script>
+</body>
+</html>

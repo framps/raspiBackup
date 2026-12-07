@@ -36,12 +36,17 @@ Runs makePackage.sh and, if it succeeded, publishRepo.sh: the package is built, 
 repository in 'repo' and published on GitHub Pages. Options and the version are passed on, see
 'makePackage.sh -h' and 'publishRepo.sh -h'.
 
+Only the main steps are displayed, the complete output of makePackage.sh and publishRepo.sh is
+written to release.log. If a step fails, the end of its output is displayed.
+
 Options:
 
     -n | --next-revision  increase DEB_REVISION of build.conf by one before building (empty -> 1),
                           e.g. to install a rebuild of the same version on a test system:
                           apt installs only a new version
-    --dry-run             only show what makePackage.sh and publishRepo.sh would do, nothing is changed
+    -v | --verbose        display the complete output of makePackage.sh and publishRepo.sh
+    --dry-run             only show what makePackage.sh and publishRepo.sh would do, nothing is changed.
+                          Their output is displayed completely, like with --verbose
     --no-check            makePackage.sh: don't check the package with lintian
     --fix <try>           makePackage.sh: build try <try> of the fix of the current fix branch
     --no-push             publishRepo.sh: create the commit of the Pages branch but don't push it
@@ -51,6 +56,7 @@ EOF_USAGE
 }
 
 NEXT_REVISION=0
+VERBOSE=0
 DRY_RUN=0
 PUSH=1
 VERSION_ARG=""
@@ -62,6 +68,7 @@ while (( $# > 0 )); do
     case "$1" in
         -h|--help) usage; exit 0 ;;
         -n|--next-revision) NEXT_REVISION=1; shift ;;
+        -v|--verbose) VERBOSE=1; shift ;;
         --dry-run) DRY_RUN=1; BUILD_OPTIONS+=(--dry-run); PUBLISH_OPTIONS+=(--dry-run); shift ;;
         --no-check) BUILD_OPTIONS+=(--no-check); shift ;;
         --fix) FIX_TRY="${2:?missing try of --fix}"; BUILD_OPTIONS+=(--fix "$FIX_TRY"); shift 2 ;;
@@ -100,12 +107,40 @@ fi
 
 [[ -n "$VERSION_ARG" ]] && BUILD_OPTIONS+=("$VERSION_ARG")
 
-if ! ./makePackage.sh "${BUILD_OPTIONS[@]}"; then
+# the output of a dry run is what it's used for
+(( DRY_RUN )) && VERBOSE=1
+LOG="release.log"
+(( VERBOSE )) || : > "$LOG"
+
+step() { # description command... - runs a step, without --verbose its output goes to the log only
+    local description="$1" rc start
+    shift
+    if (( VERBOSE )); then
+        "$@"
+        return
+    fi
+    echo "$description"
+    { echo "=== $*"; } >> "$LOG"
+    start=$(( $(wc -l < "$LOG") + 1 ))
+    "$@" >> "$LOG" 2>&1
+    rc=$?
+    # warnings and errors of the step are always displayed, with their indented continuation lines
+    tail -n +"$start" "$LOG" | awk '/^(Warning|Error)/ { show = 1; print "    " $0; next } show && /^ +[^ ]/ { print "    " $0; next } { show = 0 }'
+    if (( rc )); then
+        echo ""
+        echo "--- end of the output of $1:"
+        tail -n 25 "$LOG" | sed 's/^/    /'
+        echo "--- complete output in $(readlink -f "$LOG")"
+    fi
+    return $rc
+}
+
+if ! step "Building and signing the package (makePackage.sh)" ./makePackage.sh "${BUILD_OPTIONS[@]}"; then
     echo "Error: makePackage.sh failed, nothing is published"
     exit 1
 fi
 
-if ! ./publishRepo.sh "${PUBLISH_OPTIONS[@]}"; then
+if ! step "Publishing the repository on GitHub Pages (publishRepo.sh)" ./publishRepo.sh "${PUBLISH_OPTIONS[@]}"; then
     echo "Error: publishRepo.sh failed"
     exit 1
 fi

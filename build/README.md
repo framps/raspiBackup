@@ -911,19 +911,25 @@ published next to the repository in `fixes/m_972/` on `gh-pages`. apt never sees
 never reports it. Only who knows the branch can install it, and only signed with the key of the
 repository. `makePackage.sh` and `buildRepo.sh` refuse to add a build of a fix branch to a suite.
 
-**Version.** `makePackage.sh --fix <try>` takes the newest published release as base and appends
+**Version.** `makePackage.sh --fix <try>` takes the release named in `VERSION` (`0.7.5` of
+`0.7.5-m_972`), uses its newest published version as base, which may be a minor fix or hotfix, and appends
 `+m<issue>.<try>`, with `-0` if the base has no Debian revision:
 
-| Newest release | Try 1             | Try 2             |
-|----------------|-------------------|-------------------|
-| `0.7.5`        | `0.7.5-0+m972.1`  | `0.7.5-0+m972.2`  |
-| `0.7.5-1`      | `0.7.5-1+m972.1`  | `0.7.5-1+m972.2`  |
-| `0.7.5-m1`     | `0.7.5-m1+m972.1` | `0.7.5-m1+m972.2` |
+| Newest published version of 0.7.5 | Try 1             | Try 2             |
+|-----------------------------------|-------------------|-------------------|
+| `0.7.5`                           | `0.7.5-0+m972.1`  | `0.7.5-0+m972.2`  |
+| `0.7.5-1`                         | `0.7.5-1+m972.1`  | `0.7.5-1+m972.2`  |
+| `0.7.5-m1`                        | `0.7.5-m1+m972.1` | `0.7.5-m1+m972.2` |
 
 Every try is above its base and the previous try, and below **every** later public version:
 a minor fix, any hotfix (`0.7.5-m2`, `0.7.5-m10`), a beta or the next release. So it doesn't
 matter in which order fixes of different branches are released. Without the `-0`,
 `0.7.5+m972.1` would sort above the hotfix `0.7.5-m1`.
+
+So a fix can be built for any published release, also an older one: with `VERSION="0.7.5-m_972"` the
+fix is based on 0.7.5 even if 0.8 is the newest release. For a tester on 0.8 the fix is a downgrade,
+`raspiBackupConfig -F` asks before it installs it. `makePackage.sh` fails if the release isn't published
+and lists the published releases.
 
 **Maintainer**
 
@@ -949,8 +955,8 @@ build/publishRepo.sh --remove-fix m_972
 ```
 
 `build/publishRepo.sh --list` and `--dry-run` show the published fixes per branch. `makePackage.sh --fix`
-warns if the branch is based on an older release than the newest one: the fix replaces the newest
-release for the tester, so merge or rebase the branch first.
+notes if the fix is based on an older release than the newest one. The branch should contain the code of
+the release in `VERSION`, the fix replaces it for the tester.
 
 **Tester**
 

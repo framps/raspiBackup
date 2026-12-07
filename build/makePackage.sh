@@ -38,10 +38,10 @@ That is a reduced check to fit this package not being a "real" Debian package.
 Finally the package is added to the signed apt repository in 'repo' (see buildRepo.sh).
 
 --fix builds a fix of a fix branch for one tester, e.g. on branch m_972 with
-VERSION="0.7.5-m_972" in raspiBackup.sh. Its version is the newest published release
-plus +m<branch>.<try>, e.g. 0.7.5-m1+m972.1 or 0.7.5-0+m972.1. It's above that release
-and below every later one, so the tester gets the release with the fix with
-raspiBackupConfig -U. The fix isn't added to any suite of the repository but to
+VERSION="0.7.5-m_972" in raspiBackup.sh. Its version is the newest published version of the
+release in VERSION (0.7.5, also an older release) plus +m<branch>.<try>, e.g. 0.7.5-m1+m972.1 or
+0.7.5-0+m972.1. It's above that version and below every later one, so the tester gets the release
+with the fix with raspiBackupConfig -U. The fix isn't added to any suite of the repository but to
 'repo/fixes/m_972', publishRepo.sh publishes it there. The tester installs it with
 raspiBackupConfig -F m_972. Every try needs a new, higher number.
 
@@ -291,18 +291,34 @@ if [[ -n "${DEB_REVISION:-}" ]]; then
 fi
 
 # highest published release (no pre-release, no fix): in the local repository and on the Pages branch
-highest_published_release() {
+highest_published_release() { # [release] - of all releases or only of this release, e.g. 0.7.5: 0.7.5, 0.7.5-1, 0.7.5-m1
     {
         find "$REPO/pool" -name '*.deb' -printf '%f\n' 2>/dev/null || true
         if git -C "$GITSRC" fetch -q "${PAGES_REMOTE:-origin}" "${PAGES_BRANCH:-gh-pages}" 2>/dev/null; then
             git -C "$GITSRC" ls-tree -r --name-only --full-tree FETCH_HEAD pool 2>/dev/null | sed 's|.*/||' || true
         fi
     } | sed -n -E 's/^[^_]*_([^_]*)_.*\.deb$/\1/p' | while read -r v; do
-        [[ "$v" == *"~"* ]] || is_fix_version "$v" || is_fix_branch_build "$v" || echo "$v"
+        [[ "$v" == *"~"* ]] || is_fix_version "$v" || is_fix_branch_build "$v" && continue
+        # versions of the release: the release itself and its revisions and hotfixes, not 0.7.50 or 0.7.5.1
+        if [[ -z "${1:-}" || "$v" == "$1" || "$v" == "$1"-* ]]; then
+            echo "$v"
+        fi
     done | highest_debian_version
 }
 
-# fix of a fix branch for one tester: VERSION="0.7.5-m_972" -> newest release 0.7.5-m1 + "+m972.<try>"
+highest_published_releases_list() { # all published releases without pre-releases and fixes, separated by blanks
+    local v
+    {
+        find "$REPO/pool" -name '*.deb' -printf '%f\n' 2>/dev/null || true
+        git -C "$GITSRC" ls-tree -r --name-only --full-tree FETCH_HEAD pool 2>/dev/null | sed 's|.*/||' || true
+    } | sed -n -E 's/^[^_]*_([^_]*)_.*\.deb$/\1/p' | sort -u | while read -r v; do
+        [[ "$v" == *"~"* ]] || is_fix_version "$v" || is_fix_branch_build "$v" || echo "$v"
+    done | sort -V | tr '\n' ' '
+}
+
+# fix of a fix branch for one tester: VERSION="0.7.5-m_972" -> newest published version of release 0.7.5, e.g. the
+# hotfix 0.7.5-m1, + "+m972.<try>". So a fix can be built for any published release, also an older one: -F of
+# raspiBackupConfig asks before it installs a fix lower than the installed version
 fix_branch=""
 fix_file=""
 if [[ -n "$FIX_TRY" ]]; then
@@ -310,11 +326,12 @@ if [[ -n "$FIX_TRY" ]]; then
         echo "Error: --fix requires VERSION of a fix branch like \"0.7.5-m_972\" in raspiBackup.sh (or VERSION_RASPIBACKUP), not \"$VERSION_RASPIBACKUP\"" >&2
         exit 1
     fi
-    fix_release="${BASH_REMATCH[1]}"
+    fix_release="$(debian_version "${BASH_REMATCH[1]}")"
     fix_branch="m_${BASH_REMATCH[2]}"
-    fix_base="$(highest_published_release)"
+    fix_base="$(highest_published_release "$fix_release")"
     if [[ -z "$fix_base" ]]; then
-        echo "Error: No published release found to base the fix on, neither in $REPO nor on the Pages branch" >&2
+        echo "Error: Release $fix_release of VERSION $VERSION_RASPIBACKUP isn't published, neither in $REPO nor on the Pages branch." >&2
+        echo "       Published releases: $(highest_published_releases_list)" >&2
         exit 1
     fi
     # the fix sorts above its base and below every later version: 0.7.5 -> 0.7.5-0+m972.1, 0.7.5-m1 -> 0.7.5-m1+m972.1
@@ -328,9 +345,10 @@ if [[ -n "$FIX_TRY" ]]; then
     FIXES="${FIXES:-$fix_branch}"
     fix_file="$REPO/$FIXES_DIR/$fix_branch/${PACKAGE_NAME}_${VERSION}_all.deb"
     show "Fix $fix_branch try $FIX_TRY based on release $fix_base: $VERSION"
-    if [[ "${fix_base%-*}" != "$fix_release" ]]; then
-        echo "Warning: Branch $fix_branch has VERSION $VERSION_RASPIBACKUP, but the newest release is $fix_base."
-        echo "         The fix replaces $fix_base for the tester. Merge or rebase the branch on $fix_base."
+    newest_release="$(highest_published_release)"
+    if [[ "$fix_base" != "$newest_release" ]]; then
+        echo "Note: The fix is based on $fix_base, the newest release is $newest_release."
+        echo "      raspiBackupConfig -F asks the tester before it replaces a newer installed version."
     fi
     if [[ -f "$fix_file" ]]; then
         echo "Error: Try $FIX_TRY of $fix_branch exists already ($fix_file). Use a higher try." >&2
