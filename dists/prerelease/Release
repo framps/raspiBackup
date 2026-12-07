@@ -3,7 +3,7 @@ Architectures: armhf arm64 amd64 i386
 ButAutomaticUpgrades: yes
 Codename: prerelease
 Components: main
-Date: Mon, 07 Dec 2026 20:04:07 +0000
+Date: Mon, 07 Dec 2026 20:04:38 +0000
 Description: raspiBackup - Backup your Raspberry Pi systems
 Label: raspiBackup
 NotAutomatic: yes
