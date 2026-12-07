@@ -1279,6 +1279,15 @@ MSG_ZH[$TITLE_INFORMATION]="信息"
 MSG_ES[$TITLE_INFORMATION]="Información"
 MSG_IT[$TITLE_INFORMATION]="Informazioni"
 
+TITLE_NAVIGATION=$((SCNT++))
+MSG_EN[$TITLE_NAVIGATION]="Navigation"
+MSG_DE[$TITLE_NAVIGATION]="Navigation"
+MSG_FI[$TITLE_NAVIGATION]="Navigointi"
+MSG_FR[$TITLE_NAVIGATION]="Navigation"
+MSG_ZH[$TITLE_NAVIGATION]="导航"
+MSG_ES[$TITLE_NAVIGATION]="Navegación"
+MSG_IT[$TITLE_NAVIGATION]="Navigazione"
+
 TITLE_VALIDATIONERROR=$((SCNT++))
 MSG_EN[$TITLE_VALIDATIONERROR]="Invalid input"
 MSG_DE[$TITLE_VALIDATIONERROR]="Ungültige Eingabe"
@@ -1445,56 +1454,35 @@ MSG_ZH[$MSG_LOCAL_BACKUPPATH]="备份文件将被存储在SD卡"
 MSG_ES[$MSG_LOCAL_BACKUPPATH]="La copia de seguridad se guardaría en la tarjeta SD"
 MSG_IT[$MSG_LOCAL_BACKUPPATH]="Il backup verrebbe memorizzato sulla scheda SD"
 
-MSG_NAVIGATION=$((SCNT++))
-MSG_EN[$MSG_NAVIGATION]="Cursor keys: Move cursor to next menu item, list item or button${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom${NL}\
-${NL}\
-Pfeiltasten: Bewege Schreibmarke zum nächsten Menueintrag, Listeneintrag oder Auswahlknopf${NL}\
-Leertaste: Selektiere/Deselektieren Einträge in einer Auswahliste${NL}\
-Tab Taste: Springe zu dem nächsten Auswahlknopf"
-MSG_DE[$MSG_NAVIGATION]="Pfeiltasten: Bewege Schreibmarke zum nächsten Menueintrag, Listeneintrag oder Auswahlknopf${NL}\
-Leertaste: Selektiere/Deselektieren Einträge in einer Auswahliste${NL}\
-Tab Taste: Springe zu den unteren Auswahlknöpfen${NL}\
-${NL}\
-Cursor keys: Move cursor to next menu or list item${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to next button"
-MSG_FI[$MSG_NAVIGATION]="Nuolinäppäimet: Siirrä kursori seuraavaan valikon tai listan kohteeseen${NL}\
-Välilyönti: Valitse/poista valinta${NL}\
-Sarkain: Kohdista alarivin painikkeisiin${NL}\
-${NL}\
-Cursor keys: Move cursor to next menu or list item${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom"
-MSG_FR[$MSG_NAVIGATION]="Touches fléchées : déplacent le curseur vers l'élément suivant du menu, de la liste ou vers le bouton${NL}\
+MSG_NAVIGATION=$((SCNT++))	# displayed in the system language only, it's displayed before the language is configured
+MSG_EN[$MSG_NAVIGATION]="Mouse: Don't use it, the menus are operated with the keyboard only${NL}\
+Cursor keys: Move the cursor to the next menu item, list item or button${NL}\
+Space key: Select or unselect an item in a selection list${NL}\
+Tab key: Jump to the buttons at the bottom"
+MSG_DE[$MSG_NAVIGATION]="Maus: Nicht benutzen, die Menüs werden nur mit der Tastatur bedient${NL}\
+Pfeiltasten: Bewege die Schreibmarke zum nächsten Menüeintrag, Listeneintrag oder Auswahlknopf${NL}\
+Leertaste: Wähle einen Eintrag in einer Auswahlliste aus oder ab${NL}\
+Tabulatortaste: Springe zu den Auswahlknöpfen unten"
+MSG_FI[$MSG_NAVIGATION]="Hiiri: Älä käytä, valikoita käytetään vain näppäimistöllä${NL}\
+Nuolinäppäimet: Siirrä kursori seuraavaan valikon kohtaan, listan kohtaan tai painikkeeseen${NL}\
+Välilyönti: Valitse kohde valintalistassa tai poista valinta${NL}\
+Sarkain: Siirry alareunan painikkeisiin"
+MSG_FR[$MSG_NAVIGATION]="Souris : ne pas l'utiliser, les menus se commandent uniquement au clavier${NL}\
+Touches fléchées : déplacent le curseur vers l'élément suivant du menu, de la liste ou vers le bouton${NL}\
 Barre d'espace : sélectionner/désélectionner des éléments dans une liste${NL}\
-Touche de tabulation : accéder aux boutons du bas${NL}\
-${NL}\
-Cursor keys: Move cursor to next menu item, list item or button${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom"
-MSG_ZH[$MSG_NAVIGATION]="箭头方向键:上下移动菜单选项、列表选项或者按钮${NL}\
-空格键: 选中或取消勾选${NL}\
-Tab: 跳至菜单底部按钮${NL}\
-${NL}\
-Cursor keys: Move cursor to next menu or list item${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom"
-MSG_ES[$MSG_NAVIGATION]="Teclas de cursor: Mueven el cursor al siguiente elemento del menú, de la lista o al siguiente botón${NL}\
+Touche de tabulation : accéder aux boutons du bas"
+MSG_ZH[$MSG_NAVIGATION]="鼠标: 请勿使用，菜单只能通过键盘操作${NL}\
+箭头方向键: 移动到下一个菜单选项、列表选项或按钮${NL}\
+空格键: 在选择列表中选中或取消选中${NL}\
+Tab键: 跳至底部按钮"
+MSG_ES[$MSG_NAVIGATION]="Ratón: No lo uses, los menús se manejan solo con el teclado${NL}\
+Teclas de cursor: Mueven el cursor al siguiente elemento del menú, de la lista o al siguiente botón${NL}\
 Barra espaciadora: Selecciona/deselecciona elementos de una lista de selección${NL}\
-Tecla Tab: Salta a los botones inferiores${NL}\
-${NL}\
-Cursor keys: Move cursor to next menu item, list item or button${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom"
-MSG_IT[$MSG_NAVIGATION]="Tasti cursore: Spostano il cursore alla voce di menu, alla voce di elenco o al pulsante successivo${NL}\
+Tecla Tab: Salta a los botones inferiores"
+MSG_IT[$MSG_NAVIGATION]="Mouse: Non usarlo, i menu si usano solo con la tastiera${NL}\
+Tasti cursore: Spostano il cursore alla voce di menu, alla voce di elenco o al pulsante successivo${NL}\
 Barra spaziatrice: Seleziona/deseleziona le voci in un elenco di selezione${NL}\
-Tasto Tab: Salta ai pulsanti in basso${NL}\
-${NL}\
-Cursor keys: Move cursor to next menu item, list item or button${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom"
+Tasto Tab: Salta ai pulsanti in basso"
 
 
 MSG_ABOUT=$((SCNT++))
@@ -2927,6 +2915,69 @@ function center() { # <columns of the window> <text>
 			printf '%*s%s\n' $(( curWidth < columns ? (columns - curWidth) / 2 : 0 )) "" "$out"
 		done
 	done <<< "$*"
+}
+
+function displayWidth() { # <text> - sets DISPLAY_WIDTH to the columns of the text on the screen
+	local i
+	DISPLAY_WIDTH=0
+	for (( i = 0; i < ${#1}; i++ )); do
+		charWidth "${1:i:1}"
+		(( DISPLAY_WIDTH += CHAR_WIDTH ))
+	done
+}
+
+function keyList() { # <columns of the window> <text> - lines "key: description" as a block centered in the window
+	# The keys are aligned in one column, wrapped descriptions are indented below the description.
+	# Descriptions are wrapped by center, so the same line breaking rules apply, e.g. for Chinese.
+	local columns=$(( $1 - 4 )) # whiptail uses 2 columns on each side for border and margin
+	local line key desc keyColumns=0 blockWidth=0 margin out i n
+	local -a keys descs wrapped
+	shift 1
+
+	while IFS= read -r line; do
+		if [[ "$line" == *:* ]]; then
+			key="${line%%:*}:"
+			desc="${line#*:}"
+		else
+			key="" desc="$line"
+		fi
+		desc="${desc#"${desc%%[! ]*}"}"
+		keys+=("$key")
+		descs+=("$desc")
+		displayWidth "$key"
+		(( DISPLAY_WIDTH + 1 > keyColumns )) && keyColumns=$(( DISPLAY_WIDTH + 1 ))
+	done <<< "$*"
+
+	if (( keyColumns > columns / 2 )); then # keys too long for a column
+		center $(( columns + 4 )) "$*"
+		return
+	fi
+
+	# wrap the descriptions and get the width of the block
+	for (( n = 0; n < ${#descs[@]}; n++ )); do
+		wrapped[n]="$(center $(( columns - keyColumns + 4 )) "${descs[n]}" | sed 's/^ *//')"
+		while IFS= read -r out; do
+			displayWidth "$out"
+			(( keyColumns + DISPLAY_WIDTH > blockWidth )) && blockWidth=$(( keyColumns + DISPLAY_WIDTH ))
+		done <<< "${wrapped[n]}"
+	done
+	margin=$(( (columns - blockWidth) / 2 ))
+
+	for (( n = 0; n < ${#descs[@]}; n++ )); do
+		if [[ -z "${keys[n]}" && -z "${descs[n]}" ]]; then
+			echo
+			continue
+		fi
+		displayWidth "${keys[n]}"
+		i=0
+		while IFS= read -r out; do
+			if (( i++ == 0 )); then
+				printf '%*s%s%*s%s\n' $margin "" "${keys[n]}" $(( keyColumns - DISPLAY_WIDTH )) "" "$out"
+			else
+				printf '%*s%s\n' $(( margin + keyColumns )) "" "$out"
+			fi
+		done <<< "${wrapped[n]}"
+	done
 }
 
 function isTimerEnabled() {
@@ -4560,11 +4611,15 @@ function about_do() {
 	logExit
 }
 
-function navigation_do() {
+function navigation_do() { # keys of the menus in the system language, English if it isn't supported (see LANG_SYSTEM)
 
+	local CONFIG_LANGUAGE="$LANG_SYSTEM"	# getMessageText uses it, the configured language isn't known yet on the first invocation
 	local a; a="$(getMessageText $MSG_NAVIGATION)"
-	local t; t=$(center $WINDOW_COLS_WIDE "$a")
-	whiptail --msgbox "$t" --title "Navigation" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
+	local t; t=$(keyList $WINDOW_COLS_WIDE "$a")
+	local tt; tt="$(getMessageText $TITLE_NAVIGATION)"
+	local rows; rows=$(( $(wc -l <<< "$t") + 7 ))	# as high as the text needs: border, blank lines and button
+	(( rows > ROWS_ABOUT )) && rows=$ROWS_ABOUT	# a longer text is scrolled
+	whiptail --msgbox "$t" --title "$tt" $rows $WINDOW_COLS_WIDE 1
 }
 
 function do_finish() {
