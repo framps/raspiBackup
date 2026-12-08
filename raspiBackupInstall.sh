@@ -212,7 +212,7 @@ It executes the following steps (could be done manually as well, of course):
     - install the package via 'sudo apt-get install ${PACKAGE_NAME}'
 
 apt verifies the repository signature and the package checksums then.
-Later updates are installed with 'sudo apt-get update && sudo apt-get upgrade'.
+Later updates are installed with 'sudo raspiBackupConfig -U' or its update menu M3.
 
 The repository has the suites '${REPO_SUITE}' and '${REPO_PRE_RELEASE_SUITE}'. Pre-releases (alpha, beta,
 release candidate) are installed only on request and kept updated to newer pre-releases and
@@ -608,7 +608,7 @@ report_legacy_installation() {
     echo "    - $(msg legacy_extensions "$(dirname "${LEGACY_SCRIPT}")")"
     echo "    - $(msg legacy_timer "${LEGACY_SCRIPT}")"
     echo "--- $(msg legacy_revert)"
-    echo "    sudo /var/backups/raspiBackup-legacy/revertMigration.sh"
+    echo "    sudo raspiBackupConfig -M"
 }
 
 finish() {
