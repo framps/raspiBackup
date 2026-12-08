@@ -11,6 +11,14 @@ set -euo pipefail
 CONFIG="${DIR_ETC}/raspiBackup.conf"
 TEMPLATES="${DIR_SHARE}/${PACKAGE_NAME}"
 EXTENSIONS="${DIR_SHARE}/${PACKAGE_NAME}/extensions"
+LEGACY_DIR="/var/backups/raspiBackup-legacy"
+MIGRATED="$LEGACY_DIR/migrated"     # created by preinst when it saved an installation without apt
+
+message() { # name english [parameter] - the user has to act on it: in the system language, English if that fails
+    local name="$1" english="$2"
+    shift 2
+    "${DIR_BIN}/raspiBackupConfig" --package-message "$name" "$@" 2> /dev/null || echo "$english"
+}
 
 case "${1:-}" in
     configure)
@@ -50,9 +58,14 @@ case "${1:-}" in
 
         # $2 is the previously configured version, empty on first installation
         if [[ -z "${2:-}" ]]; then
-            echo "raspiBackup installed. Configure it with: sudo raspiBackupConfig"
+            message installed "raspiBackup installed. Configure it with 'sudo raspiBackupConfig'"
         else
-            echo "raspiBackup updated. Change the configuration with: sudo raspiBackupConfig"
+            message updated "raspiBackup updated. Change the configuration with 'sudo raspiBackupConfig'"
+        fi
+        if [[ -f "$MIGRATED" ]]; then
+            rm -f "$MIGRATED"
+            message migrated "raspiBackup installed without apt was migrated to the Debian package. Revert the migration with 'sudo $LEGACY_DIR/revertMigration.sh'" \
+                "$LEGACY_DIR/revertMigration.sh"
         fi
         ;;
 esac

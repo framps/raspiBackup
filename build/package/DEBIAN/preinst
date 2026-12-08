@@ -158,7 +158,8 @@ fi
 exit $rc
 EOF_REVERT
             chmod 700 "$LEGACY_DIR/revertMigration.sh"
-            echo "Revert the migration to the package with: sudo $LEGACY_DIR/revertMigration.sh"
+            # postinst tells how to revert the migration, in the system language with raspiBackupConfig of the package
+            touch "$LEGACY_DIR/migrated"
         fi
         ;;
 esac

@@ -1161,13 +1161,16 @@ assertNews "no news" "PRE_RELEASE_AVAILABLE $D_BETA9_2" ""
 #######################################################################################################################
 
 CURRENT_SECTION="uninstall"
-section "Uninstall" "apt-get purge removes the package, its configuration and its state."
+section "Uninstall" "raspiBackupConfig -u removes the package, also a held one, its configuration, its state and the apt repository."
 
-assertRc 0 "purge" apt-get purge -y "$PACKAGE_NAME"
+run apt-mark hold "$PACKAGE_NAME"
+assertRc 0 "uninstall held package" rbcYes -u
 noteInstalled "$(installedVersion)"
 [[ -z "$(installedVersion)" ]] && pass "$PACKAGE_NAME removed" || fail "$PACKAGE_NAME still installed: $(installedVersion)"
+isHeld && fail "$PACKAGE_NAME still held" || pass "no hold left"
 [[ ! -e "$CONFIG" ]] && pass "$CONFIG removed" || fail "$CONFIG still exists"
 [[ ! -e /var/lib/raspiBackup ]] && pass "/var/lib/raspiBackup removed" || fail "/var/lib/raspiBackup still exists"
+[[ ! -e "$SOURCES" && ! -e "$KEYRING" ]] && pass "apt repository removed" || fail "$SOURCES or $KEYRING still exists"
 
 #######################################################################################################################
 # 7. migration of an installation without apt and its reversal
