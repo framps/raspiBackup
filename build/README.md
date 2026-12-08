@@ -9,7 +9,7 @@ https://framps.github.io/raspiBackup        <- branch gh-pages, created by publi
 
 Contents of this file:
 
-1. [Users](#1-users): install, update, pre-releases, revert, migration, apt only, files, verification
+1. [Users](#1-users): install, update, pre-releases, revert, migration, apt only, files, verification, test a fix
 2. [Maintainer](#2-maintainer): releases, pre-releases, fixes, deprecated versions, test, files of `build/`
 
 ---
@@ -639,6 +639,68 @@ GitHub account and for commits made in the web interface (signed by GitHub's key
    listed under `Filename:` in `Packages` from `https://framps.github.io/raspiBackup/`.
    For a pre-release use `prerelease` instead of `stable`.
 
+### 1.12 Test a fix of a branch
+
+If you reported an issue, the developer may ask you to test its fix before it's released. The fix
+is built on a fix branch, e.g. `m_972` for issue #972, and published only for you: apt never offers
+it and raspiBackup never reports it. The developer tells you the name of the branch.
+
+| Step | Command | Menu of `sudo raspiBackupConfig` |
+|------|---------|------|
+| install the fix, also every newer try | `sudo raspiBackupConfig -F m_972` | - |
+| the fix doesn't work: back to the release | `sudo raspiBackupConfig -R` | M3, P2 |
+| the fix is released: update to the release with the fix | `sudo raspiBackupConfig -U` | M3, P1 |
+
+#### Install the fix
+
+```
+sudo raspiBackupConfig -F m_972
+```
+
+`-F` downloads the newest try of the fix, checks that it's signed with the key of the repository,
+installs it and keeps it at this version (apt hold): neither `apt-get upgrade` nor a new release
+replaces it. The configuration is kept, new options are added.
+
+- The developer published a new try: run the same command again, it installs the newest try.
+  If there is none, it reports `RBI0062I: Fix ... is already installed`.
+- The fix is based on an older release than the one installed, e.g. on 0.7.5 while 0.8 is
+  installed: `-F` asks before it installs the older version (`RBI0061W`).
+
+Check what's installed:
+
+```
+dpkg-query -W raspibackup      # package version, e.g. raspibackup 0.7.5-m1+m972.1: try 1 of the fix of branch m_972
+raspiBackup --version          # version of the code, e.g. 0.7.5-m_972
+```
+
+#### The fix doesn't work: back to the release
+
+```
+sudo raspiBackupConfig -R      # or menu M3, P2
+```
+
+`-R` installs the release the fix is based on, e.g. `0.7.5-m1` for `0.7.5-m1+m972.1`, and keeps it
+at this version. It asks before, because the fix is held (`RBI0051W`), answer with yes. Tell the
+developer what doesn't work. A newer try is installed with `-F m_972` again.
+
+If you had a newer release before the fix, e.g. 0.8 and a fix based on 0.7.5, `-R` installs 0.7.5.
+`-U` (menu M3, P1) installs the newest release again.
+
+#### The fix is released: update
+
+When the fix is released, raspiBackup reports the new release after the backup, like every
+release. The developer tells you which version contains the fix.
+
+```
+sudo raspiBackupConfig -U      # or menu M3, P1
+```
+
+`-U` installs the newest release and removes the hold, so you get all updates again. It asks
+before, because the fix is held (`RBI0060W`), answer with yes. It never installs a pre-release.
+
+Don't update with `-U` before the fix is released: the newest release doesn't contain the fix yet,
+e.g. an unrelated hotfix, and replaces it. Install the fix again with `-F m_972` then.
+
 ---
 
 ## 2. Maintainer
@@ -940,7 +1002,7 @@ build/makePackage.sh --dry-run --fix 1      # shows the version of the fix
 build/makePackage.sh --fix 1                # -> repo/fixes/m_972/raspibackup_0.7.5-m1+m972.1_all.deb and .sig
 build/publishRepo.sh                  # publishes fixes/m_972 on gh-pages
 
-# 2. Tell the tester: sudo raspiBackupConfig -F m_972
+# 2. Tell the tester: sudo raspiBackupConfig -F m_972, see 1.12 Test a fix of a branch
 
 # 3. The fix isn't sufficient: next try, every try needs a new, higher number
 build/makePackage.sh --fix 2 && build/publishRepo.sh
@@ -960,11 +1022,8 @@ the release in `VERSION`, the fix replaces it for the tester.
 
 **Tester**
 
-| Step | Command |
-|------|---------|
-| install the fix, also every newer try | `sudo raspiBackupConfig -F m_972` |
-| fix doesn't work: back to the release | `sudo raspiBackupConfig -R` |
-| fix is released: install the release with the fix | `sudo raspiBackupConfig -U` |
+The steps of the tester are described in [Test a fix of a branch](#112-test-a-fix-of-a-branch).
+How it works:
 
 `-F` downloads the newest try, checks its signature against the key apt trusts for the
 repository, installs it and holds the package. Nothing replaces it then: neither

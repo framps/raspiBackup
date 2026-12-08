@@ -2073,23 +2073,6 @@ MSG_ZH[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: 修复 %1 已经安装."
 MSG_ES[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: La corrección %1 ya está instalada."
 MSG_IT[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: La correzione %1 è già installata."
 
-DESCRIPTION_FIX=$((SCNT++))	# menu P7, like option -F
-MSG_EN[$DESCRIPTION_FIX]="Enter the fix branch the developer asked you to test, e.g. m_972. The newest fix of the branch is installed and kept at this version: P2 reverts it to the release, P1 updates to the release after the fix is released."
-MSG_DE[$DESCRIPTION_FIX]="Gib den Fix-Branch ein, den der Entwickler dich testen lässt, z.B. m_972. Der neueste Fix des Branches wird installiert und auf dieser Version gehalten: P2 kehrt zum Release zurück, P1 aktualisiert auf das Release, sobald der Fix veröffentlicht ist."
-MSG_FI[$DESCRIPTION_FIX]="Anna korjaushaara, jota kehittäjä pyysi sinua testaamaan, esim. m_972. Haaran uusin korjaus asennetaan ja pidetään tässä versiossa: P2 palauttaa julkaisuun, P1 päivittää julkaisuun, kun korjaus on julkaistu."
-MSG_FR[$DESCRIPTION_FIX]="Saisissez la branche du correctif que le développeur vous a demandé de tester, par ex. m_972. Le correctif le plus récent de la branche est installé et conservé à cette version : P2 revient à la version publiée, P1 met à jour vers la version publiée une fois le correctif publié."
-MSG_ZH[$DESCRIPTION_FIX]="输入开发者请你测试的修复分支, 例如 m_972. 将安装该分支最新的修复并保持在此版本: P2 恢复到正式版本, 修复发布后 P1 更新到正式版本."
-MSG_ES[$DESCRIPTION_FIX]="Introduzca la rama de la corrección que el desarrollador le pidió probar, p. ej. m_972. Se instala la corrección más reciente de la rama y se mantiene en esta versión: P2 vuelve a la versión publicada, P1 actualiza a la versión publicada cuando se publique la corrección."
-MSG_IT[$DESCRIPTION_FIX]="Inserire il branch della correzione che lo sviluppatore ha chiesto di testare, ad es. m_972. Viene installata la correzione più recente del branch e mantenuta a questa versione: P2 torna alla release, P1 aggiorna alla release dopo che la correzione è stata pubblicata."
-
-MSG_PRESS_ENTER=$((SCNT++))	# after console output of a menu action
-MSG_EN[$MSG_PRESS_ENTER]="Press Enter to continue"
-MSG_DE[$MSG_PRESS_ENTER]="Weiter mit der Eingabetaste"
-MSG_FI[$MSG_PRESS_ENTER]="Jatka painamalla Enter"
-MSG_FR[$MSG_PRESS_ENTER]="Appuyez sur Entrée pour continuer"
-MSG_ZH[$MSG_PRESS_ENTER]="按回车键继续"
-MSG_ES[$MSG_PRESS_ENTER]="Pulse Intro para continuar"
-MSG_IT[$MSG_PRESS_ENTER]="Premere Invio per continuare"
 MSG_APT_LOCK_WAIT=$((SCNT++))
 MSG_EN[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt is in use by process %1 (%2). Retrying in %3 seconds (waited %4 of at most %5 seconds)."
 MSG_DE[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt wird vom Prozess %1 (%2) benutzt. Neuer Versuch in %3 Sekunden (%4 von höchstens %5 Sekunden gewartet)."
@@ -2698,21 +2681,6 @@ MENU_ZH[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "撤销迁移, 恢复未通过 apt
 MENU_ES[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Deshacer la migración a la instalación sin apt"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
 MENU_IT[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Annullare la migrazione all'\''installazione senza apt"'
-
-MENU_PACKAGE_FIX=$((MCNT++))	# like option -F
-MENU_EN[$MENU_PACKAGE_FIX]='"P7" "Install a fix for testing"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_DE[$MENU_PACKAGE_FIX]='"P7" "Fix zum Testen installieren"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_FI[$MENU_PACKAGE_FIX]='"P7" "Asenna korjaus testattavaksi"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_FR[$MENU_PACKAGE_FIX]='"P7" "Installer un correctif pour le tester"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_ZH[$MENU_PACKAGE_FIX]='"P7" "安装用于测试的修复"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_ES[$MENU_PACKAGE_FIX]='"P7" "Instalar una corrección para probarla"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_IT[$MENU_PACKAGE_FIX]='"P7" "Installare una correzione da testare"'
 
 declare -A MSG_HEADER=(['I']="---" ['W']="!!!" ['E']="???")
 
@@ -6504,7 +6472,6 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	getMenuText $MENU_PACKAGE_PRE_RELEASE m3
 	getMenuText $MENU_PACKAGE_REVERT_PRE_RELEASE m4
 	getMenuText $MENU_PACKAGE_OTHER m5
-	getMenuText $MENU_PACKAGE_FIX m7
 	m6=()	# only after a migration of an installation without apt
 	if isMigrationRevertible; then
 		getMenuText $MENU_PACKAGE_REVERT_MIGRATION m6
@@ -6517,7 +6484,6 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	local s4="${m4[0]}"
 	local s5="${m5[0]}"
 	local s6="${m6[0]}"
-	local s7="${m7[0]}"
 
 	packageMenuItem m1 "$update"
 	packageMenuItem m2 "$previous"
@@ -6537,7 +6503,6 @@ function package_update_menu() { # update, revert, install or revert a beta with
 			"${m4[@]}" \
 			"${m5[@]}" \
 			"${m6[@]}" \
-			"${m7[@]}" \
 			3>&1 1>&2 2>&3)
 		RET=$?
 		(( RET )) && break	# back
@@ -6555,55 +6520,12 @@ function package_update_menu() { # update, revert, install or revert a beta with
 			"$s5") [[ -z "$others" ]] && continue
 				package_other_version_menu ;;
 			"$s6") migration_revert_do ;;	# returns only if it isn't confirmed
-			"$s7") package_fix_do ;;	# returns only if no fix was installed
 			*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
 		esac
 		break	# versions changed or the version menu was left: back to the main menu like before
 	done
 
 	logExit
-
-}
-
-function package_fix_do() { # menu P7: asks for the branch, installs its newest fix and holds it like option -F
-
-	logEntry
-
-	local tt; getMenuText $MENU_PACKAGE_FIX tt
-	local d; d="$(getMessageText $DESCRIPTION_FIX)"
-	local o1; o1="$(getMessageText $BUTTON_OK)"
-	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
-	local branch
-
-	if ! branch="$(whiptail --inputbox "$d" --title "${tt[1]}" $ROWS_MENU $WINDOW_COLS "" --ok-button "$o1" --cancel-button "$c1" 3>&1 1>&2 2>&3)"; then
-		logExit
-		return
-	fi
-	branch="${branch//[[:space:]]/}"
-	logItem "Branch: $branch"
-	if [[ ! "$branch" =~ ^m_[0-9]+$ ]]; then
-		local m; m="$(getMessageText $MSG_FIX_INVALID_BRANCH "$branch")"
-		whiptail --msgbox "$m" --title "$(getMessageText $TITLE_ERROR)" $ROWS_MSGBOX $WINDOW_COLS 2
-		logExit
-		return
-	fi
-
-	local before after rc
-	before="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
-	clear
-	# on the console like option -F: the question about a downgrade is asked there and an error ends only the subshell
-	( MODE_UNATTENDED=1; check4InternetAvailable; package_fix_execute "$branch" && config_merge_package_execute )
-	rc=$?
-	after="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
-	logItem "rc: $rc version: $before -> $after"
-	echo
-	read -r -p "$(getMessageText $MSG_PRESS_ENTER) " < /dev/tty
-
-	logExit
-	if (( ! rc )) && [[ "$after" != "$before" ]]; then
-		[[ -x "$INSTALLER_ABS_FILE" ]] && exec "$INSTALLER_ABS_FILE" # restart with the installed version, no return
-		exit 0
-	fi
 
 }
 
