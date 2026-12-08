@@ -2,7 +2,7 @@
 #
 # Regressiontest of raspiBackupConfig: functions which don't need a dialog.
 # Versions, days of the timer, configuration update and merge, cron and systemd timer update,
-# masquerading of the log and the actions of the unattended options -i -U -R -p -S -V -F -m -u.
+# masquerading of the log and the actions of the unattended options -i -U -R -p -S -V -F -m -u -M.
 # apt-cache, dpkg-query, systemctl and all functions which change the system are replaced by stubs,
 # all files are created in a temporary directory, so neither root nor a repository is needed.
 #
@@ -476,6 +476,56 @@ ASSUME_YES=1
 checkUnattended "-u -y uninstalls everything" -u 1 0 0 \
 	extensions_uninstall_execute systemd_uninstall_execute cron_uninstall_execute package_uninstall_execute \
 	config_uninstall_execute misc_uninstall_execute uninstall_script_execute uninstall_execute repository_remove_execute
+
+# --- revert of the migration of an installation without apt, option -M and menu P6
+
+LEGACY_DIRECTORY="$TMP/legacy"
+REVERT_MIGRATION_SCRIPT="$LEGACY_DIRECTORY/revertMigration.sh"
+
+legacy() { # migrated scriptRc - the installation without apt saved by preinst and its revertMigration.sh
+	rm -rf "$LEGACY_DIRECTORY"
+	(( $1 )) || return 0
+	mkdir -p "$LEGACY_DIRECTORY/files$BIN_DIR"
+	echo 'VERSION="0.7.4.1"' > "$LEGACY_DIRECTORY/files$BIN_DIR/raspiBackup.sh"
+	printf '#!/bin/bash\necho "$*" > "%s/called"\nexit %s\n' "$TMP" "$2" > "$REVERT_MIGRATION_SCRIPT"
+	chmod +x "$REVERT_MIGRATION_SCRIPT"
+}
+
+checkRevertMigration() { # description packageMode migrated assumeYes scriptRc expectedRc expectedArguments [expectedMessage]
+	local description="$1" rc
+	PACKAGE_MODE="$2"
+	ASSUME_YES="$4"
+	legacy "$3" "$5"
+	rm -f "$TMP/called"
+	(
+		MODE_INSTALL=0; MODE_UPDATE=0; MODE_REVERT=0; MODE_PRE_RELEASE=0; MODE_REVERT_PRE_RELEASE=0; MODE_VERSION=0; MODE_FIX=0
+		MODE_MERGE=0; MODE_UNINSTALL=0; MODE_REVERT_MIGRATION=1; MODE_UNATTENDED=1
+		unattendedInstall > "$TMP/output" 2>&1 < /dev/null
+	)
+	rc=$?
+	assertEquals "$description: rc" "$6" "$rc"
+	assertEquals "$description: revertMigration.sh called with" "$7" "$(cat "$TMP/called" 2> /dev/null)"
+	if [[ -n "${8:-}" ]]; then
+		grep -q "$8" "$TMP/output"
+		assertEquals "$description: message $8" 0 $?
+	fi
+}
+
+checkRevertMigration "-M refused without migration" 1 0 1 0 1 "" RBI0074E
+checkRevertMigration "-M refused without package" 0 1 1 0 1 "" RBI0074E
+checkRevertMigration "-M without -y and terminal does nothing" 1 1 0 0 1 ""
+checkRevertMigration "-M -y runs revertMigration.sh -y" 1 1 1 0 0 "-y"
+checkRevertMigration "-M -y reports a failed revertMigration.sh" 1 1 1 3 3 "-y" RBI0075E
+
+PACKAGE_MODE=1
+legacy 0 0
+assertRc "menu P6 hidden without migration" 1 isMigrationRevertible
+legacy 1 0
+assertRc "menu P6 shown after migration" 0 isMigrationRevertible
+assertEquals "version of the installation without apt" "0.7.4.1" "$(legacyVersion)"
+PACKAGE_MODE=0
+assertRc "menu P6 hidden without package" 1 isMigrationRevertible
+ASSUME_YES=1
 
 # --- result
 

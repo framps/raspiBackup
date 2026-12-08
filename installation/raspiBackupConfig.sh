@@ -287,6 +287,8 @@ REPO_SOURCES="/etc/apt/sources.list.d/${PACKAGE_NAME}.sources"
 REPO_FIXES_DIR="fixes"	# fixes of branches for one tester, next to the repository but in no suite, see makePackage.sh --fix
 VAR_LIB_DIRECTORY="/var/lib/$RASPIBACKUP_NAME"
 NAVIGATION_SHOWN_FILE="$VAR_LIB_DIRECTORY/raspiBackupConfig.navigation" # the keys of the menus were displayed on the first invocation
+LEGACY_DIRECTORY="/var/backups/raspiBackup-legacy"	# installation without apt saved by preinst of the package on the migration
+REVERT_MIGRATION_SCRIPT="$LEGACY_DIRECTORY/revertMigration.sh"	# created by preinst, restores the installation without apt
 PACKAGE_INDEX_REFRESHED=0 # package index of the repository already updated by this invocation
 PACKAGE_VERSIONS_DEPRECATED="" # marked in the apt repository (field Deprecated), never offered, read by parsePackageVersions
 
@@ -1658,13 +1660,13 @@ MSG_FR[$MSG_SENSITIVE_SEPARATOR]="+=============================================
 MSG_ZH[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
 
 MSG_PACKAGE_UPDATE=$((SCNT++))
-MSG_EN[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME is installed as Debian package. Install and update it with 'sudo apt-get update' and 'sudo apt-get upgrade'."
-MSG_DE[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME ist als Debian Paket installiert. Installiere und aktualisiere es mit 'sudo apt-get update' und 'sudo apt-get upgrade'."
-MSG_FI[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME on asennettu Debian-pakettina. Asenna ja päivitä se komennoilla 'sudo apt-get update' ja 'sudo apt-get upgrade'."
-MSG_FR[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME est installé en tant que paquet Debian. Installez-le et mettez-le à jour avec 'sudo apt-get update' et 'sudo apt-get upgrade'."
-MSG_ZH[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME 已作为Debian软件包安装. 请使用 'sudo apt-get update' 和 'sudo apt-get upgrade' 进行安装和更新."
-MSG_ES[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME está instalado como paquete Debian. Instálelo y actualícelo con 'sudo apt-get update' y 'sudo apt-get upgrade'."
-MSG_IT[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME è installato come pacchetto Debian. Installarlo e aggiornarlo con 'sudo apt-get update' e 'sudo apt-get upgrade'."
+MSG_EN[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME is installed as Debian package. Update it with menu M3 or with 'sudo raspiBackupConfig -U'."
+MSG_DE[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME ist als Debian Paket installiert. Aktualisiere es mit Menü M3 oder mit 'sudo raspiBackupConfig -U'."
+MSG_FI[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME on asennettu Debian-pakettina. Päivitä se valikosta M3 tai komennolla 'sudo raspiBackupConfig -U'."
+MSG_FR[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME est installé en tant que paquet Debian. Mettez-le à jour avec le menu M3 ou avec 'sudo raspiBackupConfig -U'."
+MSG_ZH[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME 已作为Debian软件包安装. 请使用菜单 M3 或 'sudo raspiBackupConfig -U' 进行更新."
+MSG_ES[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME está instalado como paquete Debian. Actualícelo con el menú M3 o con 'sudo raspiBackupConfig -U'."
+MSG_IT[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME è installato come pacchetto Debian. Aggiornarlo con il menu M3 o con 'sudo raspiBackupConfig -U'."
 
 MSG_REPOSITORY_ADD_FAILED=$((SCNT++))
 MSG_EN[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: Adding apt repository %1 failed. Key not found or invalid."
@@ -1776,13 +1778,40 @@ MSG_ES[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME está actualiza
 MSG_IT[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME è aggiornato. Modificare la configurazione con 'sudo raspiBackupConfig'"
 
 MSG_PACKAGE_MIGRATED=$((SCNT++))
-MSG_EN[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installed without apt was migrated to the Debian package. Revert the migration with 'sudo %1'"
-MSG_DE[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: Das ohne apt installierte $RASPIBACKUP_NAME wurde auf das Debian-Paket migriert. Mache die Migration mit 'sudo %1' rückgängig"
-MSG_FI[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: Ilman apt:ia asennettu $RASPIBACKUP_NAME siirrettiin Debian-pakettiin. Peru siirto komennolla 'sudo %1'"
-MSG_FR[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installé sans apt a été migré vers le paquet Debian. Annulez la migration avec 'sudo %1'"
-MSG_ZH[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: 未通过 apt 安装的 $RASPIBACKUP_NAME 已迁移到 Debian 软件包. 可以使用 'sudo %1' 撤销迁移"
-MSG_ES[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME instalado sin apt se ha migrado al paquete Debian. Deshaga la migración con 'sudo %1'"
-MSG_IT[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installato senza apt è stato migrato al pacchetto Debian. Annullare la migrazione con 'sudo %1'"
+MSG_EN[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installed without apt was migrated to the Debian package. Revert the migration with 'sudo raspiBackupConfig -M' or menu M3 (P6)"
+MSG_DE[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: Das ohne apt installierte $RASPIBACKUP_NAME wurde auf das Debian-Paket migriert. Mache die Migration mit 'sudo raspiBackupConfig -M' oder Menü M3 (P6) rückgängig"
+MSG_FI[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: Ilman apt:ia asennettu $RASPIBACKUP_NAME siirrettiin Debian-pakettiin. Peru siirto komennolla 'sudo raspiBackupConfig -M' tai valikosta M3 (P6)"
+MSG_FR[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installé sans apt a été migré vers le paquet Debian. Annulez la migration avec 'sudo raspiBackupConfig -M' ou le menu M3 (P6)"
+MSG_ZH[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: 未通过 apt 安装的 $RASPIBACKUP_NAME 已迁移到 Debian 软件包. 可以使用 'sudo raspiBackupConfig -M' 或菜单 M3 (P6) 撤销迁移"
+MSG_ES[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME instalado sin apt se ha migrado al paquete Debian. Deshaga la migración con 'sudo raspiBackupConfig -M' o el menú M3 (P6)"
+MSG_IT[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installato senza apt è stato migrato al pacchetto Debian. Annullare la migrazione con 'sudo raspiBackupConfig -M' o il menu M3 (P6)"
+
+MSG_MIGRATION_NOT_REVERTIBLE=$((SCNT++))
+MSG_EN[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME wasn't migrated from an installation without apt to the Debian package $PACKAGE_NAME. There is no migration to revert."
+MSG_DE[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME wurde nicht von einer Installation ohne apt auf das Debian-Paket $PACKAGE_NAME migriert. Es gibt keine Migration, die rückgängig gemacht werden kann."
+MSG_FI[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME ei ole siirretty ilman apt:ia tehdystä asennuksesta Debian-pakettiin $PACKAGE_NAME. Peruttavaa siirtoa ei ole."
+MSG_FR[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME n'a pas été migré d'une installation sans apt vers le paquet Debian $PACKAGE_NAME. Il n'y a aucune migration à annuler."
+MSG_ZH[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME 并非从未通过 apt 的安装迁移到 Debian 软件包 $PACKAGE_NAME. 没有可撤销的迁移."
+MSG_ES[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME no se migró de una instalación sin apt al paquete Debian $PACKAGE_NAME. No hay ninguna migración que deshacer."
+MSG_IT[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME non è stato migrato da un'installazione senza apt al pacchetto Debian $PACKAGE_NAME. Non c'è nessuna migrazione da annullare."
+
+MSG_MIGRATION_REVERT_FAILED=$((SCNT++))
+MSG_EN[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: The revert of the migration failed with rc %1. See the messages above."
+MSG_DE[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: Die Migration konnte nicht rückgängig gemacht werden (rc %1). Siehe die Meldungen oben."
+MSG_FI[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: Siirron peruminen epäonnistui (rc %1). Katso yllä olevat viestit."
+MSG_FR[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: L'annulation de la migration a échoué (rc %1). Voir les messages ci-dessus."
+MSG_ZH[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: 撤销迁移失败 (rc %1). 请查看上面的信息."
+MSG_ES[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: No se pudo deshacer la migración (rc %1). Consulte los mensajes anteriores."
+MSG_IT[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: L'annullamento della migrazione non è riuscito (rc %1). Vedere i messaggi sopra."
+
+MSG_MIGRATION_REVERT_CONFIRM=$((SCNT++))	# question, the answer is added
+MSG_EN[$MSG_MIGRATION_REVERT_CONFIRM]="Revert the migration? The Debian package $PACKAGE_NAME %1 and its apt repository are removed and $RASPIBACKUP_NAME %2 installed without apt is restored with its configuration, extensions and timer. raspiBackupConfig is removed too, raspiBackupInstallUI configures $RASPIBACKUP_NAME again."
+MSG_DE[$MSG_MIGRATION_REVERT_CONFIRM]="Soll die Migration rückgängig gemacht werden? Das Debian-Paket $PACKAGE_NAME %1 und sein apt Repository werden entfernt und das ohne apt installierte $RASPIBACKUP_NAME %2 wird mit seiner Konfiguration, seinen Erweiterungen und seinem Timer wiederhergestellt. raspiBackupConfig wird auch entfernt, raspiBackupInstallUI konfiguriert $RASPIBACKUP_NAME dann wieder."
+MSG_FI[$MSG_MIGRATION_REVERT_CONFIRM]="Perutaanko siirto? Debian-paketti $PACKAGE_NAME %1 ja sen apt-varasto poistetaan ja ilman apt:ia asennettu $RASPIBACKUP_NAME %2 palautetaan asetuksineen, laajennuksineen ja ajastimineen. Myös raspiBackupConfig poistetaan, raspiBackupInstallUI määrittää $RASPIBACKUP_NAME:n jälleen."
+MSG_FR[$MSG_MIGRATION_REVERT_CONFIRM]="Annuler la migration ? Le paquet Debian $PACKAGE_NAME %1 et son dépôt apt sont supprimés et $RASPIBACKUP_NAME %2 installé sans apt est restauré avec sa configuration, ses extensions et son minuteur. raspiBackupConfig est également supprimé, raspiBackupInstallUI configure à nouveau $RASPIBACKUP_NAME."
+MSG_ZH[$MSG_MIGRATION_REVERT_CONFIRM]="撤销迁移? 将删除 Debian 软件包 $PACKAGE_NAME %1 及其 apt 软件源, 并恢复未通过 apt 安装的 $RASPIBACKUP_NAME %2 及其配置、扩展和定时器. raspiBackupConfig 也会被删除, 之后由 raspiBackupInstallUI 配置 $RASPIBACKUP_NAME."
+MSG_ES[$MSG_MIGRATION_REVERT_CONFIRM]="¿Deshacer la migración? Se eliminan el paquete Debian $PACKAGE_NAME %1 y su repositorio apt y se restaura $RASPIBACKUP_NAME %2 instalado sin apt con su configuración, extensiones y temporizador. raspiBackupConfig también se elimina, raspiBackupInstallUI vuelve a configurar $RASPIBACKUP_NAME."
+MSG_IT[$MSG_MIGRATION_REVERT_CONFIRM]="Annullare la migrazione? Il pacchetto Debian $PACKAGE_NAME %1 e il suo repository apt vengono rimossi e $RASPIBACKUP_NAME %2 installato senza apt viene ripristinato con la sua configurazione, le estensioni e il timer. Anche raspiBackupConfig viene rimosso, raspiBackupInstallUI configura di nuovo $RASPIBACKUP_NAME."
 
 MSG_PACKAGE_ALREADY_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 is already installed. Use option -U to update it."
@@ -1946,13 +1975,13 @@ MSG_ES[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME está instalado sin apt y no re
 MSG_IT[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME è installato senza apt e non riceve aggiornamenti.${NL}${NL}Migrarlo ora al pacchetto Debian $PACKAGE_NAME?${NL}${NL}La configurazione, le estensioni e il timer del backup vengono mantenuti."
 
 MSG_MIGRATION_FINISHED=$((SCNT++))
-MSG_EN[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME was migrated to Debian package %1. Update it with 'sudo apt-get update' and 'sudo apt-get upgrade' or with 'sudo raspiBackupConfig' from now on. The migration can be reverted with 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh'."
-MSG_DE[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME wurde auf das Debian Paket %1 umgestellt. Aktualisiere es ab jetzt mit 'sudo apt-get update' und 'sudo apt-get upgrade' oder mit 'sudo raspiBackupConfig'. Die Umstellung kann mit 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh' rückgängig gemacht werden."
-MSG_FI[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME siirrettiin Debian-pakettiin %1. Päivitä se tästä lähtien komennoilla 'sudo apt-get update' ja 'sudo apt-get upgrade' tai komennolla 'sudo raspiBackupConfig'. Siirron voi perua komennolla 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh'."
-MSG_FR[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME a été migré vers le paquet Debian %1. Mettez-le à jour désormais avec 'sudo apt-get update' et 'sudo apt-get upgrade' ou avec 'sudo raspiBackupConfig'. La migration peut être annulée avec 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh'."
-MSG_ZH[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME 已迁移到Debian软件包 %1. 今后请使用 'sudo apt-get update' 和 'sudo apt-get upgrade' 或 'sudo raspiBackupConfig' 进行更新. 可使用 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh' 撤销迁移."
-MSG_ES[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME se ha migrado al paquete Debian %1. A partir de ahora, actualícelo con 'sudo apt-get update' y 'sudo apt-get upgrade' o con 'sudo raspiBackupConfig'. La migración se puede deshacer con 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh'."
-MSG_IT[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME è stato migrato al pacchetto Debian %1. D'ora in poi aggiornarlo con 'sudo apt-get update' e 'sudo apt-get upgrade' o con 'sudo raspiBackupConfig'. La migrazione può essere annullata con 'sudo /var/backups/raspiBackup-legacy/revertMigration.sh'."
+MSG_EN[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME was migrated to Debian package %1. Update it with 'sudo raspiBackupConfig -U' or menu M3 from now on. Revert the migration with 'sudo raspiBackupConfig -M' or menu M3 (P6)."
+MSG_DE[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME wurde auf das Debian Paket %1 umgestellt. Aktualisiere es ab jetzt mit 'sudo raspiBackupConfig -U' oder Menü M3. Mache die Migration mit 'sudo raspiBackupConfig -M' oder Menü M3 (P6) rückgängig."
+MSG_FI[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME siirrettiin Debian-pakettiin %1. Päivitä se tästä lähtien komennolla 'sudo raspiBackupConfig -U' tai valikosta M3. Peru siirto komennolla 'sudo raspiBackupConfig -M' tai valikosta M3 (P6)."
+MSG_FR[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME a été migré vers le paquet Debian %1. Mettez-le à jour désormais avec 'sudo raspiBackupConfig -U' ou le menu M3. Annulez la migration avec 'sudo raspiBackupConfig -M' ou le menu M3 (P6)."
+MSG_ZH[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME 已迁移到Debian软件包 %1. 今后请使用 'sudo raspiBackupConfig -U' 或菜单 M3 进行更新. 可使用 'sudo raspiBackupConfig -M' 或菜单 M3 (P6) 撤销迁移."
+MSG_ES[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME se ha migrado al paquete Debian %1. A partir de ahora, actualícelo con 'sudo raspiBackupConfig -U' o el menú M3. Deshaga la migración con 'sudo raspiBackupConfig -M' o el menú M3 (P6)."
+MSG_IT[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME è stato migrato al pacchetto Debian %1. D'ora in poi aggiornarlo con 'sudo raspiBackupConfig -U' o il menu M3. Annullare la migrazione con 'sudo raspiBackupConfig -M' o il menu M3 (P6)."
 
 MSG_PACKAGE_NO_PRE_RELEASE=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: No pre-release of $RASPIBACKUP_NAME newer than %1 available."
@@ -2043,6 +2072,24 @@ MSG_FR[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: Le correctif %1 est déjà 
 MSG_ZH[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: 修复 %1 已经安装."
 MSG_ES[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: La corrección %1 ya está instalada."
 MSG_IT[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: La correzione %1 è già installata."
+
+DESCRIPTION_FIX=$((SCNT++))	# menu P7, like option -F
+MSG_EN[$DESCRIPTION_FIX]="Enter the fix branch the developer asked you to test, e.g. m_972. The newest fix of the branch is installed and kept at this version: P2 reverts it to the release, P1 updates to the release after the fix is released."
+MSG_DE[$DESCRIPTION_FIX]="Gib den Fix-Branch ein, den der Entwickler dich testen lässt, z.B. m_972. Der neueste Fix des Branches wird installiert und auf dieser Version gehalten: P2 kehrt zum Release zurück, P1 aktualisiert auf das Release, sobald der Fix veröffentlicht ist."
+MSG_FI[$DESCRIPTION_FIX]="Anna korjaushaara, jota kehittäjä pyysi sinua testaamaan, esim. m_972. Haaran uusin korjaus asennetaan ja pidetään tässä versiossa: P2 palauttaa julkaisuun, P1 päivittää julkaisuun, kun korjaus on julkaistu."
+MSG_FR[$DESCRIPTION_FIX]="Saisissez la branche du correctif que le développeur vous a demandé de tester, par ex. m_972. Le correctif le plus récent de la branche est installé et conservé à cette version : P2 revient à la version publiée, P1 met à jour vers la version publiée une fois le correctif publié."
+MSG_ZH[$DESCRIPTION_FIX]="输入开发者请你测试的修复分支, 例如 m_972. 将安装该分支最新的修复并保持在此版本: P2 恢复到正式版本, 修复发布后 P1 更新到正式版本."
+MSG_ES[$DESCRIPTION_FIX]="Introduzca la rama de la corrección que el desarrollador le pidió probar, p. ej. m_972. Se instala la corrección más reciente de la rama y se mantiene en esta versión: P2 vuelve a la versión publicada, P1 actualiza a la versión publicada cuando se publique la corrección."
+MSG_IT[$DESCRIPTION_FIX]="Inserire il branch della correzione che lo sviluppatore ha chiesto di testare, ad es. m_972. Viene installata la correzione più recente del branch e mantenuta a questa versione: P2 torna alla release, P1 aggiorna alla release dopo che la correzione è stata pubblicata."
+
+MSG_PRESS_ENTER=$((SCNT++))	# after console output of a menu action
+MSG_EN[$MSG_PRESS_ENTER]="Press Enter to continue"
+MSG_DE[$MSG_PRESS_ENTER]="Weiter mit der Eingabetaste"
+MSG_FI[$MSG_PRESS_ENTER]="Jatka painamalla Enter"
+MSG_FR[$MSG_PRESS_ENTER]="Appuyez sur Entrée pour continuer"
+MSG_ZH[$MSG_PRESS_ENTER]="按回车键继续"
+MSG_ES[$MSG_PRESS_ENTER]="Pulse Intro para continuar"
+MSG_IT[$MSG_PRESS_ENTER]="Premere Invio per continuare"
 MSG_APT_LOCK_WAIT=$((SCNT++))
 MSG_EN[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt is in use by process %1 (%2). Retrying in %3 seconds (waited %4 of at most %5 seconds)."
 MSG_DE[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt wird vom Prozess %1 (%2) benutzt. Neuer Versuch in %3 Sekunden (%4 von höchstens %5 Sekunden gewartet)."
@@ -2636,6 +2683,36 @@ MENU_ZH[$MENU_PACKAGE_OTHER]='"P5" "安装其他版本"'
 MENU_ES[$MENU_PACKAGE_OTHER]='"P5" "Instalar otra versión"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
 MENU_IT[$MENU_PACKAGE_OTHER]='"P5" "Installa un'\''altra versione"'
+
+MENU_PACKAGE_REVERT_MIGRATION=$((MCNT++))	# only shown after a migration of an installation without apt
+MENU_EN[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Revert the migration to the installation without apt"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_DE[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Migration zur Installation ohne apt rückgängig machen"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_FI[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Peru siirto ilman apt:ia tehtyyn asennukseen"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_FR[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Annuler la migration vers l'\''installation sans apt"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ZH[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "撤销迁移, 恢复未通过 apt 的安装"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ES[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Deshacer la migración a la instalación sin apt"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_IT[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Annullare la migrazione all'\''installazione senza apt"'
+
+MENU_PACKAGE_FIX=$((MCNT++))	# like option -F
+MENU_EN[$MENU_PACKAGE_FIX]='"P7" "Install a fix for testing"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_DE[$MENU_PACKAGE_FIX]='"P7" "Fix zum Testen installieren"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_FI[$MENU_PACKAGE_FIX]='"P7" "Asenna korjaus testattavaksi"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_FR[$MENU_PACKAGE_FIX]='"P7" "Installer un correctif pour le tester"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ZH[$MENU_PACKAGE_FIX]='"P7" "安装用于测试的修复"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ES[$MENU_PACKAGE_FIX]='"P7" "Instalar una corrección para probarla"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_IT[$MENU_PACKAGE_FIX]='"P7" "Installare una correzione da testare"'
 
 declare -A MSG_HEADER=(['I']="---" ['W']="!!!" ['E']="???")
 
@@ -3476,6 +3553,67 @@ function package_revert_execute() { # installs the previous release and holds it
 	writeToConsole $MSG_PACKAGE_HELD "$PACKAGE_TARGET_VERSION"
 
 	logExit
+
+}
+
+function isMigrationRevertible() { # the package replaced an installation without apt, which revertMigration.sh restores
+	(( PACKAGE_MODE )) && [[ -x "$REVERT_MIGRATION_SCRIPT" && -f "$LEGACY_DIRECTORY/files$BIN_DIR/raspiBackup.sh" ]]
+}
+
+function legacyVersion() { # version of raspiBackup installed without apt, saved by the migration
+	grep -m1 -oP '^VERSION="\K[^"]*' "$LEGACY_DIRECTORY/files$BIN_DIR/raspiBackup.sh" 2>>"$LOG_FILE" || echo "?"
+}
+
+function migration_revert_option_execute() { # option -M: asks, then restores the installation without apt
+
+	logEntry
+
+	if ! isMigrationRevertible; then
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_MIGRATION_NOT_REVERTIBLE
+		logExit
+		exit 1
+	fi
+	if ! askYesNo $MSG_MIGRATION_REVERT_CONFIRM "$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")" "$(legacyVersion)"; then
+		logExit
+		exit 1
+	fi
+	migration_revert_execute
+
+}
+
+function migration_revert_do() { # menu P6: asks, then restores the installation without apt
+
+	logEntry
+
+	local m; m="$(getMessageText $MSG_MIGRATION_REVERT_CONFIRM "$PACKAGE_VERSION_INSTALLED" "$(legacyVersion)")"
+	local y; y="$(getMessageText $BUTTON_YES)"
+	local n; n="$(getMessageText $BUTTON_NO)"
+	local tt; tt="$(getMessageText $TITLE_CONFIRM)"
+
+	if ! whiptail --yesno "$m" --title "$tt" --yes-button "$y" --no-button "$n" --defaultno $ROWS_MSGBOX $WINDOW_COLS 2; then
+		logExit
+		return
+	fi
+	clear
+	migration_revert_execute
+
+}
+
+function migration_revert_execute() { # runs revertMigration.sh created by preinst of the package and exits
+
+	logEntry
+
+	# raspiBackupConfig is removed with the package: this process keeps running, but there is no menu to return to
+	logItem "$REVERT_MIGRATION_SCRIPT -y"
+	"$REVERT_MIGRATION_SCRIPT" -y 2>&1 | tee -a "$LOG_FILE"
+	local rc=${PIPESTATUS[0]}
+	logItem "rc: $rc"
+	if (( rc )); then
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_MIGRATION_REVERT_FAILED "$rc"
+	fi
+
+	logExit
+	exit $rc
 
 }
 
@@ -6366,12 +6504,20 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	getMenuText $MENU_PACKAGE_PRE_RELEASE m3
 	getMenuText $MENU_PACKAGE_REVERT_PRE_RELEASE m4
 	getMenuText $MENU_PACKAGE_OTHER m5
+	getMenuText $MENU_PACKAGE_FIX m7
+	m6=()	# only after a migration of an installation without apt
+	if isMigrationRevertible; then
+		getMenuText $MENU_PACKAGE_REVERT_MIGRATION m6
+		packageMenuItem m6 "$(legacyVersion)"
+	fi
 
 	local s1="${m1[0]}"
 	local s2="${m2[0]}"
 	local s3="${m3[0]}"
 	local s4="${m4[0]}"
 	local s5="${m5[0]}"
+	local s6="${m6[0]}"
+	local s7="${m7[0]}"
 
 	packageMenuItem m1 "$update"
 	packageMenuItem m2 "$previous"
@@ -6390,6 +6536,8 @@ function package_update_menu() { # update, revert, install or revert a beta with
 			"${m3[@]}" \
 			"${m4[@]}" \
 			"${m5[@]}" \
+			"${m6[@]}" \
+			"${m7[@]}" \
 			3>&1 1>&2 2>&3)
 		RET=$?
 		(( RET )) && break	# back
@@ -6406,12 +6554,56 @@ function package_update_menu() { # update, revert, install or revert a beta with
 				package_version_do "$revertPreRelease" 0 ;;
 			"$s5") [[ -z "$others" ]] && continue
 				package_other_version_menu ;;
+			"$s6") migration_revert_do ;;	# returns only if it isn't confirmed
+			"$s7") package_fix_do ;;	# returns only if no fix was installed
 			*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
 		esac
 		break	# versions changed or the version menu was left: back to the main menu like before
 	done
 
 	logExit
+
+}
+
+function package_fix_do() { # menu P7: asks for the branch, installs its newest fix and holds it like option -F
+
+	logEntry
+
+	local tt; getMenuText $MENU_PACKAGE_FIX tt
+	local d; d="$(getMessageText $DESCRIPTION_FIX)"
+	local o1; o1="$(getMessageText $BUTTON_OK)"
+	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+	local branch
+
+	if ! branch="$(whiptail --inputbox "$d" --title "${tt[1]}" $ROWS_MENU $WINDOW_COLS "" --ok-button "$o1" --cancel-button "$c1" 3>&1 1>&2 2>&3)"; then
+		logExit
+		return
+	fi
+	branch="${branch//[[:space:]]/}"
+	logItem "Branch: $branch"
+	if [[ ! "$branch" =~ ^m_[0-9]+$ ]]; then
+		local m; m="$(getMessageText $MSG_FIX_INVALID_BRANCH "$branch")"
+		whiptail --msgbox "$m" --title "$(getMessageText $TITLE_ERROR)" $ROWS_MSGBOX $WINDOW_COLS 2
+		logExit
+		return
+	fi
+
+	local before after rc
+	before="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+	clear
+	# on the console like option -F: the question about a downgrade is asked there and an error ends only the subshell
+	( MODE_UNATTENDED=1; check4InternetAvailable; package_fix_execute "$branch" && config_merge_package_execute )
+	rc=$?
+	after="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+	logItem "rc: $rc version: $before -> $after"
+	echo
+	read -r -p "$(getMessageText $MSG_PRESS_ENTER) " < /dev/tty
+
+	logExit
+	if (( ! rc )) && [[ "$after" != "$before" ]]; then
+		[[ -x "$INSTALLER_ABS_FILE" ]] && exec "$INSTALLER_ABS_FILE" # restart with the installed version, no return
+		exit 0
+	fi
 
 }
 
@@ -7247,6 +7439,8 @@ function unattendedInstall() {
 		if (( PACKAGE_MODE )); then
 			config_merge_package_execute
 		fi
+	elif (( MODE_REVERT_MIGRATION )); then
+		migration_revert_option_execute
 	elif (( MODE_FIX )); then
 		if (( ! PACKAGE_MODE )); then
 			writeToConsole $MSG_LEVEL_MINIMAL $MSG_PACKAGE_REQUIRED "-F"
@@ -7334,12 +7528,13 @@ function first_steps() {
 function show_help() {
 	echo $GIT_CODEVERSION
 	# -f (ignored), -m (called by postinst), -s (menu without questions) and -t (timer) work, but aren't shown: only installation and versions
-	echo "$MYSELF [-y] ( -F <branch> | -i | -p | -R | -S | -u | -U | -V <version> )"
+	echo "$MYSELF [-y] ( -F <branch> | -i | -M | -p | -R | -S | -u | -U | -V <version> )"
 	echo "$MYSELF -h | --version"
 	echo "-p: unattended install or update of the most current pre-release (release candidate, beta or alpha) of $RASPIBACKUP_NAME newer than the latest release with apt. Asks before changing a held release"
 	echo "-F <branch>: unattended install of the newest fix of a fix branch for testing, e.g. -F m_972. It's held until it's reverted to the release with -R or updated to the release with the fix with -U"
 	echo "-i: unattended install of $RASPIBACKUP_NAME with apt"
 	echo "-h: display this help"
+	echo "-M: revert the migration of $RASPIBACKUP_NAME installed without apt to the Debian package $PACKAGE_NAME: removes the package, its apt repository and $MYSELF and restores the former installation with its configuration, extensions and timer. Asks before"
 	echo "-R: unattended revert of $RASPIBACKUP_NAME with apt to the previous release, which is held until it's updated with -U or the update menu. Asks before reverting a held release again"
 	echo "-S: unattended revert of a pre-release (release candidate, beta or alpha) of $RASPIBACKUP_NAME with apt to the current release. Asks before changing a held release"
 	echo "-U: unattended update of $RASPIBACKUP_NAME with apt, migrates an installation without apt to the Debian package $PACKAGE_NAME. Asks before updating a held release"
@@ -7385,6 +7580,7 @@ MODE_UNINSTALL=0
 MODE_INSTALL=0
 MODE_UPDATE=0 # force install
 MODE_REVERT=0 # revert the package to the previous release and hold it
+MODE_REVERT_MIGRATION=0 # restore the installation without apt the package replaced
 MODE_VERSION=0 # install a version of the repository, held unless it's the latest release or beta
 VERSION_TARGET="" # version of option -V
 MODE_PRE_RELEASE=0 # install or update the most current pre-release of the package
@@ -7431,7 +7627,7 @@ fi
 
 ASSUME_YES=0 # -y answers questions of the options with yes
 
-while getopts "t:h?pfmusSUiRyF:V:" opt; do
+while getopts "t:h?pfmMusSUiRyF:V:" opt; do
     case "$opt" in
 	 h|\?)
        show_help
@@ -7463,6 +7659,9 @@ while getopts "t:h?pfmusSUiRyF:V:" opt; do
 		 MODE_UNATTENDED=1
 		 ;;
     m) MODE_MERGE=1
+		 MODE_UNATTENDED=1
+		 ;;
+    M) MODE_REVERT_MIGRATION=1
 		 MODE_UNATTENDED=1
 		 ;;
     u) # shellcheck disable=SC2034 # -u is the else branch of unattendedInstall

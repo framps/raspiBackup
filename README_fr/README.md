@@ -38,21 +38,21 @@ Le programme d’installation utilise des menus, des listes et des boutons radio
 
 ![Demo](https://www.linux-tips-and-tricks.de/images/raspiBackupInstall_en.gif)
 
-raspiBackup est installé comme paquet Debian depuis son dépôt apt signé avec les commandes suivantes :
+raspiBackup est installé avec la commande suivante :
 
 ```
 curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash
 ```
 
-Le script ajoute le dépôt et installe le paquet `raspibackup`. Rien n’est laissé dans le répertoire courant, le journal est écrit dans `/tmp`. Les options sont passées avec `bash -s --`, par exemple `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease` installe la préversion la plus récente (bêta, release candidate ou alpha), `... | bash -s -- -y` installe raspiBackup sans aucune question, `... | bash -s -- -d <url>` l’installe depuis un miroir du dépôt à l’adresse `<url>` au lieu de GitHub et `... | bash -s -- --help` affiche toutes les options. Ensuite raspiBackup est configuré avec
+Rien n’est laissé dans le répertoire courant, le journal est écrit dans `/tmp`. Les options sont passées avec `bash -s --`, par exemple `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease` installe la préversion la plus récente (bêta, release candidate ou alpha), `... | bash -s -- -y` installe raspiBackup sans aucune question, `... | bash -s -- -d <url>` l’installe depuis un miroir du dépôt à l’adresse `<url>` au lieu de GitHub et `... | bash -s -- --help` affiche toutes les options. Ensuite raspiBackup est configuré avec
 
 ```
 sudo raspiBackupConfig
 ```
 
-Les mises à jour sont installées avec `sudo apt-get update && sudo apt-get upgrade`. Chaque mise à jour ajoute les nouvelles options à la configuration et conserve les valeurs existantes. `sudo raspiBackupConfig -U` met également à jour.
+raspiBackup signale une nouvelle version après la sauvegarde. Les mises à jour sont installées avec `sudo raspiBackupConfig -U` ou son menu M3 « Gérer les versions ». Chaque mise à jour ajoute les nouvelles options à la configuration et conserve les valeurs existantes.
 
-Les détails (installation manuelle, préversions, retour à une version précédente, désinstallation, fichiers) sont décrits dans le [README anglais](../README.md#installation).
+Les détails (autres versions, préversions, retour à une version précédente, désinstallation, fichiers) sont décrits dans le [README anglais](../README.md#updates-and-other-versions). Les utilisateurs expérimentés de Linux y trouvent aussi les [commandes apt](../README.md#apt-commands-for-experienced-linux-users).
 
 ### Migration d’une installation sans apt
 

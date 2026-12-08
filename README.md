@@ -116,19 +116,56 @@ The installer uses menus, checklists and radiolists similar to raspi-config and 
 
 ### Installation
 
-raspiBackup is installed as a Debian package from its signed apt repository with following commands:
+raspiBackup is installed with following command:
 
 ```
 curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash
 ```
 
-The script adds the repository and installs the package `raspibackup`. Nothing is left in the current directory, the log is written to `/tmp`. Options are passed with `bash -s --`, e.g. `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease` installs the most current pre-release (beta, release candidate or alpha), `... | bash -s -- -y` installs raspiBackup without any question, `... | bash -s -- -d <url>` installs it from a mirror of the repository at `<url>` instead of GitHub and `... | bash -s -- --help` lists all options. Afterwards raspiBackup is configured with
+Nothing is left in the current directory, the log is written to `/tmp`. Options are passed with `bash -s --`, e.g. `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease` installs the most current pre-release (beta, release candidate or alpha), `... | bash -s -- -y` installs raspiBackup without any question, `... | bash -s -- -d <url>` installs it from a mirror of the repository at `<url>` instead of GitHub and `... | bash -s -- --help` lists all options. Afterwards raspiBackup is configured with
 
 ```
 sudo raspiBackupConfig
 ```
 
-Updates are installed with `sudo apt-get update && sudo apt-get upgrade`. Every update adds new options to the configuration and keeps the existing values. `sudo raspiBackupConfig -U` updates as well.
+#### Updates and other versions
+
+raspiBackup reports a new release after the backup. `raspiBackupConfig` installs it and every other version, either with an option or in its menu M3 "Manage versions". Every update adds new options to the configuration and keeps the existing values.
+
+| Option of `sudo raspiBackupConfig` | Menu | Action |
+|---------|------|--------|
+| `-U` | M3, P1 | update to the current release |
+| `-R` | M3, P2 | revert to the previous release, if an upgraded release doesn't work. It's held until it's updated with `-U` or P1. The configuration isn't reverted |
+| `-p` | M3, P3 | install the most current pre-release (release candidate, beta or alpha). Updates then install newer pre-releases and finally the next release |
+| `-S` | M3, P4 | revert a pre-release to the current release |
+| `-V <version>` | M3, P5 | install another version, e.g. `-V 0.7.4`. It's held unless it's the current release or the most current pre-release |
+| `-M` | M3, P6 | revert the migration of an installation without apt, see below. P6 is shown only after a migration |
+| `-u` | M4 | uninstall raspiBackup: the package, its configuration, the backup timer and the repository. Backups are never deleted |
+
+`-y` answers the questions of the options with yes, e.g. in scripts.
+
+#### Files
+
+| File | Content |
+|------|---------|
+| `/usr/local/bin/raspiBackup`, `/usr/local/bin/raspiBackupConfig` | commands, `raspiBackup.sh`, `raspiBackupInstallUI` and `raspiBackupInstallUI.sh` are links to them |
+| `/usr/local/etc/raspiBackup.conf` | configuration |
+| `/usr/local/share/raspibackup` | configuration templates |
+| `/usr/local/share/raspibackup/extensions` | sample extensions, `raspiBackupConfig` links the selected ones into `/usr/local/bin` |
+| `/etc/systemd/system/raspiBackup.{service,timer}` | backup timer created by `raspiBackupConfig` |
+| `man raspiBackup`, `man raspiBackupConfig`, `man raspiBackup.conf` | manual pages |
+
+### Migration of an installation without apt
+
+raspiBackup installed with the previous installer `raspiBackupInstallUI.sh` or with `install.sh` doesn't get updates any more. It reports this after every backup. Migrate it to the Debian package with the installation command above. Alternatively update the installer with `sudo raspiBackupInstallUI.sh` (menu update) and accept the migration when it's offered, or use `sudo raspiBackupInstallUI.sh -U` twice (the first call updates the installer, the second migrates).
+
+The configuration `/usr/local/etc/raspiBackup.conf` is kept and new options are added. The extensions and the backup timer (systemd or cron) are kept too, `/usr/local/bin/raspiBackup.sh` is still available as link. Afterwards raspiBackup is updated with `raspiBackupConfig`.
+
+The former installation is saved in `/var/backups/raspiBackup-legacy` before the migration. If something goes wrong, `sudo raspiBackupConfig -M` or its menu M3, P6 removes the package and its apt repository and restores the former code, installer, configuration, extensions and backup timer.
+
+### apt commands for experienced Linux users
+
+raspiBackup is a regular Debian package `raspibackup` in a signed apt repository with the suites `stable` and `prerelease`. `raspiBackupConfig` only calls apt, so everything can be done with apt directly as well.
 
 #### Manual installation
 
@@ -149,31 +186,18 @@ sudo apt-get update
 sudo apt-get install raspibackup
 ```
 
-#### Pre-releases
+#### Options of raspiBackupConfig with apt
 
-The repository has the suites `stable` and `prerelease`. Pre-releases (release candidates, betas and alphas) are installed only on request. Once a pre-release is installed, upgrades install newer pre-releases and finally the next release.
+Run `sudo apt-get update` first. The configuration is merged by the package on every update, just like with `raspiBackupConfig`.
 
-```
-sudo apt-get update
-sudo apt-get install -t prerelease raspibackup       # install the latest pre-release
-sudo apt-get install raspibackup/stable        # back to the current release
-```
-
-#### Revert to a previous release
-
-If an upgraded release doesn't work, `sudo raspiBackupConfig -R` (or the update menu of `raspiBackupConfig`) installs the previous release and holds it, so `apt-get upgrade` doesn't install the broken release again. The configuration isn't reverted. Manually:
-
-```
-apt list -a raspibackup
-sudo apt-get install --allow-downgrades raspibackup=<version>
-sudo apt-mark hold raspibackup
-```
-
-raspiBackup reports a newer release after the backup. Once a fixed release is available, release the hold with `sudo apt-mark unhold raspibackup` and upgrade, or use `sudo raspiBackupConfig -U`.
-
-#### Uninstall
-
-`sudo raspiBackupConfig -u` purges the package and removes the apt repository. Manually:
+| Option | apt commands |
+|--------|--------------|
+| `-U` | `sudo apt-get upgrade`. A held package isn't upgraded, release the hold with `sudo apt-mark unhold raspibackup` first |
+| `-R`, `-V <version>` | `apt list -a raspibackup` lists the versions, `sudo apt-get install --allow-downgrades raspibackup=<version>` installs one and `sudo apt-mark hold raspibackup` keeps `apt-get upgrade` from replacing it |
+| `-p` | `sudo apt-get install -t prerelease raspibackup` |
+| `-S` | `sudo apt-get install raspibackup/stable` |
+| `-u` | see the table below |
+| `-M` | `sudo /var/backups/raspiBackup-legacy/revertMigration.sh`, which works without `raspiBackupConfig` too |
 
 | Command | Removes |
 |---------|---------|
@@ -181,25 +205,6 @@ raspiBackup reports a newer release after the backup. Once a fixed release is av
 | `sudo apt-get purge raspibackup` | additionally the configuration, `/var/lib/raspiBackup` and `/var/log/raspiBackup` |
 
 The repository is removed with `sudo rm /etc/apt/sources.list.d/raspibackup.sources /usr/share/keyrings/raspibackup-archive-keyring.gpg && sudo apt-get update`. Backups are never deleted.
-
-#### Files
-
-| File | Content |
-|------|---------|
-| `/usr/local/bin/raspiBackup`, `/usr/local/bin/raspiBackupConfig` | commands, `raspiBackup.sh`, `raspiBackupInstallUI` and `raspiBackupInstallUI.sh` are links to them |
-| `/usr/local/etc/raspiBackup.conf` | configuration |
-| `/usr/local/share/raspibackup` | configuration templates |
-| `/usr/local/share/raspibackup/extensions` | sample extensions, `raspiBackupConfig` links the selected ones into `/usr/local/bin` |
-| `/etc/systemd/system/raspiBackup.{service,timer}` | backup timer created by `raspiBackupConfig` |
-| `man raspiBackup`, `man raspiBackupConfig`, `man raspiBackup.conf` | manual pages |
-
-### Migration of an installation without apt
-
-raspiBackup installed with the previous installer `raspiBackupInstallUI.sh` or with `install.sh` doesn't get updates any more. It reports this after every backup. Migrate it to the Debian package with the installation commands above. Alternatively update the installer with `sudo raspiBackupInstallUI.sh` (menu update) and accept the migration when it's offered, or use `sudo raspiBackupInstallUI.sh -U` twice (the first call updates the installer, the second migrates).
-
-The configuration `/usr/local/etc/raspiBackup.conf` is kept and new options are added. The extensions and the backup timer (systemd or cron) are kept too, `/usr/local/bin/raspiBackup.sh` is still available as link. Afterwards raspiBackup is updated with apt.
-
-The former installation is saved in `/var/backups/raspiBackup-legacy` before the migration. If something goes wrong, `sudo /var/backups/raspiBackup-legacy/revertMigration.sh` removes the package and its apt repository and restores the former code, installer, configuration, extensions and backup timer.
 
 ## Donation
 

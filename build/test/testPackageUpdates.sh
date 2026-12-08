@@ -832,7 +832,7 @@ assertInstalled "$V_OLD" held
 assertRc 0 "update of held release confirmed" rbcYes -U
 assertInstalled "$V_REL"
 
-step "revert with apt (README section 4)"
+step "revert with apt (README: apt commands for experienced Linux users)"
 run apt-get install -y --allow-downgrades "$PACKAGE_NAME=$V_OLD" && run apt-mark hold "$PACKAGE_NAME" \
     || fail "apt-get install --allow-downgrades $PACKAGE_NAME=$V_OLD"
 assertInstalled "$V_OLD" held
@@ -1163,6 +1163,7 @@ assertNews "no news" "PRE_RELEASE_AVAILABLE $D_BETA9_2" ""
 CURRENT_SECTION="uninstall"
 section "Uninstall" "raspiBackupConfig -u removes the package, also a held one, its configuration, its state and the apt repository."
 
+assertRc 1 "raspiBackupConfig -M refused without a migration" rbcYes -M
 run apt-mark hold "$PACKAGE_NAME"
 assertRc 0 "uninstall held package" rbcYes -u
 noteInstalled "$(installedVersion)"
@@ -1177,7 +1178,7 @@ isHeld && fail "$PACKAGE_NAME still held" || pass "no hold left"
 #######################################################################################################################
 
 CURRENT_SECTION="migration"
-section "7. Migration of an installation without apt and its reversal" "An installation made by raspiBackupInstallUI.sh is migrated to the package, keeping configuration, extensions and timer. revertMigration.sh restores it."
+section "7. Migration of an installation without apt and its reversal" "An installation made by raspiBackupInstallUI.sh is migrated to the package, keeping configuration, extensions and timer. revertMigration.sh and raspiBackupConfig -M restore it."
 
 V_LEGACY="0.7.4"
 readonly LEGACY_REF="$WORK/legacy"     # copy of the installation without apt to compare with
@@ -1298,7 +1299,7 @@ run "$LEGACY_DIR/revertMigration.sh" < /dev/null
 (( $? == 1 )) && pass "revert not confirmed is refused" || fail "revert not confirmed isn't refused"
 assertInstalled "$V_LATEST"
 
-step "revertMigration.sh confirmed (README section 2)"
+step "revertMigration.sh confirmed (README: apt commands for experienced Linux users)"
 showRun "printf 'y\\n' | $LEGACY_DIR/revertMigration.sh"
 printf 'y\n' | "$LEGACY_DIR/revertMigration.sh" >> "$LOG" 2>&1
 rc=$?
@@ -1311,6 +1312,13 @@ rm -f "$CONFIG.package"
 installer && pass "second migration with raspiBackupInstall.sh" || fail "second migration with raspiBackupInstall.sh"
 assertMigrated "$V_LATEST"
 
+assertRc 1 "raspiBackupConfig -M not confirmed" rbc -M
+assertInstalled "$V_LATEST"
+assertRc 0 "revert with raspiBackupConfig -M" rbcYes -M
+assertReverted "$V_LEGACY"
+
+assertRc 0 "migration again" installer
+assertMigrated "$V_LATEST"
 assertRc 0 "revertMigration.sh -y" "$LEGACY_DIR/revertMigration.sh" -y
 assertReverted "$V_LEGACY"
 
