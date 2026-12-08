@@ -15,9 +15,15 @@ LEGACY_DIR="/var/backups/raspiBackup-legacy"
 MIGRATED="$LEGACY_DIR/migrated"     # created by preinst when it saved an installation without apt
 
 message() { # name english [parameter] - the user has to act on it: in the system language, English if that fails
-    local name="$1" english="$2"
+    local name="$1" english="$2" text
     shift 2
-    "${DIR_BIN}/raspiBackupConfig" --package-message "$name" "$@" 2> /dev/null || echo "$english"
+    # only a message is accepted: a raspiBackupConfig without --package-message prints its help and exits with 0
+    text="$("${DIR_BIN}/raspiBackupConfig" --package-message "$name" "$@" 2> /dev/null)" || text=""
+    if [[ "$text" =~ ^RBI[0-9]{4}I:\  && "$text" != *$'\n'* ]]; then
+        echo "$text"
+    else
+        echo "$english"
+    fi
 }
 
 case "${1:-}" in
