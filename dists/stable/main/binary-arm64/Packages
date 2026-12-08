@@ -9,11 +9,11 @@ Depends: bash (>= 5), parted, e2fsprogs, rsync, whiptail, dosfstools, fdisk, cur
 Recommends: bash-completion
 Suggests: pv, jq, lsof, btrfs-progs, f2fs-tools, mailutils, default-mta | msmtp-mta | mail-transport-agent
 Filename: pool/main/r/raspibackup/raspibackup_0.7.4_all.deb
-Size: 206830
-MD5sum: 4a9632d67ce2eb9e1dfce9cd5723d8e9
-SHA1: 7da07710a0671149b397cf4f588c0969a4fae7ab
-SHA256: 8bab9534b33948fed027eaa261ffda42735832b2f9b9661f9afdfa8c874e15b3
-SHA512: d4e969c312e804888a4c73bc352e847fb6fe5102486af8402cac149a387c7a7c65a9c9e85fce5082d4f80c2e948a9e986cd544cf19129a9b4948479c256896a2
+Size: 207106
+MD5sum: 7f95f29567c0c93f03b17306e6ec83a7
+SHA1: 009a7ebe56f0d7ec3a21a53a751a06feaf74860c
+SHA256: 48c08b9819733754fd3f861af817be5873934a9570c47471c174b68f8d5b536e
+SHA512: 2e9e40aa4479d75b065e86067032dbcd9f274bb5f9eb1c77590c1c4bf5318fe0f42f119078a8cc92c4eeb8449154882ef01ce1d9a66fdcc56da58e4e68220172
 Homepage: https://raspibackup.linux-tips-and-tricks.de
 Description: Backup and restore tool raspiBackup for Raspberry Pi systems
  raspiBackup creates full backups (images) of a running Raspberry Pi
@@ -28,7 +28,7 @@ Description: Backup and restore tool raspiBackup for Raspberry Pi systems
  notifications report the result. raspiBackupConfig configures all of
  it in a menu. Sample extensions run your own code before and after a
  backup at different extension points.
-Git-Commit: 1982d12b9ca9c88672f1b5c4077f0e654fd1cc04
+Git-Commit: fdec9c21e2e5ed52f7239e9fa330cd6a4b697b76
 Fixes: m_1019 m_1020
 
 Package: raspibackup
