@@ -612,7 +612,7 @@ report_legacy_installation() {
 }
 
 finish() {
-    echo "--- $(msg installed "${PACKAGE_NAME}" "$(dpkg-query -W -f '${Version}' "${PACKAGE_NAME}")")"
+    echo "--- $(msg installed "${RASPIBACKUP}" "$(dpkg-query -W -f '${Version}' "${PACKAGE_NAME}")")"
 
     # Due to systemd components in the installed debian package there is the following warning shown by apt-get:
     #
