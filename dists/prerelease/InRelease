@@ -6,7 +6,7 @@ Architectures: armhf arm64 amd64 i386
 ButAutomaticUpgrades: yes
 Codename: prerelease
 Components: main
-Date: Tue, 08 Dec 2026 18:05:35 +0000
+Date: Tue, 08 Dec 2026 18:16:10 +0000
 Description: raspiBackup - Backup your Raspberry Pi systems
 Label: raspiBackup
 NotAutomatic: yes
@@ -50,15 +50,15 @@ SHA512:
  1b46b9b08d5b338be9d732a1724795b2eab63daffde377218727c90857b79fe6a47bceed495117fcde60f7339812ef75ef4c69f82dd79fb69b6cbf8006b521f2               20 main/binary-i386/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iQGzBAEBCgAdFiEEI6Lpd/N3/DHORNycS54C26yk3SQFAmsYRu8ACgkQS54C26yk
-3SSEawv/cefFDTBJgrz+JBaoHomDvSr0EZzl6U11JyFdmABidHbWENuD0YGKnEFD
-5tfpLnx+YrJQ2IWynoJQ7Z92ZnZGk6djnqWGjcm1837U7hE3efDOPDmy0tQBircE
-xwyOVo1NL31IW/r5xXjT0KuVEVk9eA43rqfmRrFnuD+wCaqajp/NF58f/tjU/3Qh
-huw0GCMa4C1EK8ygZSk13sY65Tvkl4bfiD8hyzIGaXJxW+0oE7sGOIN5SVNsKJ52
-TIs+RPNvuQbcq8dPoP/3O6MTs1pLYgJzKvf30WGdRy84bsk00Ly6TsWxLsHay8w0
-mdQjTLstEYxGchlNVhNNgguRGKtdeJxuWTQVCDtKHtXKqIN3jNeVsA5bob6TsBw/
-tAulm46wUa1TwqSgDSQZwX3QFZJYRHHU44QBcvJbl1S5pfAxtuOZ/KeWZ4QtWDDJ
-k3+6gy01e3dZOmzhOBtmkJRw2YpCy/68ODuIn0MprNiIiyOHh6clSyVG94sExWu0
-BIbNO0zS
-=ckUA
+iQGzBAEBCgAdFiEEI6Lpd/N3/DHORNycS54C26yk3SQFAmsYSWoACgkQS54C26yk
+3SSbkQv+JVGBYARwKQOxgfHe1DGghkoFuXL02dlJRP6C10Ei/z8/iun/wqcEaY7e
+/Ae1A5fhkpNN1vAqwDoIPHG2t/1qrl8cBLZqKQkAXu5G/KUNq/N5D8u1C3tIcXLt
+mTo+M0tUb6mhCgQT20LkJC7SSDA4+pf5BZcvAEysbRVdqDloi6FyxvBKNmB7hTKf
+HF8XJCnZJXxgJe4QdFRm9IncO9BEQxdXPmQJsZQBkRBsxT656ffXs+w8BxjGgCsY
+JRfDY+Ete2KFBrdDAbEL4Usl5ALeO1ImbK+YBwu3poFkg6x5NmfhLvj4Wf9emlvy
+y2TrEgTmYFsmDBkmItZPRmoEh7/PK/b+wFW/jkmiouVbPI45FClWT/aydsFcGNvF
+m/+4oJogd+kJ5+DrVT+vLXW0W0N/OZAnlorza6kTsnnbmUwd6+BzDVwBmtG7MWLe
+kW/By65/Y4m0rnt+CeSijqwXIvWMpYm34d+/KCwMe6NXNN9RpJURj9viTuUquNK3
+VcK0tUmP
+=Yg/1
 -----END PGP SIGNATURE-----
