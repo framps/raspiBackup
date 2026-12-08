@@ -3293,7 +3293,7 @@ function package_install_execute() { # apt installs code, installer, config temp
 	local configExists=0
 	[[ -f "$CONFIG_ABS_FILE" ]] && configExists=1
 
-	writeToConsole $MSG_DOWNLOADING "$PACKAGE_NAME"
+	writeToConsole $MSG_DOWNLOADING "$RASPIBACKUP_NAME"
 
 	# dependencies come from the system repositories which might be outdated
 	package_index_refresh all
@@ -3305,7 +3305,7 @@ function package_install_execute() { # apt installs code, installer, config temp
 
 	SCRIPT_INSTALLED=1
 
-	writeToConsole $MSG_CODE_INSTALLED "$(dpkg-query -W -f '${Package} ${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+	writeToConsole $MSG_CODE_INSTALLED "$RASPIBACKUP_NAME $(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
 
 	# postinst creates the config according to LANG, use the template of the selected language instead
 	if (( ! configExists )); then
@@ -3331,7 +3331,7 @@ function package_uninstall_execute() { # apt deletes code, installer, config, ex
 	logEntry
 
 	if isPackageInstalled; then
-		writeToConsole $MSG_DELETE_FILE "$PACKAGE_NAME"
+		writeToConsole $MSG_DELETE_FILE "$RASPIBACKUP_NAME"
 		# apt-get -y refuses to remove a held package, e.g. after -R, -V or -F. The hold is released, so a later
 		# installation starts without it
 		if isPackageHeld && ! executeApt apt-mark unhold "$PACKAGE_NAME"; then
@@ -3439,7 +3439,7 @@ function package_version_execute() { # installs PACKAGE_TARGET_VERSION, holds it
 		return
 	fi
 
-	writeToConsole $MSG_CODE_INSTALLED "$PACKAGE_NAME $PACKAGE_TARGET_VERSION"
+	writeToConsole $MSG_CODE_INSTALLED "$RASPIBACKUP_NAME $PACKAGE_TARGET_VERSION"
 
 	logExit
 
@@ -6476,7 +6476,7 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	logEntry
 
 	# shellcheck disable=SC2034 # used by name in progressbar_do
-	INDEX_DESCRIPTION=("Updating $PACKAGE_NAME package index" "Determining the available versions of $RASPIBACKUP_NAME")
+	INDEX_DESCRIPTION=("Updating $RASPIBACKUP_NAME package index" "Determining the available versions of $RASPIBACKUP_NAME")
 	# the first step takes several seconds: apt-get update and the rebuild of apt's cache, the bar moves meanwhile
 	PACKAGE_MENU_INTERNET_RC=0
 	PACKAGE_MENU_FILE="$(mktemp)"
@@ -6644,8 +6644,8 @@ function package_version_do() { # version hold
 
 	PACKAGE_TARGET_VERSION="$1"
 	PACKAGE_TARGET_HOLD="$2"
-	INSTALL_DESCRIPTION=("Installing $PACKAGE_NAME $1 with apt" "Updating $RASPIBACKUP_NAME configuration")
-	progressbar_do "INSTALL_DESCRIPTION" "Installing $PACKAGE_NAME $1" package_version_execute config_merge_package_execute
+	INSTALL_DESCRIPTION=("Installing $RASPIBACKUP_NAME $1 with apt" "Updating $RASPIBACKUP_NAME configuration")
+	progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME $1" package_version_execute config_merge_package_execute
 
 	logExit
 	[[ -x "$INSTALLER_ABS_FILE" ]] && exec "$INSTALLER_ABS_FILE" # restart with the installed version, no return
