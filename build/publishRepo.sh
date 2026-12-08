@@ -62,6 +62,7 @@ Options:
     --remove <version>   unpublish this version, can be used multiple times
                          e.g. --remove 0.8.2-beta or --remove 0.8.2~beta
                          Systems which installed it keep it. Publish a higher version to replace it.
+                         Fixes for one tester (e.g. 0.8-12+m972.1) are in no suite, use --remove-fix.
     --remove-pattern <pattern>
                          unpublish all versions matching the pattern, can be used multiple times.
                          A pattern like for file names in the shell: '*' any text, '?' one character,
@@ -115,7 +116,15 @@ while (( $# > 0 )); do
                       exit 1
                   fi
                   # same conversion as makePackage.sh: 0.7.5-beta1 -> 0.7.5~beta1, 0.7.4-m_972 -> 0.7.4-m-972
-                  REMOVE+=("$(sed -E 's/-(alpha|beta|rc)/~\L\1/I; s/_/-/g' <<< "$2")")
+                  version="$(sed -E 's/-(alpha|beta|rc)/~\L\1/I; s/_/-/g' <<< "$2")"
+                  # a fix for one tester (makePackage.sh --fix) is in no suite, --remove-fix removes it
+                  if is_fix_version "$version" ; then
+                      branch="m_$(sed -E 's/.*\+m([0-9]+)\.[0-9]+$/\1/' <<< "$version")"
+                      echo "Error: $version is a fix of branch $branch for one tester, which is in no suite."
+                      echo "       Remove the fixes of the branch with --remove-fix $branch"
+                      exit 1
+                  fi
+                  REMOVE+=("$version")
                   shift 2
                   ;;
         --remove-pattern) if (( $# < 2 )) || [[ -z "$2" ]] ; then
@@ -190,10 +199,22 @@ list_versions() {
     done
 }
 
+# fix branches with a fix (published or in 'repo') whose version matches the shell pattern $1, separated by blanks
+fix_branches_matching() {
+    local pattern="$1" path version
+    { published_fixes; local_fixes; } | grep -v '^$' | sort -u | while read -r path; do
+        version="$(sed -E 's/^[^_]*_([^_]*)_.*/\1/' <<< "${path#*/}")"
+        # shellcheck disable=SC2053 # the pattern isn't quoted, it's a pattern
+        if [[ "$version" == $pattern ]] ; then
+            echo "${path%%/*}"
+        fi
+    done | sort -u | tr '\n' ' ' | sed 's/ $//'
+}
+
 # adds the versions of the packages in directory $1 matching the shell patterns of --remove-pattern to REMOVE,
 # the whole version has to match
 resolve_remove_patterns() {
-    local dir="$1" pattern versions matched version
+    local dir="$1" pattern versions matched version branches
     (( ${#REMOVE_PATTERNS[@]} > 0 )) || return 0
     versions="$(find "$dir" -name '*.deb' -printf '%f\n' | sed -E 's/^[^_]*_([^_]*)_.*/\1/' | sort -u | sort_debian_versions)"
     for pattern in "${REMOVE_PATTERNS[@]}"; do
@@ -204,6 +225,12 @@ resolve_remove_patterns() {
         done <<< "$versions"
         matched="${matched%$'\n'}"
         if [[ -z "$matched" ]] ; then
+            branches="$(fix_branches_matching "$pattern")"
+            if [[ -n "$branches" ]] ; then
+                echo "Error: '$pattern' matches only fixes for one tester of $branches, which are in no suite."
+                echo "       Remove the fixes of a branch with --remove-fix <branch>, e.g. --remove-fix ${branches%% *}"
+                exit 1
+            fi
             echo "Error: No version matches '$pattern'. Available versions:"
             find "$dir" -name '*.deb' -printf '%f\n' | list_versions
             exit 1

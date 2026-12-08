@@ -54,6 +54,149 @@ readonly APT_LOCK_RETRY=60      # seconds between the checks of the locks, the u
 
 MYSELF=$(basename "$0")
 
+# Messages the user has to act on are shown in the system language, if it's one of raspiBackup's languages.
+# The other output is English, like the output of apt. raspiBackupConfig of the package has all messages.
+LANGUAGE_SYSTEM="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
+LANGUAGE_SYSTEM="${LANGUAGE_SYSTEM:0:2}"
+readonly LANGUAGE_SYSTEM="${LANGUAGE_SYSTEM^^}"
+declare -A MESSAGES=(
+    [EN:confirm]="Installing %s %s. Are you sure?"
+    [DE:confirm]="%s %s wird installiert. Bist du sicher?"
+    [FI:confirm]="Asennetaan %s %s. Oletko varma?"
+    [FR:confirm]="Installation de %s %s. Êtes-vous sûr ?"
+    [ZH:confirm]="正在安装 %s %s. 确定吗?"
+    [ES:confirm]="Instalando %s %s. ¿Está seguro?"
+    [IT:confirm]="Installazione di %s %s. Si è sicuri?"
+
+    [EN:cancelled]="Installation of %s %s cancelled by user."
+    [DE:cancelled]="Installation von %s %s vom Benutzer abgebrochen."
+    [FI:cancelled]="Käyttäjä peruutti kohteen %s %s asennuksen."
+    [FR:cancelled]="Installation de %s %s annulée par l'utilisateur."
+    [ZH:cancelled]="用户已取消 %s %s 的安装."
+    [ES:cancelled]="Instalación de %s %s cancelada por el usuario."
+    [IT:cancelled]="Installazione di %s %s annullata dall'utente."
+
+    [EN:hold]="Package %s is on hold (apt-mark hold) and can't be changed"
+    [DE:hold]="Das Paket %s ist gesperrt (apt-mark hold) und kann nicht geändert werden"
+    [FI:hold]="Paketti %s on pidossa (apt-mark hold), eikä sitä voi muuttaa"
+    [FR:hold]="Le paquet %s est bloqué (apt-mark hold) et ne peut pas être modifié"
+    [ZH:hold]="软件包 %s 已被锁定 (apt-mark hold), 无法更改"
+    [ES:hold]="El paquete %s está retenido (apt-mark hold) y no se puede cambiar"
+    [IT:hold]="Il pacchetto %s è bloccato (apt-mark hold) e non può essere modificato"
+
+    [EN:hold_release]="Release the hold of %s now?"
+    [DE:hold_release]="Die Sperre von %s jetzt aufheben?"
+    [FI:hold_release]="Vapautetaanko kohteen %s pito nyt?"
+    [FR:hold_release]="Débloquer %s maintenant ?"
+    [ZH:hold_release]="现在解除 %s 的锁定吗?"
+    [ES:hold_release]="¿Liberar la retención de %s ahora?"
+    [IT:hold_release]="Sbloccare %s adesso?"
+
+    [EN:hold_cancelled]="Installation cancelled. Release the hold with '%s' and try again."
+    [DE:hold_cancelled]="Installation abgebrochen. Hebe die Sperre mit '%s' auf und versuche es noch einmal."
+    [FI:hold_cancelled]="Asennus peruutettu. Vapauta pito komennolla '%s' ja yritä uudelleen."
+    [FR:hold_cancelled]="Installation annulée. Débloquez le paquet avec '%s' et réessayez."
+    [ZH:hold_cancelled]="安装已取消. 请使用 '%s' 解除锁定后重试."
+    [ES:hold_cancelled]="Instalación cancelada. Libere la retención con '%s' e inténtelo de nuevo."
+    [IT:hold_cancelled]="Installazione annullata. Sbloccare con '%s' e riprovare."
+
+    [EN:legacy_found]="Found %s %s installed without apt in %s"
+    [DE:legacy_found]="%s %s ist ohne apt in %s installiert"
+    [FI:legacy_found]="%s %s on asennettu ilman apt:ia kohteeseen %s"
+    [FR:legacy_found]="%s %s est installé sans apt dans %s"
+    [ZH:legacy_found]="发现未通过 apt 安装的 %s %s, 位于 %s"
+    [ES:legacy_found]="%s %s está instalado sin apt en %s"
+    [IT:legacy_found]="%s %s è installato senza apt in %s"
+
+    [EN:legacy_migrated]="It's migrated to the package %s. Kept are:"
+    [DE:legacy_migrated]="Es wird auf das Paket %s migriert. Erhalten bleiben:"
+    [FI:legacy_migrated]="Se siirretään pakettiin %s. Säilytetään:"
+    [FR:legacy_migrated]="Il est migré vers le paquet %s. Sont conservés :"
+    [ZH:legacy_migrated]="它将迁移到软件包 %s. 保留以下内容:"
+    [ES:legacy_migrated]="Se migra al paquete %s. Se conservan:"
+    [IT:legacy_migrated]="Viene migrato al pacchetto %s. Vengono mantenuti:"
+
+    [EN:legacy_config]="the configuration %s, new options are added"
+    [DE:legacy_config]="die Konfiguration %s, neue Optionen werden hinzugefügt"
+    [FI:legacy_config]="asetukset %s, uudet valinnat lisätään"
+    [FR:legacy_config]="la configuration %s, les nouvelles options sont ajoutées"
+    [ZH:legacy_config]="配置 %s, 将添加新选项"
+    [ES:legacy_config]="la configuración %s, se añaden las opciones nuevas"
+    [IT:legacy_config]="la configurazione %s, vengono aggiunte le nuove opzioni"
+
+    [EN:legacy_extensions]="the extensions in %s"
+    [DE:legacy_extensions]="die Erweiterungen in %s"
+    [FI:legacy_extensions]="laajennukset kohteessa %s"
+    [FR:legacy_extensions]="les extensions dans %s"
+    [ZH:legacy_extensions]="%s 中的扩展"
+    [ES:legacy_extensions]="las extensiones en %s"
+    [IT:legacy_extensions]="le estensioni in %s"
+
+    [EN:legacy_timer]="the backup timer (systemd or cron), %s is still available"
+    [DE:legacy_timer]="der Backup-Timer (systemd oder cron), %s ist weiterhin verfügbar"
+    [FI:legacy_timer]="varmuuskopioajastin (systemd tai cron), %s on edelleen käytettävissä"
+    [FR:legacy_timer]="le minuteur de sauvegarde (systemd ou cron), %s reste disponible"
+    [ZH:legacy_timer]="备份定时器 (systemd 或 cron), %s 仍然可用"
+    [ES:legacy_timer]="el temporizador de copia de seguridad (systemd o cron), %s sigue disponible"
+    [IT:legacy_timer]="il timer di backup (systemd o cron), %s resta disponibile"
+
+    [EN:legacy_revert]="The former installation is saved and the migration can be reverted with"
+    [DE:legacy_revert]="Die bisherige Installation wird gesichert und die Migration kann rückgängig gemacht werden mit"
+    [FI:legacy_revert]="Aiempi asennus tallennetaan, ja siirron voi perua komennolla"
+    [FR:legacy_revert]="L'installation précédente est sauvegardée et la migration peut être annulée avec"
+    [ZH:legacy_revert]="之前的安装已保存, 可以使用以下命令撤销迁移"
+    [ES:legacy_revert]="La instalación anterior se guarda y la migración se puede deshacer con"
+    [IT:legacy_revert]="L'installazione precedente viene salvata e la migrazione può essere annullata con"
+
+    [EN:installed]="%s %s installed successfully"
+    [DE:installed]="%s %s erfolgreich installiert"
+    [FI:installed]="%s %s asennettu onnistuneesti"
+    [FR:installed]="%s %s installé avec succès"
+    [ZH:installed]="%s %s 安装成功"
+    [ES:installed]="%s %s instalado correctamente"
+    [IT:installed]="%s %s installato correttamente"
+
+    [EN:configure_later]="To configure %s for individual needs use"
+    [DE:configure_later]="Um %s individuell zu konfigurieren, verwende"
+    [FI:configure_later]="Määritä %s omiin tarpeisiisi komennolla"
+    [FR:configure_later]="Pour configurer %s selon vos besoins, utilisez"
+    [ZH:configure_later]="如需按个人需求配置 %s, 请使用"
+    [ES:configure_later]="Para configurar %s según sus necesidades use"
+    [IT:configure_later]="Per configurare %s secondo le proprie esigenze usare"
+
+    [EN:configure_now]="Starting raspiBackupConfig to configure %s for individual needs"
+    [DE:configure_now]="raspiBackupConfig wird gestartet, um %s individuell zu konfigurieren"
+    [FI:configure_now]="Käynnistetään raspiBackupConfig, jotta %s voidaan määrittää omiin tarpeisiisi"
+    [FR:configure_now]="Démarrage de raspiBackupConfig pour configurer %s selon vos besoins"
+    [ZH:configure_now]="正在启动 raspiBackupConfig, 按个人需求配置 %s"
+    [ES:configure_now]="Iniciando raspiBackupConfig para configurar %s según sus necesidades"
+    [IT:configure_now]="Avvio di raspiBackupConfig per configurare %s secondo le proprie esigenze"
+
+    [EN:failed]="Installation failed (or has been cancelled)"
+    [DE:failed]="Installation fehlgeschlagen (oder abgebrochen)"
+    [FI:failed]="Asennus epäonnistui (tai se peruutettiin)"
+    [FR:failed]="L'installation a échoué (ou a été annulée)"
+    [ZH:failed]="安装失败 (或已被取消)"
+    [ES:failed]="La instalación ha fallado (o se ha cancelado)"
+    [IT:failed]="Installazione non riuscita (o annullata)"
+
+    [EN:check_log]="Check %s for details"
+    [DE:check_log]="Details stehen in %s"
+    [FI:check_log]="Katso lisätietoja tiedostosta %s"
+    [FR:check_log]="Consultez %s pour plus de détails"
+    [ZH:check_log]="详情请查看 %s"
+    [ES:check_log]="Consulte %s para más detalles"
+    [IT:check_log]="Consultare %s per i dettagli"
+)
+readonly MESSAGES
+
+msg() { # key [parameters] - message in the system language, English if it isn't supported
+    local text="${MESSAGES[${LANGUAGE_SYSTEM}:$1]:-${MESSAGES[EN:$1]}}"
+    shift
+    # shellcheck disable=SC2059 # the format is a message of the table above
+    printf "${text}\n" "$@"
+}
+
 
 usage() {
     cat <<-EOF_USAGE
@@ -173,8 +316,8 @@ cleanup() {
         : rm -f "$LOG_FILE"
     else
         echo ""
-        echo "??? Installation failed (or has been cancelled)"
-        echo "!!! Check $LOG_FILE for details"
+        echo "??? $(msg failed)"
+        echo "!!! $(msg check_log "$LOG_FILE")"
     fi
 }
 
@@ -324,9 +467,9 @@ release_hold() {
     fi
 
     echo ""
-    echo "!!! Package ${PACKAGE_NAME} is on hold (apt-mark hold) and can't be changed"
-    if ! ask_yes_no -n "--- Release the hold of ${PACKAGE_NAME} now?" ; then
-        echo "!!! Installation cancelled. Release the hold with 'sudo apt-mark unhold ${PACKAGE_NAME}' and try again."
+    echo "!!! $(msg hold "${PACKAGE_NAME}")"
+    if ! ask_yes_no -n "--- $(msg hold_release "${PACKAGE_NAME}")" ; then
+        echo "!!! $(msg hold_cancelled "sudo apt-mark unhold ${PACKAGE_NAME}")"
         return 42
     fi
     if (( VERBOSE )) ; then
@@ -376,8 +519,8 @@ install_from_repository() {
     fi
 
     echo ""
-    if ! ask_yes_no -n "--- Installing ${RASPIBACKUP} ${version}. Are you sure?" ; then
-        echo "!!! Installation of ${RASPIBACKUP} ${version} cancelled by user."
+    if ! ask_yes_no -n "--- $(msg confirm "${RASPIBACKUP}" "${version}")" ; then
+        echo "!!! $(msg cancelled "${RASPIBACKUP}" "${version}")"
         return 42
     fi
 
@@ -431,8 +574,8 @@ install_local_package() {
     version="$(dpkg-deb -f "${deb}" Version)"
 
     echo ""
-    if ! ask_yes_no -n "--- Installing ${RASPIBACKUP} ${version}. Are you sure?" ; then
-        echo "!!! Installation of ${RASPIBACKUP} ${version} cancelled by user."
+    if ! ask_yes_no -n "--- $(msg confirm "${RASPIBACKUP}" "${version}")" ; then
+        echo "!!! $(msg cancelled "${RASPIBACKUP}" "${version}")"
         return 42
     fi
 
@@ -459,17 +602,17 @@ report_legacy_installation() {
     fi
 
     echo ""
-    echo "--- Found ${RASPIBACKUP} $(grep -m1 -oP '^VERSION="\K[^"]*' "${LEGACY_SCRIPT}" 2>/dev/null || true) installed without apt in ${LEGACY_SCRIPT}"
-    echo "--- It's migrated to the package ${PACKAGE_NAME}. Kept are:"
-    [[ -f "${LEGACY_CONFIG}" ]] && echo "    - the configuration ${LEGACY_CONFIG}, new options are added"
-    echo "    - the extensions in $(dirname "${LEGACY_SCRIPT}")"
-    echo "    - the backup timer (systemd or cron), ${LEGACY_SCRIPT} is still available"
-    echo "--- The former installation is saved and the migration can be reverted with"
+    echo "--- $(msg legacy_found "${RASPIBACKUP}" "$(grep -m1 -oP '^VERSION="\K[^"]*' "${LEGACY_SCRIPT}" 2>/dev/null || true)" "${LEGACY_SCRIPT}")"
+    echo "--- $(msg legacy_migrated "${PACKAGE_NAME}")"
+    [[ -f "${LEGACY_CONFIG}" ]] && echo "    - $(msg legacy_config "${LEGACY_CONFIG}")"
+    echo "    - $(msg legacy_extensions "$(dirname "${LEGACY_SCRIPT}")")"
+    echo "    - $(msg legacy_timer "${LEGACY_SCRIPT}")"
+    echo "--- $(msg legacy_revert)"
     echo "    sudo /var/backups/raspiBackup-legacy/revertMigration.sh"
 }
 
 finish() {
-    dpkg-query -W -f '--- ${Package} ${Version} installed successfully\n' "${PACKAGE_NAME}"
+    echo "--- $(msg installed "${PACKAGE_NAME}" "$(dpkg-query -W -f '${Version}' "${PACKAGE_NAME}")")"
 
     # Due to systemd components in the installed debian package there is the following warning shown by apt-get:
     #
@@ -566,13 +709,13 @@ finish
 if (( ASSUME_YES )) ; then
     cat <<EOF_RBC
 
-To configure ${RASPIBACKUP} for individual needs use
+$(msg configure_later "${RASPIBACKUP}")
 
     sudo raspiBackupConfig
 EOF_RBC
 else
     echo ""
-    echo "--- Starting raspiBackupConfig to configure ${RASPIBACKUP} for individual needs"
+    echo "--- $(msg configure_now "${RASPIBACKUP}")"
     # use the terminal directly, stdout and stderr are piped into the log.
     # Use the real terminal device and not /dev/tty: sudo with use_pty doesn't
     # detect /dev/tty as the user's terminal and doesn't switch it into raw mode,

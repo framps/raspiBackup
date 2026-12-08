@@ -1454,6 +1454,15 @@ MSG_ZH[$MSG_LOCAL_BACKUPPATH]="备份文件将被存储在SD卡"
 MSG_ES[$MSG_LOCAL_BACKUPPATH]="La copia de seguridad se guardaría en la tarjeta SD"
 MSG_IT[$MSG_LOCAL_BACKUPPATH]="Il backup verrebbe memorizzato sulla scheda SD"
 
+MSG_NAVIGATION_INSTALLED=$((SCNT++))	# first line of the navigation page, in the system language too
+MSG_EN[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 is installed. The following menus configure it for your needs."
+MSG_DE[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 ist installiert. Die folgenden Menüs konfigurieren es für deine Bedürfnisse."
+MSG_FI[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 on asennettu. Seuraavissa valikoissa määrität sen tarpeisiisi."
+MSG_FR[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 est installé. Les menus suivants le configurent selon vos besoins."
+MSG_ZH[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 已安装. 接下来的菜单可以按您的需求进行配置."
+MSG_ES[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 está instalado. Los siguientes menús lo configuran según sus necesidades."
+MSG_IT[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 è installato. I menu seguenti lo configurano secondo le proprie esigenze."
+
 MSG_NAVIGATION=$((SCNT++))	# displayed in the system language only, it's displayed before the language is configured
 MSG_EN[$MSG_NAVIGATION]="Mouse: Don't use it, the menus are operated with the keyboard only${NL}\
 Cursor keys: Move the cursor to the next menu item, list item or button${NL}\
@@ -1746,6 +1755,34 @@ MSG_FR[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold du paquet %1 a 
 MSG_ZH[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: 软件包 %1 的apt-mark hold失败."
 MSG_ES[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: Error en apt-mark hold del paquete %1."
 MSG_IT[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold del pacchetto %1 non riuscito."
+
+# messages of the maintainer scripts of the package, see option --package-message
+MSG_PACKAGE_INSTALLED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME installed. Configure it with 'sudo raspiBackupConfig'"
+MSG_DE[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME ist installiert. Konfiguriere es mit 'sudo raspiBackupConfig'"
+MSG_FI[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME on asennettu. Määritä se komennolla 'sudo raspiBackupConfig'"
+MSG_FR[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME est installé. Configurez-le avec 'sudo raspiBackupConfig'"
+MSG_ZH[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME 已安装. 请使用 'sudo raspiBackupConfig' 进行配置"
+MSG_ES[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME está instalado. Configúrelo con 'sudo raspiBackupConfig'"
+MSG_IT[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME è installato. Configurarlo con 'sudo raspiBackupConfig'"
+
+MSG_PACKAGE_UPDATED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME updated. Change the configuration with 'sudo raspiBackupConfig'"
+MSG_DE[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME ist aktualisiert. Ändere die Konfiguration mit 'sudo raspiBackupConfig'"
+MSG_FI[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME on päivitetty. Muuta asetuksia komennolla 'sudo raspiBackupConfig'"
+MSG_FR[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME est mis à jour. Modifiez la configuration avec 'sudo raspiBackupConfig'"
+MSG_ZH[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME 已更新. 请使用 'sudo raspiBackupConfig' 修改配置"
+MSG_ES[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME está actualizado. Cambie la configuración con 'sudo raspiBackupConfig'"
+MSG_IT[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME è aggiornato. Modificare la configurazione con 'sudo raspiBackupConfig'"
+
+MSG_PACKAGE_MIGRATED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installed without apt was migrated to the Debian package. Revert the migration with 'sudo %1'"
+MSG_DE[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: Das ohne apt installierte $RASPIBACKUP_NAME wurde auf das Debian-Paket migriert. Mache die Migration mit 'sudo %1' rückgängig"
+MSG_FI[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: Ilman apt:ia asennettu $RASPIBACKUP_NAME siirrettiin Debian-pakettiin. Peru siirto komennolla 'sudo %1'"
+MSG_FR[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installé sans apt a été migré vers le paquet Debian. Annulez la migration avec 'sudo %1'"
+MSG_ZH[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: 未通过 apt 安装的 $RASPIBACKUP_NAME 已迁移到 Debian 软件包. 可以使用 'sudo %1' 撤销迁移"
+MSG_ES[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME instalado sin apt se ha migrado al paquete Debian. Deshaga la migración con 'sudo %1'"
+MSG_IT[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installato senza apt è stato migrato al pacchetto Debian. Annullare la migrazione con 'sudo %1'"
 
 MSG_PACKAGE_ALREADY_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 is already installed. Use option -U to update it."
@@ -2074,15 +2111,6 @@ MENU_FR[$MENU_LANGUAGE]='"M1" "Choisir la langue"'
 MENU_ZH[$MENU_LANGUAGE]='"M1" "语言"'
 MENU_ES[$MENU_LANGUAGE]='"M1" "Idioma"'
 MENU_IT[$MENU_LANGUAGE]='"M1" "Lingua"'
-
-MENU_INSTALL=$((MCNT++))
-MENU_EN[$MENU_INSTALL]='"M2" "Install $RASPIBACKUP_NAME using a default configuration"'
-MENU_DE[$MENU_INSTALL]='"M2" "Installiere $RASPIBACKUP_NAME mit einer Standardkonfiguration"'
-MENU_FI[$MENU_INSTALL]='"M2" "Asenna $RASPIBACKUP_NAME oletusasetuksilla"'
-MENU_FR[$MENU_INSTALL]='"M2" "Installer $RASPIBACKUP_NAME en utilisant une configuration par défaut"'
-MENU_ZH[$MENU_INSTALL]='"M2" "使用默认设置安装 $RASPIBACKUP_NAME "'
-MENU_ES[$MENU_INSTALL]='"M2" "Instalar $RASPIBACKUP_NAME con una configuración predeterminada"'
-MENU_IT[$MENU_INSTALL]='"M2" "Installa $RASPIBACKUP_NAME con una configurazione predefinita"'
 
 MENU_CONFIGURE=$((MCNT++))
 MENU_EN[$MENU_CONFIGURE]='"M2" "Configure major options"'
@@ -3227,6 +3255,13 @@ function package_uninstall_execute() { # apt deletes code, installer, config, ex
 
 	if isPackageInstalled; then
 		writeToConsole $MSG_DELETE_FILE "$PACKAGE_NAME"
+		# apt-get -y refuses to remove a held package, e.g. after -R, -V or -F. The hold is released, so a later
+		# installation starts without it
+		if isPackageHeld && ! executeApt apt-mark unhold "$PACKAGE_NAME"; then
+			unrecoverableError $MSG_PACKAGE_UNINSTALL_FAILED "$PACKAGE_NAME"
+			logExit
+			return
+		fi
 		if ! executeApt apt-get purge -y "$PACKAGE_NAME"; then
 			unrecoverableError $MSG_PACKAGE_UNINSTALL_FAILED "$PACKAGE_NAME"
 			logExit
@@ -4614,8 +4649,11 @@ function about_do() {
 function navigation_do() { # keys of the menus in the system language, English if it isn't supported (see LANG_SYSTEM)
 
 	local CONFIG_LANGUAGE="$LANG_SYSTEM"	# getMessageText uses it, the configured language isn't known yet on the first invocation
+	# the version of the package, e.g. 0.8.1~rc2, VERSION without package
+	local version; version="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+	local i; i="$(getMessageText $MSG_NAVIGATION_INSTALLED "${version:-$VERSION}")"
 	local a; a="$(getMessageText $MSG_NAVIGATION)"
-	local t; t=$(keyList $WINDOW_COLS_WIDE "$a")
+	local t; t="$(center $WINDOW_COLS_WIDE "$i")${NL}${NL}$(keyList $WINDOW_COLS_WIDE "$a")"
 	local tt; tt="$(getMessageText $TITLE_NAVIGATION)"
 	local rows; rows=$(( $(wc -l <<< "$t") + 7 ))	# as high as the text needs: border, blank lines and button
 	(( rows > ROWS_ABOUT )) && rows=$ROWS_ABOUT	# a longer text is scrolled
@@ -7358,6 +7396,18 @@ MODE_FORCE_TIMER=0 # flag that option -t was used to override default behavior
 
 USE_SYSTEMD=$SYSTEMD_DETECTED # use SYTEMD if detected
 
+
+# used by the maintainer scripts of the package: prints a message in the system language, nothing else is done.
+# Before the checks below, they write the log into the current directory, under dpkg that's /
+if (( ! INCLUDE_ONLY )) && [[ $1 == "--package-message" ]]; then
+	case "$2" in
+		installed) getMessageText $MSG_PACKAGE_INSTALLED ;;
+		updated) getMessageText $MSG_PACKAGE_UPDATED ;;
+		migrated) getMessageText $MSG_PACKAGE_MIGRATED "$3" ;;
+		*) exit 1 ;;
+	esac
+	exit 0
+fi
 
 CONFIG_PARSED=0
 
