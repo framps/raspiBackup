@@ -157,11 +157,7 @@ raspiBackup reports a new release after the backup. `raspiBackupConfig` installs
 
 ### Migration of an installation without apt
 
-raspiBackup installed with the previous installer `raspiBackupInstallUI.sh` or with `install.sh` doesn't get updates any more. It reports this after every backup. Migrate it to the Debian package with the installation command above. Alternatively update the installer with `sudo raspiBackupInstallUI.sh` (menu update) and accept the migration when it's offered, or use `sudo raspiBackupInstallUI.sh -U` twice (the first call updates the installer, the second migrates).
-
-The configuration `/usr/local/etc/raspiBackup.conf` is kept and new options are added. The extensions and the backup timer (systemd or cron) are kept too, `/usr/local/bin/raspiBackup.sh` is still available as link. Afterwards raspiBackup is updated with `raspiBackupConfig`.
-
-The former installation is saved in `/var/backups/raspiBackup-legacy` before the migration. If something goes wrong, `sudo raspiBackupConfig -M` or its menu M3, P6 removes the package and its apt repository and restores the former code, installer, configuration, extensions and backup timer.
+raspiBackup installed with the previous installer `raspiBackupInstallUI.sh` or with `install.sh` doesn't get updates any more. It reports this after every backup. Migrate it to the Debian package with the installation command above. The configuration, the extensions and the backup timer are kept. The [migration README](README_migration.md) describes the other ways to migrate, which files are kept, moved and added, and how the migration is reverted.
 
 ### apt commands for experienced Linux users
 

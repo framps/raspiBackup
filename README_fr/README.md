@@ -56,7 +56,7 @@ Les détails (autres versions, préversions, retour à une version précédente,
 
 ### Migration d’une installation sans apt
 
-raspiBackup installé avec l’ancien programme d’installation `raspiBackupInstallUI.sh` ou avec `install.sh` ne reçoit plus de mises à jour et le signale après chaque sauvegarde. Migrez-le vers le paquet Debian avec les commandes d’installation ci-dessus. La configuration, les extensions et le timer de sauvegarde (systemd ou cron) sont conservés. L’ancienne installation est sauvegardée avant la migration et peut être restaurée, voir le [README anglais](../README.md#migration-of-an-installation-without-apt).
+raspiBackup installé avec l’ancien programme d’installation `raspiBackupInstallUI.sh` ou avec `install.sh` ne reçoit plus de mises à jour et le signale après chaque sauvegarde. Migrez-le vers le paquet Debian avec les commandes d’installation ci-dessus. La configuration, les extensions et le timer de sauvegarde (systemd ou cron) sont conservés. L’ancienne installation est sauvegardée avant la migration et peut être restaurée, voir le [README anglais](../README_migration.md).
 
 ## Dons
 

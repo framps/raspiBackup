@@ -221,14 +221,30 @@ sudo raspiBackupInstallUI.sh -U             # updates the installer, call it a s
 
 The migration adds the repository and installs the package. dpkg replaces `raspiBackup.sh` and
 `raspiBackupInstallUI.sh` in `/usr/local/bin` by links to `raspiBackup` and `raspiBackupConfig`
-because they aren't owned by any package. Kept are
+because they aren't owned by any package. The table below lists what moves and what is added.
 
-- the configuration `/usr/local/etc/raspiBackup.conf`, new options are added (saved as `raspiBackup.conf~` before)
-- the extensions `/usr/local/bin/raspiBackup_*.sh`
-- the systemd units in `/etc/systemd/system` or `/etc/cron.d/raspiBackup`, they still call
-  `/usr/local/bin/raspiBackup.sh`
-- the versions saved by former updates, `/usr/local/bin/raspiBackup.<version>.sh`.
-  They aren't needed any more and can be deleted.
+#### Old and new locations
+
+| Content | Installed without apt (`raspiBackupInstallUI.sh`, `install.sh`) | Debian package `raspibackup` |
+|---------|------|------|
+| raspiBackup | `/usr/local/bin/raspiBackup.sh`, link `raspiBackup` to it | `/usr/local/bin/raspiBackup`, link `raspiBackup.sh` to it |
+| installer, configuration | `/usr/local/bin/raspiBackupInstallUI.sh`, link `raspiBackupInstallUI` to it | `/usr/local/bin/raspiBackupConfig`, links `raspiBackupInstallUI` and `raspiBackupInstallUI.sh` to it |
+| backup of the configuration on an update | - | `/usr/local/etc/raspiBackup.conf~`: the configuration before every installation of a version, also by `apt-get upgrade`, only the last one is kept. `/usr/local/etc/raspiBackup.conf.v<config version>`, e.g. `raspiBackup.conf.v7`: the configuration before new options of a newer template are merged, one per config version. Both may contain passwords, `apt-get purge` and `raspiBackupConfig -u` delete them |
+| configuration templates | downloaded on installation, not kept | `/usr/local/share/raspibackup/raspiBackup_{en,de}.conf` |
+| sample extensions | `/usr/local/bin/raspiBackup_*.sh` | `/usr/local/share/raspibackup/extensions/`, the selected ones are linked into `/usr/local/bin` |
+| backup of the code on an update | `/usr/local/bin/raspiBackup.<version>.sh`, kept after the migration, no longer needed and can be deleted | none: `raspiBackupConfig -R` or `-V <version>` (menu M3, P2 or P5) installs an older version from the repository again. apt usually keeps the downloaded package in `/var/cache/apt/archives/raspibackup_<version>_all.deb` until `apt-get clean`, a fix installed with `-F` isn't kept |
+| systemd default units | - | `/usr/local/lib/systemd/system/raspiBackup.{service,timer}`, the units in `/etc/systemd/system` take precedence |
+| manual pages | - | `/usr/local/share/man/man1/raspiBackup.1.gz`, `raspiBackupConfig.1.gz`, `man5/raspiBackup.conf.5.gz` |
+| bash completion | - | `/usr/local/share/bash-completion/completions/` |
+| license, changelog | - | `/usr/local/share/doc/raspibackup/` |
+| apt repository | - | `/etc/apt/sources.list.d/raspibackup.sources`, `/usr/share/keyrings/raspibackup-archive-keyring.gpg` |
+| former installation | - | `/var/backups/raspiBackup-legacy/` with `revertMigration.sh`, created by the migration |
+| log of the installer | `raspiBackupInstallUI.log` in the current directory | `raspiBackupConfig.log` in the current directory |
+
+All files not listed in the table are not changed, e.g. the configuration `/usr/local/etc/raspiBackup.conf`, own extensions, the systemd units in `/etc/systemd/system`, the cron file `/etc/cron.d/raspiBackup` and `/var/lib/raspiBackup`.
+
+The commands `raspiBackup.sh` and `raspiBackupInstallUI.sh` keep working as links, so scripts, cron
+files and systemd units which call them don't have to be changed.
 
 #### Revert the migration
 
@@ -241,12 +257,14 @@ configuration, systemd units or cron file, whether the timer was enabled) togeth
 sudo /var/backups/raspiBackup-legacy/revertMigration.sh        # asks before it starts, -y doesn't ask
 ```
 
-It needs neither the package nor network access and
+It needs neither the package nor network access:
 
-1. removes the package with `apt-get remove` (not purge) and its apt repository
-2. restores `raspiBackup.sh`, `raspiBackupInstallUI.sh` and their links `raspiBackup` and `raspiBackupInstallUI`
-3. restores the extensions and the configuration; the configuration of the package is kept as `raspiBackup.conf.package`
-4. restores the systemd units or the cron file and enables the timer again if it was enabled
+| Step | What `revertMigration.sh` does |
+|------|------|
+| 1 | removes the package with `apt-get remove` (not purge) and its apt repository |
+| 2 | restores `raspiBackup.sh`, `raspiBackupInstallUI.sh` and their links `raspiBackup` and `raspiBackupInstallUI` |
+| 3 | restores the extensions and the configuration; the configuration of the package is kept as `raspiBackup.conf.package` |
+| 4 | restores the systemd units or the cron file and enables the timer again if it was enabled |
 
 raspiBackup then runs as before the migration. It still reports the migration after the backup,
 because `published/` announces the package.
