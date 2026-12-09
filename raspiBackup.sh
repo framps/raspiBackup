@@ -7132,7 +7132,7 @@ function createLinks() { # backuptargetroot extension newfile
 
 	local file rc possibleLinkTargetDirectory possibleLinkTarget
 
-	possibleLinkTargetDirectory=$(ls -d $1/${HOSTNAME_OSR}-$BACKUPTYPE-backup-* 2>/dev/null | tail -2 | head -1)
+	possibleLinkTargetDirectory=$(ls -d $1/${HOSTNAME_OSR}-$BACKUPTYPE-backup-* 2>/dev/null | tail -1 )
 
 	if [[ -z "$possibleLinkTargetDirectory" || "$possibleLinkTargetDirectory" == "$BACKUPTARGET_DIR" ]]; then
 		logItem "No possible link target directory found"
