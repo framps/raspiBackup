@@ -49,7 +49,7 @@ fi
 MYSELF="$(basename "$(test -L "$0" && readlink "$0" || echo "$0")")"					# use linked script name if the link is used
 MYNAME=${MYSELF%.*}
 RASPIBACKUP_ABS_LOCATION="$0"								# to invoke myself for clone
-VERSION="0.7.4.1"   									# -beta, -hotfix or -dev suffixes possible
+VERSION="0.7.4.1-m_1024"   									# -beta, -hotfix or -dev suffixes possible
 VERSION_SCRIPT_CONFIG="0.1.11"           					# required config version for script
 
 VERSION_VARNAME="VERSION"									# has to match above var names
@@ -4029,7 +4029,19 @@ function executeDD() { # cmd silent
 	local rc cmd
 	cmd="LC_ALL=C $1"
 	logItem "$cmd"
-	( eval "$cmd" 2>&1 1>&5 | grep -viE "records [in|out]| copied," | tee -a $MSG_FILE; exit ${PIPESTATUS[0]} ) 5>&1
+( eval "$cmd" 2>&1 1>&5 | awk -v logf="$MSG_FILE" '
+    BEGIN { RS="[\r\n]" }
+    / copied,/          { printf "\r%s", $0 > "/dev/stderr"; fflush("/dev/stderr")
+                          p=1; last=$0; next }
+    /records (in|out)/  { next }
+    NF                  { if (p) { print "" > "/dev/stderr"; p=0 }
+                          print; fflush()
+                          print >> logf; fflush(logf) }
+    END                 { if (p) print "" > "/dev/stderr"
+                          if (last != "") { print last >> logf; fflush(logf) } }
+  '
+  exit ${PIPESTATUS[0]}
+) 5>&1
 	ignoreErrorRC $? "$2"
 	rc=$?
 	logExit "$rc"
