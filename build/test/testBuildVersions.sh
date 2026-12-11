@@ -237,12 +237,16 @@ conf;                                                   script_version 0.9.1-bet
 expect_build A6 "beta 0.9.1-beta1" 0.9.1~beta1 0.9.1-beta1 "suite prerelease"
 conf;                                                   script_version 0.9.1-RC2;     makepackage
 expect_build A7 "release candidate 0.9.1-RC2" 0.9.1~rc2 0.9.1-RC2 "suite prerelease"
-conf DEB_REVISION=2;                                    script_version 0.9.1-alpha1;  makepackage
-expect_build A8 "alpha 0.9.1-alpha1, DEB_REVISION 2" 0.9.1~alpha1-2 0.9.1-alpha1-2 "suite prerelease"
+conf DEB_REVISION=2;                                    script_version 0.9.1-beta2;   makepackage
+expect_build A8 "beta 0.9.1-beta2, DEB_REVISION 2" 0.9.1~beta2-2 0.9.1-beta2-2 "suite prerelease"
 conf;                                                   script_version 0.9-dev;       makepackage
 expect_build A9 "development version 0.9-dev" 0.9-dev 0.9-dev "suite stable"
 conf DEB_REVISION=x;                                    script_version 0.9;           makepackage
 expect_error A10 "DEB_REVISION x" "DEB_REVISION has to be a number"
+conf;                                                   script_version 0.9.1-alpha1;  makepackage
+expect_error A11 "alpha 0.9.1-alpha1: a beta is the first pre-release" "Error: alphas aren't supported"
+conf;                                                                                 makepackage 0.9.1-Alpha2
+expect_error A12 "argument 0.9.1-Alpha2: a beta is the first pre-release" "Error: alphas aren't supported"
 
 echo ""
 echo "Build of a fix branch without --fix"
@@ -312,7 +316,7 @@ expect_order F2 0.7.5-1 0.7.5-1+m972.1 0.7.5-2
 expect_order F3 0.7.5-m1 0.7.5-m1+m972.1 0.7.5-m1+m972.2 0.7.5-m2
 expect_order F4 0.7.5-m1+m972.9 0.7.5-m1+m972.10
 expect_order F5 0.7.5-m9+m972.1 0.7.5-m10
-expect_order F6 0.8-12+m972.1 0.8-13 0.8-m1 0.8.1~alpha1 0.8.1~beta1 0.8.1~rc1 0.8.1
+expect_order F6 0.8-12+m972.1 0.8-13 0.8-m1 0.8.1~beta1 0.8.1~rc1 0.8.1
 expect_order F7 0.7.5-m1+m972.2 0.7.6~beta1 0.7.6 0.8-12
 
 echo ""

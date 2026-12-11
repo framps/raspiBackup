@@ -44,7 +44,7 @@ raspiBackup est installé avec la commande suivante :
 curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash
 ```
 
-Rien n’est laissé dans le répertoire courant, le journal est écrit dans `/tmp`. Les options sont passées avec `bash -s --`, par exemple `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease` installe la préversion la plus récente (bêta, release candidate ou alpha), `... | bash -s -- -y` installe raspiBackup sans aucune question, `... | bash -s -- -d <url>` l’installe depuis un miroir du dépôt à l’adresse `<url>` au lieu de GitHub et `... | bash -s -- --help` affiche toutes les options. Ensuite raspiBackup est configuré avec
+Rien n’est laissé dans le répertoire courant, le journal est écrit dans `/tmp`. Les options sont passées avec `bash -s --`, par exemple `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease` installe la préversion la plus récente (bêta ou release candidate), `... | bash -s -- -y` installe raspiBackup sans aucune question, `... | bash -s -- -d <url>` l’installe depuis un miroir du dépôt à l’adresse `<url>` au lieu de GitHub et `... | bash -s -- --help` affiche toutes les options. Ensuite raspiBackup est configuré avec
 
 ```
 sudo raspiBackupConfig

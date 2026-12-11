@@ -130,28 +130,26 @@ DEPRECATED=""
 INSTALLED="0.7.6~beta2"; STABLE="0.7.5 0.7.6"; CANDIDATE="0.7.6"
 check "beta tester gets release" "$U 0.7.6 0.7.6~beta2"
 
-# --- alphas and release candidates: betas are reported to everybody, rcs to users of a pre-release, alphas to users of an alpha
+# --- release candidates: betas are reported to everybody, rcs to users of a pre-release. There are no alphas, a beta is the
+#     first pre-release
 
 INSTALLED="0.7.5"; STABLE="0.7.5"; PRE_RELEASE="0.7.6~rc1"; CANDIDATE="0.7.5"
 check "rc isn't announced to users of a release"
 
 PRE_RELEASE="0.7.6~alpha1"
-check "alpha isn't announced to users of a release"
+check "alpha isn't a pre-release, not announced to users of a release"
 
 PRE_RELEASE="0.7.6~beta1 0.7.6~rc1"
 check "beta isn't announced if a newer rc exists"
 
-INSTALLED="0.7.6~alpha1"; PRE_RELEASE="0.7.6~alpha1 0.7.6~alpha2"; CANDIDATE="0.7.6~alpha2"
-check "alpha tester gets newer alpha" "$U 0.7.6~alpha2 0.7.6~alpha1"
-
-PRE_RELEASE="0.7.6~alpha1 0.7.6~rc1"; CANDIDATE="0.7.6~rc1"
-check "alpha tester gets rc" "$U 0.7.6~rc1 0.7.6~alpha1"
-
-INSTALLED="0.7.6~beta1"; PRE_RELEASE="0.7.6~beta1 0.7.7~alpha1"; CANDIDATE="0.7.7~alpha1"
-check "beta tester doesn't get alpha"
+INSTALLED="0.7.6~beta1"; PRE_RELEASE="0.7.6~beta1 0.7.6~rc1"; CANDIDATE="0.7.6~rc1"
+check "beta tester gets rc" "$U 0.7.6~rc1 0.7.6~beta1"
 
 INSTALLED="0.7.6~rc1"; PRE_RELEASE="0.7.6~rc1 0.7.6~rc2"; CANDIDATE="0.7.6~rc2"
 check "rc tester gets newer rc" "$U 0.7.6~rc2 0.7.6~rc1"
+
+INSTALLED="0.7.6~rc2"; STABLE="0.7.5 0.7.6"; PRE_RELEASE="0.7.6~rc1 0.7.6~rc2"; CANDIDATE="0.7.6"
+check "rc tester gets release" "$U 0.7.6 0.7.6~rc2"
 
 # --- deprecated installed version without a newer version: revert offered like raspiBackupConfig
 
@@ -219,6 +217,30 @@ STABLE="0.7.5 0.7.6 0.7.7"; CANDIDATE="0.7.7"; MESSAGES=()
 reportPackageNews
 if [[ "${MESSAGES[*]}" != "$U 0.7.7 0.7.5" ]]; then
 	echo "Error: new version doesn't reset the reminder: ${MESSAGES[*]}"
+	error=1
+fi
+
+# --- reminder of a beta for users of a release: UPDATE_REMINDER_MAX times, counted apart from the update
+
+INSTALLED="0.7.5"; STABLE="0.7.5 0.7.6"; PRE_RELEASE="0.7.7~beta1"; CANDIDATE="0.7.6"
+rm -rf "$VAR_LIB_DIRECTORY"
+updates=0; betas=0
+for (( i=0; i < UPDATE_REMINDER_MAX + 2; i++ )); do
+	MESSAGES=()
+	reportPackageNews
+	for m in "${MESSAGES[@]}"; do
+		[[ "$m" == "$U 0.7.6 0.7.5" ]] && (( updates++ ))
+		[[ "$m" == "$B 0.7.7~beta1" ]] && (( betas++ ))
+	done
+done
+if (( updates != UPDATE_REMINDER_MAX || betas != UPDATE_REMINDER_MAX )); then
+	echo "Error: update reported $updates times, beta $betas times instead of $UPDATE_REMINDER_MAX each"
+	error=1
+fi
+PRE_RELEASE="0.7.7~beta1 0.7.7~beta2"; MESSAGES=()
+reportPackageNews
+if [[ "${MESSAGES[*]}" != "$B 0.7.7~beta2" ]]; then
+	echo "Error: new beta doesn't reset the reminder: ${MESSAGES[*]}"
 	error=1
 fi
 

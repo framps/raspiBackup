@@ -68,7 +68,7 @@ Options:
                          A pattern like for file names in the shell: '*' any text, '?' one character,
                          '[0-9]' one of the characters, everything else is literal, also the dot.
                          It has to match the whole Debian version as listed by --list, e.g.
-                         '*alpha*' removes all alphas, '0.8-*' 0.8-1, 0.8-2, ... but not 0.8 and 0.8.1,
+                         '*beta*' removes all betas, '0.8-*' 0.8-1, 0.8-2, ... but not 0.8 and 0.8.1,
                          '0.8.1~*' all pre-releases of 0.8.1. Quote it, otherwise the shell may
                          replace it by file names. Check it with --dry-run first.
                          Removing all versions is refused.
@@ -116,7 +116,7 @@ while (( $# > 0 )); do
                       exit 1
                   fi
                   # same conversion as makePackage.sh: 0.7.5-beta1 -> 0.7.5~beta1, 0.7.4-m_972 -> 0.7.4-m-972
-                  version="$(sed -E 's/-(alpha|beta|rc)/~\L\1/I; s/_/-/g' <<< "$2")"
+                  version="$(sed -E 's/-(beta|rc)/~\L\1/I; s/_/-/g' <<< "$2")"
                   # a fix for one tester (makePackage.sh --fix) is in no suite, --remove-fix removes it
                   if is_fix_version "$version" ; then
                       branch="m_$(sed -E 's/.*\+m([0-9]+)\.[0-9]+$/\1/' <<< "$version")"

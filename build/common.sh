@@ -78,7 +78,7 @@ function is_fix_branch_build() { # version
 
 # VERSION of raspiBackup -> Debian version, same as makePackage.sh and debianVersion of raspiBackup.sh: 0.7.5-beta1 -> 0.7.5~beta1
 function debian_version() { # version
-    sed -E -e 's/_/-/g' -e 's/-(alpha|beta|rc)/~\L\1/I' <<< "$1"
+    sed -E -e 's/_/-/g' -e 's/-(beta|rc)/~\L\1/I' <<< "$1"
 }
 
 # true if the Debian version is in the list DEPRECATED of build.conf (separated by blanks or commas), same rule as

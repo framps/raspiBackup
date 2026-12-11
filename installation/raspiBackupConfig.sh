@@ -3586,7 +3586,7 @@ function migration_revert_execute() { # runs revertMigration.sh created by prein
 }
 
 function packageDebianVersion() { # version - VERSION of raspiBackup or Debian version -> Debian version: 0.7.5-beta1 -> 0.7.5~beta1
-	sed -E -e 's/_/-/g' -e 's/-(alpha|beta|rc)/~\L\1/I' <<< "$1"
+	sed -E -e 's/_/-/g' -e 's/-(beta|rc)/~\L\1/I' <<< "$1"
 }
 
 function sortedVersions() { # versions read from stdin, newest first
@@ -3754,11 +3754,11 @@ function package_change_execute() { # version hold heldQuestion - installs the v
 
 }
 
-function preReleaseKind() { # debianVersion - alpha, beta or rc for a pre-release, empty for a release, same as in raspiBackup
-	[[ "$1" =~ ~(alpha|beta|rc) ]] && echo "${BASH_REMATCH[1]}"
+function preReleaseKind() { # debianVersion - beta or rc for a pre-release, empty for a release, same as in raspiBackup. There are no alphas
+	[[ "$1" =~ ~(beta|rc) ]] && echo "${BASH_REMATCH[1]}"
 }
 
-function newestPreReleases() { # newerThan - newest alpha, beta and rc read from stdin which are newer than newerThan, newest first
+function newestPreReleases() { # newerThan - newest beta and rc read from stdin which are newer than newerThan, newest first
 	local v kind rest
 	local -A newest=()
 	while read -r v; do
@@ -3777,15 +3777,15 @@ function newestPreReleases() { # newerThan - newest alpha, beta and rc read from
 	done
 }
 
-function preReleaseName() { # debianVersion - alpha, beta or release candidate, used in the list of P5
+function preReleaseName() { # debianVersion - beta or release candidate, used in the list of P5
 	local kind
 	kind="$(preReleaseKind "$1")"
 	[[ "$kind" == rc ]] && kind="release candidate"
 	echo "$kind"
 }
 
-function isPreReleaseVersion() { # debianVersion - pre-releases 0.7.5~alpha1, 0.7.5~beta1 and 0.7.5~rc1 are in suite beta, a fix of a branch like 0.7.5-m1+m972.1 isn't
-	[[ "$1" =~ ~(alpha|beta|rc) ]]
+function isPreReleaseVersion() { # debianVersion - pre-releases 0.7.5~beta1 and 0.7.5~rc1 are in suite prerelease, a fix of a branch like 0.7.5-m1+m972.1 isn't
+	[[ "$1" =~ ~(beta|rc) ]]
 }
 
 function isPackageHeld() {
@@ -3871,8 +3871,8 @@ function parsePackageVersions() { # sets the installed version and the versions 
 			PACKAGE_OFFER_UPDATE="$PACKAGE_VERSION_STABLE"
 		fi
 	fi
-	# P3 and -p offer the most current pre-release newer than the installed version and the latest release (rc > beta >
-	# alpha of the same version). Pre-releases older than the latest release, even a deprecated one, are outdated like
+	# P3 and -p offer the most current pre-release newer than the installed version and the latest release (rc > beta
+	# of the same version). Pre-releases older than the latest release, even a deprecated one, are outdated like
 	# in raspiBackup
 	local latestRelease
 	PACKAGE_PRE_RELEASE_NEWER_THAN="$i"	# the installed version or the latest release, reported by -p without a pre-release
@@ -7452,13 +7452,13 @@ function show_help() {
 	# -f (ignored), -m (called by postinst), -s (menu without questions) and -t (timer) work, but aren't shown: only installation and versions
 	echo "$MYSELF [-y] ( -F <branch> | -i | -M | -p | -R | -S | -u | -U | -V <version> )"
 	echo "$MYSELF -h | --version"
-	echo "-p: unattended install or update of the most current pre-release (release candidate, beta or alpha) of $RASPIBACKUP_NAME newer than the latest release with apt. Asks before changing a held release"
+	echo "-p: unattended install or update of the most current pre-release (release candidate or beta) of $RASPIBACKUP_NAME newer than the latest release with apt. Asks before changing a held release"
 	echo "-F <branch>: unattended install of the newest fix of a fix branch for testing, e.g. -F m_972. It's held until it's reverted to the release with -R or updated to the release with the fix with -U"
 	echo "-i: unattended install of $RASPIBACKUP_NAME with apt"
 	echo "-h: display this help"
 	echo "-M: revert the migration of $RASPIBACKUP_NAME installed without apt to the Debian package $PACKAGE_NAME: removes the package, its apt repository and $MYSELF and restores the former installation with its configuration, extensions and timer. Asks before"
 	echo "-R: unattended revert of $RASPIBACKUP_NAME with apt to the previous release, which is held until it's updated with -U or the update menu. Asks before reverting a held release again"
-	echo "-S: unattended revert of a pre-release (release candidate, beta or alpha) of $RASPIBACKUP_NAME with apt to the current release. Asks before changing a held release"
+	echo "-S: unattended revert of a pre-release (release candidate or beta) of $RASPIBACKUP_NAME with apt to the current release. Asks before changing a held release"
 	echo "-U: unattended update of $RASPIBACKUP_NAME with apt, migrates an installation without apt to the Debian package $PACKAGE_NAME. Asks before updating a held release"
 	echo "    $RASPIBACKUP_NAME installed without apt is migrated to Debian package $PACKAGE_NAME, its configuration, extensions and timer are kept"
 	echo "-V <version>: unattended install of version <version> of $RASPIBACKUP_NAME with apt, e.g. -V 0.7.4 or -V 0.7.5-beta1. It's held unless it's the latest release or the latest pre-release newer than it, -U updates it. The update menu M3 (P5) lists the versions"

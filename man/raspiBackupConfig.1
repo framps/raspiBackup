@@ -144,7 +144,7 @@ like the entry
 .B Install or update pre-release
 of the update menu.
 The most current pre-release is the highest one newer than the installed version and the latest release.
-Of the same version a release candidate comes before a beta and a beta before an alpha.
+Of the same version a release candidate comes before a beta.
 Afterwards
 .B \-U
 updates it to newer pre-releases and finally to the next release.
@@ -182,7 +182,7 @@ There is no previous release for a pre-release, it's reverted with
 .BR \-S .
 .TP
 .B \-S
-Unattended revert of an installed pre-release (release candidate, beta or alpha) of
+Unattended revert of an installed pre-release (release candidate or beta) of
 .B raspiBackup
 with
 .BR apt-get (8)
@@ -366,8 +366,8 @@ To upgrade only
 .fi
 .RE
 .SS Install a pre-release
-Pre-releases (release candidates, betas and alphas) are in the suite
-.B beta
+Pre-releases (release candidates and betas) are in the suite
+.B prerelease
 and are installed only on request. Once a pre-release is installed, upgrades
 install newer pre-releases and finally the next release.
 .PP

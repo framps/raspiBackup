@@ -90,7 +90,7 @@ if [[ -e /bin/grep ]]; then
 	export PATH="$PATH"
 fi
 
-IS_PRE_RELEASE=$(( ! $(grep -iqE "alpha|beta|-rc" <<< "$VERSION"; echo $?) ))	# all pre-releases, e.g. 0.7.5-rc1
+IS_PRE_RELEASE=$(( ! $(grep -iqE "beta|-rc" <<< "$VERSION"; echo $?) ))	# all pre-releases, e.g. 0.7.5-beta1, 0.7.5-rc1
 IS_DEV=$(( ! $(grep -iq dev <<< "$VERSION"; echo $?) ))
 IS_HOTFIX=$(( ! $(grep -iqE "hotfix|-m_" <<< "$VERSION"; echo $?) ))
 
@@ -153,6 +153,7 @@ RESTORE_REMINDER_FILE="restore.reminder"
 REPORT_COUNTER_FILE="report.counter"
 UPDATE_REMINDER_MAX=3
 PACKAGE_UPDATE_REMINDER_FILE="package.reminder"			# version and count of the last reported package update
+PACKAGE_PRE_RELEASE_REMINDER_FILE="prerelease.reminder"	# version and count of the last pre-release reported to users of a release
 PACKAGE_INDEX_TIMESTAMP_FILE="package.index"				# time of the last refresh of the package index
 PACKAGE_INDEX_MAX_AGE=$(( 24*60*60 ))						# refresh the package index once a day
 PACKAGE_NAME="raspibackup"									# Debian package, updates are detected with apt if it's installed
@@ -1774,13 +1775,13 @@ MSG_ZH[$MSG_SENDING_EMAIL]="RBK0167I: 正在发送邮件"
 MSG_ES[$MSG_SENDING_EMAIL]="RBK0167I: Enviando correo electrónico"
 MSG_IT[$MSG_SENDING_EMAIL]="RBK0167I: Invio dell'email"
 MSG_PRE_RELEASE_AVAILABLE=168
-MSG_EN[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE $MYSELF pre-release %s (alpha, beta or release candidate) is available. Any help to test this pre-release is appreciated. Install it with 'sudo raspiBackupConfig -p' or in menu M3 (P3) of 'sudo raspiBackupConfig'. Revert to the current release with 'sudo raspiBackupConfig -S' or in menu M3 (P4)"
-MSG_DE[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE $MYSELF Vorabversion %s (Alpha, Beta oder Release Candidate) ist verfügbar. Hilfe beim Testen dieser Vorabversion ist sehr willkommen. Installiere sie mit 'sudo raspiBackupConfig -p' oder im Menü M3 (P3) von 'sudo raspiBackupConfig'. Zurück zum aktuellen Release geht es mit 'sudo raspiBackupConfig -S' oder im Menü M3 (P4)"
-MSG_FI[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE $MYSELF esijulkaisu %s (alfa, beta tai julkaisuehdokas) on saatavilla. Apua tämän esijulkaisun testaamisessa arvostetaan. Asenna se komennolla 'sudo raspiBackupConfig -p' tai komennon 'sudo raspiBackupConfig' valikossa M3 (P3). Palaa nykyiseen julkaisuun komennolla 'sudo raspiBackupConfig -S' tai valikossa M3 (P4)"
-MSG_FR[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE La préversion %s (alpha, bêta ou release candidate) de $MYSELF est disponible. Une aide pour tester cette préversion est la bienvenue. Installez-la avec 'sudo raspiBackupConfig -p' ou dans le menu M3 (P3) de 'sudo raspiBackupConfig'. Revenez à la version actuelle avec 'sudo raspiBackupConfig -S' ou dans le menu M3 (P4)"
-MSG_ZH[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE $MYSELF 预发布版本 %s (Alpha, Beta 或候选发布版) 已可用. 非常欢迎帮助测试此预发布版本. 请使用 'sudo raspiBackupConfig -p' 或在 'sudo raspiBackupConfig' 的菜单 M3 (P3) 中安装. 可以使用 'sudo raspiBackupConfig -S' 或在菜单 M3 (P4) 中恢复到当前版本"
-MSG_ES[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE La versión preliminar %s (alfa, beta o release candidate) de $MYSELF está disponible. Cualquier ayuda para probar esta versión preliminar es bienvenida. Instálela con 'sudo raspiBackupConfig -p' o en el menú M3 (P3) de 'sudo raspiBackupConfig'. Vuelva a la versión actual con 'sudo raspiBackupConfig -S' o en el menú M3 (P4)"
-MSG_IT[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE È disponibile la versione preliminare %s (alpha, beta o release candidate) di $MYSELF. Qualsiasi aiuto per testare questa versione preliminare è benvenuto. Installarla con 'sudo raspiBackupConfig -p' o nel menu M3 (P3) di 'sudo raspiBackupConfig'. Tornare alla versione attuale con 'sudo raspiBackupConfig -S' o nel menu M3 (P4)"
+MSG_EN[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE $MYSELF pre-release %s (beta or release candidate) is available. Any help to test this pre-release is appreciated. Install it with 'sudo raspiBackupConfig -p' or in menu M3 (P3) of 'sudo raspiBackupConfig'. Revert to the current release with 'sudo raspiBackupConfig -S' or in menu M3 (P4)"
+MSG_DE[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE $MYSELF Vorabversion %s (Beta oder Release Candidate) ist verfügbar. Hilfe beim Testen dieser Vorabversion ist sehr willkommen. Installiere sie mit 'sudo raspiBackupConfig -p' oder im Menü M3 (P3) von 'sudo raspiBackupConfig'. Zurück zum aktuellen Release geht es mit 'sudo raspiBackupConfig -S' oder im Menü M3 (P4)"
+MSG_FI[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE $MYSELF esijulkaisu %s (beta tai julkaisuehdokas) on saatavilla. Apua tämän esijulkaisun testaamisessa arvostetaan. Asenna se komennolla 'sudo raspiBackupConfig -p' tai komennon 'sudo raspiBackupConfig' valikossa M3 (P3). Palaa nykyiseen julkaisuun komennolla 'sudo raspiBackupConfig -S' tai valikossa M3 (P4)"
+MSG_FR[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE La préversion %s (bêta ou release candidate) de $MYSELF est disponible. Une aide pour tester cette préversion est la bienvenue. Installez-la avec 'sudo raspiBackupConfig -p' ou dans le menu M3 (P3) de 'sudo raspiBackupConfig'. Revenez à la version actuelle avec 'sudo raspiBackupConfig -S' ou dans le menu M3 (P4)"
+MSG_ZH[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE $MYSELF 预发布版本 %s (Beta 或候选发布版) 已可用. 非常欢迎帮助测试此预发布版本. 请使用 'sudo raspiBackupConfig -p' 或在 'sudo raspiBackupConfig' 的菜单 M3 (P3) 中安装. 可以使用 'sudo raspiBackupConfig -S' 或在菜单 M3 (P4) 中恢复到当前版本"
+MSG_ES[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE La versión preliminar %s (beta o release candidate) de $MYSELF está disponible. Cualquier ayuda para probar esta versión preliminar es bienvenida. Instálela con 'sudo raspiBackupConfig -p' o en el menú M3 (P3) de 'sudo raspiBackupConfig'. Vuelva a la versión actual con 'sudo raspiBackupConfig -S' o en el menú M3 (P4)"
+MSG_IT[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE È disponibile la versione preliminare %s (beta o release candidate) di $MYSELF. Qualsiasi aiuto per testare questa versione preliminare è benvenuto. Installarla con 'sudo raspiBackupConfig -p' o nel menu M3 (P3) di 'sudo raspiBackupConfig'. Tornare alla versione attuale con 'sudo raspiBackupConfig -S' o nel menu M3 (P4)"
 MSG_ROOT_PARTITION_NOT_FOUND=169
 MSG_EN[$MSG_ROOT_PARTITION_NOT_FOUND]="RBK0169E: Target root partition %s does not exist"
 MSG_DE[$MSG_ROOT_PARTITION_NOT_FOUND]="RBK0169E: Ziel Rootpartition %s existiert nicht"
@@ -6446,7 +6447,7 @@ function cleanupRestore() { # trap
 }
 
 function debianVersion() { # version - the version as used by the Debian package, see build/makePackage.sh: 0.7.5-beta1 -> 0.7.5~beta1
-	sed -E -e 's/_/-/g' -e 's/-(alpha|beta|rc)/~\L\1/I' <<< "$1"
+	sed -E -e 's/_/-/g' -e 's/-(beta|rc)/~\L\1/I' <<< "$1"
 }
 
 function isVersionInList() { # version list - true if version is in the list separated by blanks or commas, e.g. DEPRECATED
@@ -6575,11 +6576,12 @@ function versionsLowerThan() { # version - versions read from stdin which are lo
 	done
 }
 
-function updatePackageReminder() { # version - true if the update to version should be reported, at most UPDATE_REMINDER_MAX times
+function updatePackageReminder() { # version [file] - true if the version should be reported, at most UPDATE_REMINDER_MAX times
+	# the update and the pre-release offered to users of a release are counted in separate files, both can be reported in a run
 
-	logEntry "$1"
+	logEntry "$@"
 
-	local reminderFile="$VAR_LIB_DIRECTORY/$PACKAGE_UPDATE_REMINDER_FILE" count=0 rc=1
+	local reminderFile="$VAR_LIB_DIRECTORY/${2:-$PACKAGE_UPDATE_REMINDER_FILE}" count=0 rc=1
 	local -a reminder=()
 
 	if [[ ! -d "$VAR_LIB_DIRECTORY" ]] && ! mkdir -p "$VAR_LIB_DIRECTORY" &>>"$LOG_FILE"; then
@@ -6610,17 +6612,14 @@ function updatePackageReminder() { # version - true if the update to version sho
 #     (raspiBackupConfig -F, e.g. 0.7.5-m1+m972.1). The fixes are in no suite, so they are never reported.
 #   - newer pre-releases and the following release for pre-release testers (installed version is in suite prerelease)
 #   - a beta newer than the latest release for all others
-function preReleaseKind() { # debianVersion - alpha, beta or rc for a pre-release, empty for a release
-	[[ "$1" =~ ~(alpha|beta|rc) ]] && echo "${BASH_REMATCH[1]}"
+function preReleaseKind() { # debianVersion - beta or rc for a pre-release, empty for a release. There are no alphas, a beta is the first pre-release
+	[[ "$1" =~ ~(beta|rc) ]] && echo "${BASH_REMATCH[1]}"
 }
 
-function isReportedPreRelease() { # version installedVersion - betas are reported to everybody, rcs to users of a pre-release, alphas to users of an alpha
-	local installedKind
-	installedKind="$(preReleaseKind "$2")"
+function isReportedPreRelease() { # version installedVersion - betas are reported to everybody, rcs to users of a pre-release
 	case "$(preReleaseKind "$1")" in
 		beta) return 0 ;;
-		rc) [[ -n "$installedKind" ]] ;;
-		alpha) [[ "$installedKind" == alpha ]] ;;
+		rc) [[ -n "$(preReleaseKind "$2")" ]] ;;
 		*) return 1 ;;
 	esac
 }
@@ -6650,8 +6649,7 @@ function reportPackageNews() {
 
 	if grep -qxF -- "$installed" <<< "$preReleaseVersions"; then
 		isPreReleaseTester=1
-		# a new release first, pre-releases only if there is none. Alphas are reported to users of an alpha only
-		# and rcs to users of a pre-release only. raspiBackupConfig P3 offers the most current pre-release
+		# a new release first, pre-releases only if there is none: newer betas and rcs. raspiBackupConfig P3 offers the most current pre-release
 		update="$(withoutDeprecatedVersions <<< "$stableVersions" | highestVersion "$installed")"
 		if [[ -z "$update" ]]; then
 			update="$(reportedPreReleases "$installed" <<< "$preReleaseVersions" | withoutDeprecatedVersions | highestVersion "$installed")"
@@ -6694,11 +6692,12 @@ function reportPackageNews() {
 		latestRelease="$(printf '%s\n%s\n' "$installed" "$stableVersions" | highestVersion)"
 		preRelease="$(withoutDeprecatedVersions <<< "$preReleaseVersions" | highestVersion "$latestRelease")"
 		logItem "latest release: $latestRelease pre-release: $preRelease"
-		if [[ -n "$preRelease" ]] && ! isReportedPreRelease "$preRelease" "$installed"; then	# users of a release get betas only, no alphas and rcs
+		if [[ -n "$preRelease" ]] && ! isReportedPreRelease "$preRelease" "$installed"; then	# users of a release get betas only, no rcs
 			logItem "Not reporting pre-release $preRelease"
 			preRelease=""
 		fi
-		if [[ -n "$preRelease" ]]; then
+		# at most UPDATE_REMINDER_MAX times like an update, a newer pre-release is reported again
+		if [[ -n "$preRelease" ]] && updatePackageReminder "$preRelease" "$PACKAGE_PRE_RELEASE_REMINDER_FILE"; then
 			writeToConsole $MSG_LEVEL_MINIMAL $MSG_PRE_RELEASE_AVAILABLE "$preRelease"
 			writeToConsole $MSG_LEVEL_MINIMAL $MSG_VISIT_VERSION_HISTORY_PAGE "$(getMessage $MSG_VERSION_HISTORY_PAGE)"
 			NEWS_AVAILABLE=1

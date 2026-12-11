@@ -53,10 +53,10 @@ and raspiBackupConfig -U/-R/-p/-S/-F that
        package and the migration is reverted with revertMigration.sh
     8. a plain apt-get upgrade to a version with a newer config template merges the
        configuration (postinst calls raspiBackupConfig -m), a downgrade doesn't change it
-    9. the pre-release cycle alpha1, alpha2, beta1, beta2, rc1, rc2 and the release:
-       suites, updates of testers, no updates for stable users, news and reversal.
+    9. the pre-release cycle beta1, beta2, rc1, rc2 and the release (no alphas, a beta is the first
+       pre-release): suites, updates of testers, no updates for stable users, news and reversal.
        raspiBackup reports betas to users of a release. Users of a pre-release get a new release
-       first, otherwise newer betas and rcs, users of an alpha also newer alphas.
+       first, otherwise newer betas and rcs.
        raspiBackupConfig P3 offers the most current pre-release newer than the installed version and
        the latest release, like option -p.
 
@@ -534,7 +534,7 @@ news() { # deprecated [skipDeprecated] - messages of the installed raspiBackup a
         cat <<'EOF_NEWS'
 PACKAGE_NAME=raspibackup PACKAGE_SUITE=stable PACKAGE_PRE_RELEASE_SUITE=prerelease
 REGRESSION_TEST=1    # no refreshPackageIndex, the test updates the package index
-UPDATE_REMINDER_MAX=3 PACKAGE_UPDATE_REMINDER_FILE=reminder LOG_FILE=/dev/null
+UPDATE_REMINDER_MAX=3 PACKAGE_UPDATE_REMINDER_FILE=reminder PACKAGE_PRE_RELEASE_REMINDER_FILE=prerelease.reminder LOG_FILE=/dev/null
 VAR_LIB_DIRECTORY="$(mktemp -d)"
 SKIP_DEPRECATED="$2"
 VERSION="$(sed -n -E 's/^VERSION="([^"]*)".*/\1/p' "$3")"
@@ -611,7 +611,7 @@ assertAvailable() { # description news offers - new versions reported by raspiBa
 #######################################################################################################################
 
 debianVersion() { # VERSION of raspiBackup -> Debian version, see makePackage.sh
-    sed -E -e 's/_/-/g' -e 's/-(alpha|beta|rc)/~\L\1/I' <<< "$1"
+    sed -E -e 's/_/-/g' -e 's/-(beta|rc)/~\L\1/I' <<< "$1"
 }
 
 build() { # version [--no-repo] [--revision <n>] - builds the package with makePackage.sh, adds it to the repository unless --no-repo
@@ -1403,15 +1403,13 @@ else
 fi
 
 #######################################################################################################################
-# 9. pre-release cycle: alpha, beta, rc and release
+# 9. pre-release cycle: beta, rc and release
 #######################################################################################################################
 
 CURRENT_SECTION="pre-release cycle"
-section "9. Pre-release cycle" "alpha1, alpha2, beta1, beta2, rc1, rc2 and the release are published one after the other. Stable users don't get pre-releases, a tester gets each of them and finally the release."
+section "9. Pre-release cycle" "beta1, beta2, rc1, rc2 and the release are published one after the other. Stable users don't get pre-releases, a tester gets each of them and finally the release."
 
-# all pre-releases go into suite prerelease, VERSION -> Debian version like makePackage.sh: 0.9.11-alpha1 -> 0.9.11~alpha1
-V_ALPHA11_1="0.9.11-alpha1";  D_ALPHA11_1="$(debianVersion "$V_ALPHA11_1")"
-V_ALPHA11_2="0.9.11-alpha2";  D_ALPHA11_2="$(debianVersion "$V_ALPHA11_2")"
+# all pre-releases go into suite prerelease, VERSION -> Debian version like makePackage.sh: 0.9.11-beta1 -> 0.9.11~beta1
 V_BETA11_1="0.9.11-beta1";    D_BETA11_1="$(debianVersion "$V_BETA11_1")"
 V_BETA11_2="0.9.11-beta2";    D_BETA11_2="$(debianVersion "$V_BETA11_2")"
 V_RC11_1="0.9.11-rc1";        D_RC11_1="$(debianVersion "$V_RC11_1")"
@@ -1419,7 +1417,7 @@ V_RC11_2="0.9.11-rc2";        D_RC11_2="$(debianVersion "$V_RC11_2")"
 V_REL11="0.9.11"
 
 step "version order"
-order=("$V_CONF" "$D_ALPHA11_1" "$D_ALPHA11_2" "$D_BETA11_1" "$D_BETA11_2" "$D_RC11_1" "$D_RC11_2" "$V_REL11")
+order=("$V_CONF" "$D_BETA11_1" "$D_BETA11_2" "$D_RC11_1" "$D_RC11_2" "$V_REL11")
 ordered=1
 for (( i = 1; i < ${#order[@]}; i++ )); do
     dpkg --compare-versions "${order[i-1]}" lt "${order[i]}" || { ordered=0; fail "${order[i-1]} isn't lower than ${order[i]}"; }
@@ -1430,37 +1428,25 @@ installer && pass "installation from repository" || fail "installation from repo
 run sed -i -E "s/^${CONFIG_MARKER%%=*}=.*/$CONFIG_MARKER/" "$CONFIG"
 assertInstalled "$V_CONF"
 
-# stable users don't get pre-releases, they are only reported
-publish "$V_ALPHA11_1"
-assertInSuite "$D_ALPHA11_1" prerelease
-aptUpgrade
-assertInstalled "$V_CONF"
-assertRc 0 "update doesn't install an alpha" rbc -U
-assertInstalled "$V_CONF"
-assertNews "alpha isn't reported to stable users" "" ""
-assertOffers "the alpha to stable users" "P1 - P2 $V_FIX8 P3 $D_ALPHA11_1 P4 -"
-
-# a tester installs the alpha, the most current pre-release, and gets every newer pre-release
-assertRc 0 "install alpha" rbc -p
-assertInstalled "$D_ALPHA11_1"
-assertNews "no news for alpha tester" "" ""
-
-publish "$V_ALPHA11_2"
-assertInSuite "$D_ALPHA11_2" prerelease
-assertNews "newer alpha is reported to alpha tester" "NEW_VERSION_AVAILABLE $D_ALPHA11_2 $D_ALPHA11_1" ""
-assertOffers "the newer alpha to the alpha tester" "P1 $D_ALPHA11_2 P2 - P3 $D_ALPHA11_2 P4 $V_CONF"
-aptUpgrade
-assertInstalled "$D_ALPHA11_2"
-
+# stable users don't get pre-releases, betas are only reported
 publish "$V_BETA11_1"
 assertInSuite "$D_BETA11_1" prerelease
-assertNews "beta is reported to alpha tester" "NEW_VERSION_AVAILABLE $D_BETA11_1 $D_ALPHA11_2" ""
 aptUpgrade
+assertInstalled "$V_CONF"
+assertRc 0 "update doesn't install a beta" rbc -U
+assertInstalled "$V_CONF"
+assertNews "beta is reported to stable users" "PRE_RELEASE_AVAILABLE $D_BETA11_1" ""
+assertOffers "the beta to stable users" "P1 - P2 $V_FIX8 P3 $D_BETA11_1 P4 -"
+
+# a tester installs the beta, the most current pre-release, and gets every newer pre-release
+assertRc 0 "install beta" rbc -p
 assertInstalled "$D_BETA11_1"
+assertNews "no news for beta tester" "" ""
 
 publish "$V_BETA11_2"
 assertInSuite "$D_BETA11_2" prerelease
 assertNews "newer beta is reported to beta tester" "NEW_VERSION_AVAILABLE $D_BETA11_2 $D_BETA11_1" ""
+assertOffers "the newer beta to the beta tester" "P1 $D_BETA11_2 P2 - P3 $D_BETA11_2 P4 $V_CONF"
 assertRc 0 "update beta to newer beta" rbc -U
 assertInstalled "$D_BETA11_2"
 

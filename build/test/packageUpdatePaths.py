@@ -71,6 +71,7 @@ def command(cmd):
 # e.g. by unattended-upgrades. apt install of a version and apt purge only prepare a state for the next check.
 USER_COMMANDS = {
     "-U": "-U · M3 P1", "-R": "-R · M3 P2", "-p": "-p · M3 P3", "-S": "-S · M3 P4", "-V": "-V · M3 P5",
+    "-M": "-M · M3 P6", "-u": "-u · M4",
     "apt install -t prerelease": "-p · M3 P3", "apt install /stable": "-S · M3 P4",
     "apt upgrade": "system update",
     "apt install =ver": "test setup", "apt install": "test setup", "apt purge": "test setup", "apt remove": "test setup",
@@ -122,12 +123,13 @@ def compare(a, b):
     return -1 if subprocess.run(["dpkg", "--compare-versions", a, "lt", b]).returncode == 0 else 1
 
 
-def version_kind(version, section):
+def version_kind(version, legacy=False):
+    """kind of a version, "none" is the installation without apt before a migration and after its revert"""
     if version == "none":
-        return "legacy" if section.startswith("7.") else "none"
+        return "legacy" if legacy else "none"
     if "+m" in version:
         return "fix"
-    m = re.search(r"~(alpha|beta|rc)", version)
+    m = re.search(r"~(beta|rc)", version)
     if m:
         return m.group(1)
     if re.search(r"-m\d+$", version):
@@ -143,12 +145,12 @@ def change_kind(section, old, new, cmd):
     if old == "none":
         return "migrate" if section.startswith("7.") else "install"
     if new == "none":
-        return "revert-migration" if cmd == "revertMigration.sh" else "remove"
+        return "revert-migration" if cmd == "revertMigration.sh" or cmd.startswith("-M") else "remove"
     if "+m" in new:
         return "fix"
     if compare(new, old) < 0:
         return "downgrade"
-    if re.search(r"~(alpha|beta|rc)", new):
+    if re.search(r"~(beta|rc)", new):
         return "prerelease"
     return "update"
 
@@ -161,9 +163,10 @@ def data(rows):
         if section not in sections:
             sections[section] = []
             order.append(section)
+        kind = change_kind(section, old, new, cmd)
         sections[section].append({"from": old, "to": new, "cmd": cmd,
-                                  "fromKind": version_kind(old, section), "toKind": version_kind(new, section),
-                                  "kind": change_kind(section, old, new, cmd)})
+                                  "fromKind": version_kind(old, kind == "migrate"),
+                                  "toKind": version_kind(new, kind == "revert-migration"), "kind": kind})
     key = functools.cmp_to_key(compare)
     result = []
     for section in order:
@@ -265,21 +268,21 @@ svg text { font-family: var(--font-mono); }
 <div class="wrap">
   <header>
     <h1>Package Update Paths</h1>
-    <p class="lede">Every change of the installed raspiBackup version that <code>build/test/testPackageUpdates.sh</code> makes and checks: updates, downgrades, betas, alphas, release candidates, fixes of a branch for one tester, and the migration of an installation without apt.</p>
+    <p class="lede">Every change of the installed raspiBackup version that <code>build/test/testPackageUpdates.sh</code> makes and checks: updates, downgrades, betas, release candidates, fixes of a branch for one tester, and the migration of an installation without apt.</p>
     <div class="meta">@@META@@ · <span id="total"></span> version changes</div>
   </header>
 
   <section class="panel">
     <h2>Version order (dpkg)</h2>
     <div class="order" id="order"></div>
-    <p class="note">A <code>~</code> sorts before everything, so pre-releases come before their release: <code>0.9.11~alpha1 &lt; 0.9.11~beta1 &lt; 0.9.11~rc1 &lt; 0.9.11</code>. Hotfixes (<code>-m1</code>), minor fixes (<code>-1</code>) and fixes for one tester (<code>+m972.1</code>) come after it.</p>
+    <p class="note">A <code>~</code> sorts before everything, so pre-releases come before their release: <code>0.9.11~beta1 &lt; 0.9.11~rc1 &lt; 0.9.11</code>. There are no alphas, a beta is the first pre-release. Hotfixes (<code>-m1</code>), minor fixes (<code>-1</code>) and fixes for one tester (<code>+m972.1</code>) come after it.</p>
   </section>
 
   <section class="panel">
     <h2>Covered paths</h2>
     <div class="legend" id="legend"></div>
     <div class="scroll"><table class="matrix" id="matrix"></table></div>
-    <p class="note">Rows: the installed version, columns: the version afterwards, cells: what a user does for this change. <code>-U · M3 P1</code> is option <code>-U</code> of <code>raspiBackupConfig</code> or entry P1 of its update menu M3 (P2 <code>-R</code>, P3 <code>-p</code>, P4 <code>-S</code>, P5 <code>-V</code>). Where the test uses apt directly, the equivalent option is shown. <em>system update</em> is the update of the whole system, e.g. by automatic updates, it updates raspiBackup too. <em>test setup</em> only prepares a state for the next check. Besides these changes the test checks refusals, e.g. <code>-R</code> below the oldest release, <code>-p</code> without a newer pre-release, <code>-S</code> on a release, <code>-V</code> with a version which isn't available or has a severe bug, and that nobody but the tester is offered a fix.</p>
+    <p class="note">Rows: the installed version, columns: the version afterwards, cells: what a user does for this change. <code>-U · M3 P1</code> is option <code>-U</code> of <code>raspiBackupConfig</code> or entry P1 of its update menu M3 (P2 <code>-R</code>, P3 <code>-p</code>, P4 <code>-S</code>, P5 <code>-V</code>, P6 <code>-M</code>, the revert of a migration). <code>-u · M4</code> is the uninstall. <em>package</em> is the Debian package in any version: a migration from <em>without apt</em> installs the newest version, whatever kind it is, and its revert works from every version. The chart of the section shows the versions. Where the test uses apt directly, the equivalent option is shown. <em>system update</em> is the update of the whole system, e.g. by automatic updates, it updates raspiBackup too. <em>test setup</em> only prepares a state for the next check. Besides these changes the test checks refusals, e.g. <code>-R</code> below the oldest release, <code>-p</code> without a newer pre-release, <code>-S</code> on a release, <code>-V</code> with a version which isn't available or has a severe bug, and that nobody but the tester is offered a fix.</p>
   </section>
 
   <section class="sections" id="sections"></section>
@@ -290,7 +293,7 @@ const DATA = @@DATA@@;
 const KINDS = {
   update: ["Update", "var(--k-update)"],
   downgrade: ["Downgrade, revert", "var(--k-downgrade)"],
-  prerelease: ["Into alpha, beta, rc", "var(--k-prerelease)"],
+  prerelease: ["Into beta, rc", "var(--k-prerelease)"],
   fix: ["Fix for one tester", "var(--k-fix)"],
   install: ["Install, purge", "var(--k-install)"],
   remove: ["Install, purge", "var(--k-install)"],
@@ -298,8 +301,8 @@ const KINDS = {
   "revert-migration": ["Migration, revert", "var(--k-migrate)"],
   setup: ["Test setup, not a user path", "var(--k-setup)"],
 };
-const VKIND = { none: "not installed", legacy: "without apt", release: "release", hotfix: "hotfix", minor: "minor fix", fix: "tester fix", alpha: "alpha", beta: "beta", rc: "rc" };
-const ROWS = ["none", "legacy", "release", "hotfix", "minor", "fix", "alpha", "beta", "rc"];
+const VKIND = { none: "not installed", legacy: "without apt", package: "package", release: "release", hotfix: "hotfix", minor: "minor fix", fix: "tester fix", beta: "beta", rc: "rc" };
+const ROWS = ["none", "legacy", "package", "release", "hotfix", "minor", "fix", "beta", "rc"];
 const NS = "http://www.w3.org/2000/svg";
 const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const all = DATA.sections.flatMap(s => s.transitions);
@@ -311,9 +314,10 @@ const seen = new Set();
 document.getElementById("legend").innerHTML = Object.entries(KINDS).filter(([, [l]]) => !seen.has(l) && seen.add(l))
   .map(([, [l, c]]) => `<span><i style="background:${c}"></i>${l}</span>`).join("");
 
-// matrix: installed kind -> kind afterwards
-const toKind = (tr) => tr.to === "none" ? (tr.kind === "revert-migration" ? "legacy" : "none") : tr.toKind;
-const fromKind = (tr) => tr.from === "none" ? (tr.kind === "migrate" ? "legacy" : "none") : tr.fromKind;
+// matrix: installed kind -> kind afterwards. A migration installs the newest version, whatever kind it is,
+// and its revert works from any version: both are shown as "package", the charts show the versions
+const toKind = (tr) => tr.kind === "migrate" ? "package" : tr.to === "none" ? (tr.kind === "revert-migration" ? "legacy" : "none") : tr.toKind;
+const fromKind = (tr) => tr.kind === "revert-migration" ? "package" : tr.from === "none" ? (tr.kind === "migrate" ? "legacy" : "none") : tr.fromKind;
 const used = new Set(all.flatMap(t => [fromKind(t), toKind(t)]));
 const order = ROWS.filter(k => used.has(k));
 const cells = {};

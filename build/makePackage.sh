@@ -85,7 +85,7 @@ BRANCH_TO_DEB=""
 # Version inserted into raspiBackup and raspiBackupConfig of the package (VERSION="...").
 # It's also the version of the Debian package.
 # If empty then the version of raspiBackup.sh in the git branch is used.
-# -alpha, -beta, -rc, -hotfix or -dev suffixes possible, e.g. "0.7.5-beta1"
+# -beta, -rc, -hotfix or -dev suffixes possible, e.g. "0.7.5-beta1". No alphas, a beta is the first pre-release
 VERSION_RASPIBACKUP=""
 
 # DEB_REVISION
@@ -277,12 +277,19 @@ show "raspiBackup and raspiBackupConfig version: $VERSION_RASPIBACKUP"
 
 export VERSION="$VERSION_RASPIBACKUP"
 
+# a beta is the first pre-release of a version. An alpha would become 0.7.5-alpha1, a revision of release 0.7.5
+# which sorts after it, and would be published in suite stable
+if [[ "${VERSION,,}" == *alpha* ]]; then
+    echo "Error: alphas aren't supported, a beta is the first pre-release: $VERSION" >&2
+    exit 1
+fi
+
 # underscores are not allowed in Debian version numbers
 # change m_972 to m-972
 VERSION="$(sed -E 's/_/-/g' <<< "$VERSION")"
 # pre-releases have to sort before the release and go into the pre-release suite
 # change 0.7.5-beta1 to 0.7.5~beta1
-VERSION="$(sed -E 's/-(alpha|beta|rc)/~\L\1/I' <<< "$VERSION")"
+VERSION="$(sed -E 's/-(beta|rc)/~\L\1/I' <<< "$VERSION")"
 # package only fix: 0.7.5 -> 0.7.5-1, 0.7.5 < 0.7.5-1 < 0.7.5-2 < 0.7.5-m1 < 0.7.6
 if [[ -n "${DEB_REVISION:-}" ]]; then
     if [[ ! "$DEB_REVISION" =~ ^[0-9]+$ ]]; then

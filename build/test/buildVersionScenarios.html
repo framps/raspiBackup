@@ -150,7 +150,7 @@ const builds = [
   ['A5','VERSION 0.9-m1 (hotfix)','0.9-m1','0.9-m1','suite stable'],
   ['A6','VERSION 0.9.1-beta1','0.9.1~beta1','0.9.1-beta1','suite prerelease','pre'],
   ['A7','VERSION 0.9.1-RC2','0.9.1~rc2','0.9.1-RC2','suite prerelease','pre'],
-  ['A8','VERSION 0.9.1-alpha1, DEB_REVISION 2','0.9.1~alpha1-2','0.9.1-alpha1-2','suite prerelease','pre'],
+  ['A8','VERSION 0.9.1-beta2, DEB_REVISION 2','0.9.1~beta2-2','0.9.1-beta2-2','suite prerelease','pre'],
   ['A9','VERSION 0.9-dev','0.9-dev','0.9-dev','suite stable'],
   ['B1','VERSION 0.8-m_972 without --fix','0.8-m-972','0.8-m_972','suite stable + warning: build of a fix branch'],
   ['B2','VERSION 0.8-m_972 --no-repo','0.8-m-972','0.8-m_972','not added, no warning'] ];
@@ -162,6 +162,8 @@ document.getElementById('builds').innerHTML = builds.map(row).join('');
 document.getElementById('fixes').innerHTML = fixes.map(row).join('');
 const errors = [
   ['A10','DEB_REVISION x','error: DEB_REVISION has to be a number'],
+  ['A11','VERSION 0.9.1-alpha1','error: alphas aren\'t supported, a beta is the first pre-release'],
+  ['A12','argument 0.9.1-Alpha2','error: alphas aren\'t supported, a beta is the first pre-release'],
   ['C5','VERSION 0.9-m_972 --fix 1','error: release 0.9 isn\'t published, lists the published releases'],
   ['C7','VERSION 0.8-m_972 --fix 1, try 1 in repo/fixes/m_972','error: try 1 exists already'],
   ['D1','VERSION 0.8 --fix 1','error: --fix requires VERSION of a fix branch'],

@@ -58,7 +58,7 @@ assertEquals "compare ignores suffix" "0" "$(compareVersions 0.7.5-beta1 0.7.5)"
 # --- versions of the Debian package
 
 assertRc "beta is a pre-release" 0 isPreReleaseVersion 0.7.5~beta1
-assertRc "alpha is a pre-release" 0 isPreReleaseVersion 0.7.5~alpha1
+assertRc "alpha isn't a pre-release, a beta is the first one" 1 isPreReleaseVersion 0.7.5~alpha1
 assertRc "rc is a pre-release" 0 isPreReleaseVersion 0.7.5~rc1
 assertRc "release isn't a pre-release" 1 isPreReleaseVersion 0.7.5
 assertRc "hotfix isn't a pre-release" 1 isPreReleaseVersion 0.7.5-m1
@@ -76,8 +76,8 @@ if command -v dpkg > /dev/null; then
 	assertEquals "no lower version" "" "$(tr ' ' '\n' <<< "$versions" | highestVersion 0.7.4)"
 	assertEquals "no version" "" "$(highestVersion < /dev/null)"
 
-	assertEquals "newest pre-release of each kind, newest first" "0.7.7~alpha1 0.7.6~rc1 0.7.6~beta2" \
-		"$(printf '%s\n' 0.7.6~alpha1 0.7.6~beta1 0.7.6~beta2 0.7.6~rc1 0.7.7~alpha1 0.7.5 | newestPreReleases 0.7.5 | tr '\n' ' ' | sed 's/ $//')"
+	assertEquals "newest pre-release of each kind, newest first, no alphas" "0.7.7~beta1 0.7.6~rc1" \
+		"$(printf '%s\n' 0.7.6~beta1 0.7.6~beta2 0.7.6~rc1 0.7.7~beta1 0.7.8~alpha1 0.7.5 | newestPreReleases 0.7.5 | tr '\n' ' ' | sed 's/ $//')"
 	assertEquals "no pre-release newer than the release" "" "$(printf '%s\n' 0.7.6~beta1 0.7.6~rc1 | newestPreReleases 0.7.6)"
 
 	# stubs of the package database and the repository
@@ -131,10 +131,12 @@ if command -v dpkg > /dev/null; then
 	checkPackageVersions "nothing available" "" "" "" ""
 
 	# offers of the update menu and the options
-	STABLE="0.7.4 0.7.5 0.7.5-m1"; PRE_RELEASE="0.7.6~alpha1 0.7.6~beta1 0.7.6~rc1"; INSTALLED="0.7.5"; CANDIDATE="0.7.5-m1"
+	STABLE="0.7.4 0.7.5 0.7.5-m1"; PRE_RELEASE="0.7.6~beta1 0.7.6~rc1"; INSTALLED="0.7.5"; CANDIDATE="0.7.5-m1"
 	checkOffers "release installed" "0.7.5-m1" "0.7.6~rc1" ""
+	PRE_RELEASE="0.7.6~beta2 0.7.6~rc1 0.7.7~beta1"
+	checkOffers "most current pre-release is the highest one" "0.7.5-m1" "0.7.7~beta1" ""
 	PRE_RELEASE="0.7.6~beta2 0.7.6~rc1 0.7.7~alpha1"
-	checkOffers "most current pre-release is the highest one" "0.7.5-m1" "0.7.7~alpha1" ""
+	checkOffers "alpha isn't offered" "0.7.5-m1" "0.7.6~rc1" ""
 	PRE_RELEASE="0.7.6~beta1 0.7.6~rc1"; DEPRECATED="0.7.6~rc1"
 	checkOffers "deprecated pre-release isn't offered" "0.7.5-m1" "0.7.6~beta1" ""
 	DEPRECATED=""; STABLE="0.7.5 0.7.6"; CANDIDATE="0.7.6"

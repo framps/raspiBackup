@@ -122,7 +122,7 @@ raspiBackup is installed with following command:
 curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash
 ```
 
-Nothing is left in the current directory, the log is written to `/tmp`. Options are passed with `bash -s --`, e.g. `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease` installs the most current pre-release (beta, release candidate or alpha), `... | bash -s -- -y` installs raspiBackup without any question, `... | bash -s -- -d <url>` installs it from a mirror of the repository at `<url>` instead of GitHub and `... | bash -s -- --help` lists all options. Afterwards raspiBackup is configured with
+Nothing is left in the current directory, the log is written to `/tmp`. Options are passed with `bash -s --`, e.g. `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease` installs the most current pre-release (beta or release candidate), `... | bash -s -- -y` installs raspiBackup without any question, `... | bash -s -- -d <url>` installs it from a mirror of the repository at `<url>` instead of GitHub and `... | bash -s -- --help` lists all options. Afterwards raspiBackup is configured with
 
 ```
 sudo raspiBackupConfig
@@ -136,7 +136,7 @@ raspiBackup reports a new release after the backup. `raspiBackupConfig` installs
 |---------|------|--------|
 | `-U` | M3, P1 | update to the current release |
 | `-R` | M3, P2 | revert to the previous release, if an upgraded release doesn't work. It's held until it's updated with `-U` or P1. The configuration isn't reverted |
-| `-p` | M3, P3 | install the most current pre-release (release candidate, beta or alpha). Updates then install newer pre-releases and finally the next release |
+| `-p` | M3, P3 | install the most current pre-release (release candidate or beta). Updates then install newer pre-releases and finally the next release |
 | `-S` | M3, P4 | revert a pre-release to the current release |
 | `-V <version>` | M3, P5 | install another version, e.g. `-V 0.7.4`. It's held unless it's the current release or the most current pre-release |
 | `-M` | M3, P6 | revert the migration of an installation without apt, see below. P6 is shown only after a migration |

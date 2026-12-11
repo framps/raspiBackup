@@ -9,7 +9,7 @@ https://framps.github.io/raspiBackup        <- branch gh-pages, created by publi
 
 Contents of this file:
 
-1. [Users](#1-users): install, update, pre-releases, revert, migration, apt only, files, verification, test a fix
+1. [Users](#1-users): install, update, pre-releases, revert, migration, apt only, files, verification, test a fix, reported versions
 2. [Maintainer](#2-maintainer): releases, pre-releases, fixes, deprecated versions, test, files of `build/`
 
 ---
@@ -69,7 +69,7 @@ the apt commands described below:
 |--------|-------------|--------------|
 | `P1` Update current release | `apt-get install raspibackup=<candidate>` | apt's candidate is newer: the latest release, or for an installed beta the latest beta or the release which follows it |
 | `P2` Revert to previous release | `apt-get install --allow-downgrades raspibackup=<previous>` and `apt-mark hold` | a release is installed and an older one exists |
-| `P3` Install or update pre-release | `apt-get install raspibackup=<most current pre-release>` | a pre-release newer than the installed version and the latest release exists. The most current one is offered, of the same version a release candidate before a beta before an alpha |
+| `P3` Install or update pre-release | `apt-get install raspibackup=<most current pre-release>` | a pre-release newer than the installed version and the latest release exists. The most current one is offered, of the same version a release candidate before a beta |
 | `P4` Revert from pre-release to current release | `apt-get install --allow-downgrades raspibackup=<latest stable>` | a pre-release is installed |
 | `P5` Install another version | `apt-get install --allow-downgrades raspibackup=<version>`, `apt-mark hold` unless it's the latest release or a newer latest beta | another version without a severe bug exists, the menu lists them |
 
@@ -102,14 +102,15 @@ To test pre-releases see [Pre-releases](#14-pre-releases).
 
 ### 1.4 Pre-releases
 
-Pre-releases (alphas, betas and release candidates) are installed only on request. An installed
+Pre-releases (betas and release candidates) are installed only on request. There are no alphas, a
+beta is the first pre-release of a new version. An installed
 pre-release is updated to newer pre-releases and finally to the release which follows them. How the suites work is described in
 [Pre-releases](#25-pre-releases) of the maintainer chapter.
 
 #### Install a pre-release
 
 New installation, with the most current pre-release (the highest one newer than the latest release,
-of the same version a release candidate before a beta before an alpha):
+of the same version a release candidate before a beta):
 
 ```
 curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease
@@ -319,6 +320,7 @@ Created when it's needed first, deleted by `apt-get purge` and `raspiBackupConfi
 | `restore.reminder` | `<yyyymm> <count>`: month the reminder period started, number of reminders so far | reminder to test a restore every `RESTORE_REMINDER_INTERVAL` months (default 6), `RESTORE_REMINDER_REPEAT` times (default 3). Only if `RESTORE_REMINDER_INTERVAL` > 0 |
 | `report.counter` | number of reminders left | reminder about backups with the names used before release 0.7, `OLD_REMINDER_REPEAT` times (default 5) |
 | `package.reminder` | `<version> <count>`: last reported update, number of reports | an update is reported at most 3 times, every time while the installed version is deprecated. A newer version restarts the count. Package only |
+| `prerelease.reminder` | `<version> <count>`: last beta reported to users of a release, number of reports | a beta is reported at most 3 times. A newer beta restarts the count. Package only |
 | `package.index` | only its time stamp | `apt-get update` of the raspiBackup repository at most once a day. Package only |
 | `raspiBackupConfig.navigation` | empty, written by `raspiBackupConfig` | the keys of the menus are displayed on the first invocation of `raspiBackupConfig` only. The package creates the configuration on installation, so a missing configuration doesn't show the first invocation |
 
@@ -719,6 +721,36 @@ before, because the fix is held (`RBI0060W`), answer with yes. It never installs
 Don't update with `-U` before the fix is released: the newest release doesn't contain the fix yet,
 e.g. an unrelated hotfix, and replaces it. Install the fix again with `-F m_972` then.
 
+### 1.13 When raspiBackup reports a new version
+
+At the start of every run raspiBackup checks the apt repository for newer versions. It refreshes the
+index of the raspiBackup repository only, at most once a day. Without network access it uses the
+index of the last refresh.
+
+| Installed | Available in the repository | Reported | Message |
+|-----------|-----------------------------|----------|---------|
+| raspiBackup without apt | - | yes, every run | `RBK0367W` migrate to the package |
+| release or hotfix | newer release or hotfix | yes, at most 3 times per new version, a newer one starts again | `RBK0080I`, update with `-U` or M3 P1 |
+| release or hotfix | minor fix of the installed version, e.g. `0.7.5` -> `0.7.5-1` | no, `apt-get upgrade` installs it | - |
+| release or hotfix | beta newer than the latest release | yes, at most 3 times per beta, a newer one starts again | `RBK0168I`, install with `-p` or M3 P3 |
+| release or hotfix | release candidate | no | - |
+| held version (`-R`, `-V`, M3 P2, P5) | newer release or hotfix | yes, at most 3 times | `RBK0366I`, `apt-get upgrade` doesn't install it, `-U` or M3 P1 does |
+| tester fix (`-F`) | newer release or hotfix than the fix | yes, at most 3 times | `RBK0366I`, the fix is held |
+| tester fix (`-F`) | the release the fix is based on, another try of the fix | no | - |
+| pre-release (beta, rc) | newer release | yes, at most 3 times | `RBK0080I` |
+| beta or rc | newer beta or rc, no newer release | yes, if it's the newest pre-release, at most 3 times | `RBK0080I` |
+| pre-release | pre-release which isn't the newest one | no, `apt-get upgrade` installs the newest one | - |
+| deprecated version | newer version | yes, every run, not only 3 times | `RBK0135W` 3 times, then `RBK0080I` or `RBK0366I` |
+| deprecated version | no newer version without the bug | the revert, every run | `RBK0135W` 3 times, then `RBK0368I`, revert with `-R` (M3 P2), from a pre-release with `-S` (M3 P4) |
+| any | deprecated version | never | - |
+| any | fix of a branch | never, fixes are in no suite | - |
+| development version or regression test without the package | - | no | - |
+
+The counters of the 3 reports are kept in `/var/lib/raspiBackup`: `package.reminder` for updates,
+`prerelease.reminder` for betas offered to users of a release, so both can be reported in the same run. `RBK0080I` means
+`apt-get upgrade` installs the new version too. `RBK0366I` means it doesn't, because the package is
+held or because apt's candidate is another version, e.g. a deprecated one.
+
 ---
 
 ## 2. Maintainer
@@ -829,9 +861,9 @@ Notes:
   (`VERSION_CONF` of the templates), it only changes with new or removed options.
 - raspiBackup detects new releases, hotfixes and betas in the repository itself (once a day
   `apt-get update` of the raspiBackup repository only) and reports them after the backup.
-  Users of a release get new releases and betas reported, no alphas and release candidates.
+  Users of a release get new releases and betas reported, no release candidates.
   Users of a pre-release get a new release reported first. If there is none, newer betas and
-  release candidates, users of an alpha also newer alphas. A pre-release is only reported if it's
+  release candidates. A pre-release is only reported if it's
   the newest one. `P3` of `raspiBackupConfig` offers the most current pre-release newer than the
   installed version and the latest release, like `-p` and `raspiBackupInstall.sh --prerelease`,
   `P5` and `-V` any version.
@@ -873,11 +905,11 @@ They sort in this order, so every version is replaced by the next public one:
   minor fixes as well. Publish a hotfix (`0.7.5-m1`) instead.
 
 - Use `~` only for versions which have to sort **before** the version in front of it:
-  pre-releases (`~alpha`, `~beta`, `~rc`).
+  pre-releases (`~beta`, `~rc`).
   A `~` sorts before everything, even before the end of the version.
-- Behind the `~` the text is compared alphabetically. That's why `alpha < beta < rc` works,
-  but `0.7.6~m972` would sort between `0.7.6~beta1` and `0.7.6~rc1`. Use only `alpha`, `beta`
-  and `rc` for pre-releases.
+- Behind the `~` the text is compared alphabetically. That's why `beta < rc` works,
+  but `0.7.6~m972` would sort between `0.7.6~beta1` and `0.7.6~rc1`. Use only `beta`
+  and `rc` for pre-releases. There are no alphas, a beta is the first pre-release.
 - `buildRepo.sh` puts every version containing `~` into the suite `prerelease`.
 - Never use `~` for a fix of a published release: `0.7.5~1` sorts before `0.7.5`, so users of
   `0.7.5` never get it (only as a downgrade), and it lands in suite `prerelease`. A fix of `0.7.5` is
@@ -934,8 +966,8 @@ The repository has two suites. Both share the packages in `pool/`:
 - installs a pre-release only with `apt-get install -t prerelease raspibackup`,
 - keeps an installed pre-release updated to newer pre-releases and finally to the release.
 
-`makePackage.sh` converts the suffixes `-alpha`, `-beta` and `-rc` of `VERSION` in `raspiBackup.sh`
-to `~alpha`, `~beta` and `~rc`, e.g. `0.7.5-beta1` to `0.7.5~beta1`. A `~` sorts before
+`makePackage.sh` converts the suffixes `-beta` and `-rc` of `VERSION` in `raspiBackup.sh`
+to `~beta` and `~rc`, e.g. `0.7.5-beta1` to `0.7.5~beta1`. A `~` sorts before
 everything, even before the end of the version:
 
 ```
@@ -1126,7 +1158,7 @@ character, `[0-9]` one of the characters, the dot is literal. It has to match th
 version as listed by `--list`, so check it with `--dry-run` first. Removing all versions is refused:
 
 ```
-build/publishRepo.sh --dry-run --remove-pattern '*alpha*'    # all alphas
+build/publishRepo.sh --dry-run --remove-pattern '*beta*'     # all betas
 build/publishRepo.sh --remove-pattern '0.8-*'                # 0.8-1, 0.8-2, ... but not 0.8 and 0.8.1
 build/publishRepo.sh --remove-pattern '0.8.1~*'              # all pre-releases of 0.8.1
 ```
@@ -1272,13 +1304,13 @@ which failed is right above the `FAIL` line, `grep -B1 '^rc=[1-9]' <log>` lists 
 #### Tested version changes
 
 [`build/test/packageUpdatePaths.html`](test/packageUpdatePaths.html) shows every change of the
-installed version the test performs and checks: updates, downgrades, betas, alphas and release
+installed version the test performs and checks: updates, downgrades, betas and release
 candidates, fixes of a branch for one tester, install, purge and the migration of an installation
 without apt. It has
 
 - the order of all tested versions as dpkg sorts them,
 - a matrix of the covered paths: installed kind of version (release, hotfix, minor fix, tester fix,
-  alpha, beta, rc, not installed, without apt) to the kind afterwards, with the commands which
+  beta, rc, not installed, without apt) to the kind afterwards, with the commands which
   made the change,
 - one chart per section of the test: the versions, each change colored by its kind and the
   command below it.
@@ -1288,12 +1320,8 @@ update menu, e.g. `-U · M3 P1`. Where the test uses apt directly, the equivalen
 `system update` is `apt upgrade` of the whole system, e.g. by automatic updates. `test setup`
 (grey, dashed) only prepares a state for the next check and isn't a user path. Refusals, e.g. `-R`
 below the oldest release, aren't drawn because the version doesn't change.
-GitHub only shows the source of an HTML file. Open it in a browser instead:
-
-- in a clone: `xdg-open build/test/packageUpdatePaths.html`
-- from GitHub through raw.githack, which delivers the file as a page:
-  <https://raw.githack.com/framps/raspiBackup/m_972/build/test/packageUpdatePaths.html>
-  (replace `m_972` with the branch, e.g. `master` after the merge)
+GitHub only shows the source of an HTML file. Open it from the clone in a browser instead, e.g.
+`xdg-open build/test/packageUpdatePaths.html`.
 
 It's created from the log of a run:
 
@@ -1327,7 +1355,9 @@ pre-releases, hotfixes and fixes of a branch, where the package goes and its err
 It runs `makePackage.sh --dry-run` of the working tree in a throwaway git repository with fake published
 versions, so it needs no sudo, no key and no network and takes about a minute. Run it after every change
 of the version handling of `makePackage.sh`. The scenarios are shown in
-[`build/test/buildVersionScenarios.html`](test/buildVersionScenarios.html).
+[`build/test/buildVersionScenarios.html`](test/buildVersionScenarios.html). GitHub only shows the
+source of an HTML file. Open it from the clone in a browser instead, e.g.
+`xdg-open build/test/buildVersionScenarios.html`.
 
 ```
 build/test/testBuildVersions.sh               # -v shows the output of makePackage.sh, -k keeps the repository

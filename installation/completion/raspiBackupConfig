@@ -35,10 +35,10 @@ _raspiBackupConfig() {
         # only installation and versions, -f, -m, -s and -t work but aren't offered
         local options="-h -y --version" w
         # the modes exclude each other, offer them only if none was given yet
-        local modes="-F -i -p -R -S -u -U -V"
+        local modes="-F -i -M -p -R -S -u -U -V"
         for w in "${COMP_WORDS[@]:1:COMP_CWORD-1}"; do
             case "$w" in
-                -*[FipRSuUV]*) [[ "$w" != --* ]] && modes="" ;;
+                -*[FiMpRSuUV]*) [[ "$w" != --* ]] && modes="" ;;
             esac
         done
         mapfile -t COMPREPLY < <(compgen -W "$options $modes" -- "$cur")
