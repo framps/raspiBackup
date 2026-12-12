@@ -267,8 +267,9 @@ It needs neither the package nor network access:
 | 3 | restores the extensions and the configuration; the configuration of the package is kept as `raspiBackup.conf.package` |
 | 4 | restores the systemd units or the cron file and enables the timer again if it was enabled |
 
-raspiBackup then runs as before the migration. It still reports the migration after the backup,
-because `published/` announces the package.
+After the revert, raspiBackup is again an installation without apt and runs as before the migration. Like
+every installation without apt, it reports at the start of every run that it should be migrated (`RBK0367W`),
+because `published/` announces the package. A migrated installation never gets this message.
 
 Uninstall:
 
@@ -423,7 +424,7 @@ apt update && apt upgrade
 
 The package adds new options of the configuration template to the configuration, existing values
 are kept. The previous configuration is saved as `raspiBackup.conf~` and `raspiBackup.conf.v<version>`.
-When raspiBackup reports a new version after a backup, update it with `apt upgrade`. A held package isn't updated, release it first with `apt-mark unhold raspibackup`.
+When raspiBackup reports a new version at the start of a run, update it with `apt upgrade`. A held package isn't updated, release it first with `apt-mark unhold raspibackup`.
 
 If raspiBackup reports that a version has a severe bug, install a version without this mark.
 apt doesn't know the mark and might install it with `apt upgrade`:
@@ -531,7 +532,7 @@ Every option removes a hold first (`apt-mark unhold raspibackup`), `-R` and `P2`
 `raspiBackupConfig -V 0.7.4` or `-V 0.7.5-beta1`, and hold it unless it's the latest release or the
 latest beta and newer than the release. A version with a severe bug (`DEPRECATED`) or one which isn't in the repository is refused.
 
-#### Fix of a branch (`-F m_972`)
+#### Tester fix (`-F m_972`)
 
 See [Fix of a branch for one tester](#26-fix-of-a-branch-for-one-tester). The repository URL is the
 one in `/etc/apt/sources.list.d/raspibackup.sources`.
@@ -546,7 +547,7 @@ sudo apt-get install -y --allow-downgrades "./$fix"
 sudo apt-mark hold raspibackup
 ```
 
-With a fix installed, `-U` and `P1` install the newest release (`apt-get install raspibackup=<version>`),
+With a tester fix installed, `-U` and `P1` install the newest release (`apt-get install raspibackup=<version>`),
 not the candidate of apt, which can be a beta.
 
 #### Sample extensions
@@ -659,67 +660,67 @@ GitHub account and for commits made in the web interface (signed by GitHub's key
    listed under `Filename:` in `Packages` from `https://framps.github.io/raspiBackup/`.
    For a pre-release use `prerelease` instead of `stable`.
 
-### 1.12 Test a fix of a branch
+### 1.12 Test a fix (tester fix)
 
-If you reported an issue, the developer may ask you to test its fix before it's released. The fix
-is built on a fix branch, e.g. `m_972` for issue #972, and published only for you: apt never offers
+If you reported an issue, the developer may ask you to test its fix before it's released. This
+version is called a tester fix. It's built on a fix branch, e.g. `m_972` for issue #972, and published only for you: apt never offers
 it and raspiBackup never reports it. The developer tells you the name of the branch.
 
 | Step | Command | Menu of `sudo raspiBackupConfig` |
 |------|---------|------|
-| install the fix, also every newer try | `sudo raspiBackupConfig -F m_972` | - |
-| the fix doesn't work: back to the release | `sudo raspiBackupConfig -R` | M3, P2 |
-| the fix is released: update to the release with the fix | `sudo raspiBackupConfig -U` | M3, P1 |
+| install the tester fix, also every newer try | `sudo raspiBackupConfig -F m_972` | - |
+| the tester fix doesn't work: back to the release | `sudo raspiBackupConfig -R` | M3, P2 |
+| the tester fix is released: update to the release with the tester fix | `sudo raspiBackupConfig -U` | M3, P1 |
 
-#### Install the fix
+#### Install the tester fix
 
 ```
 sudo raspiBackupConfig -F m_972
 ```
 
-`-F` downloads the newest try of the fix, checks that it's signed with the key of the repository,
+`-F` downloads the newest try of the tester fix, checks that it's signed with the key of the repository,
 installs it and keeps it at this version (apt hold): neither `apt-get upgrade` nor a new release
 replaces it. The configuration is kept, new options are added.
 
 - The developer published a new try: run the same command again, it installs the newest try.
   If there is none, it reports `RBI0062I: Fix ... is already installed`.
-- The fix is based on an older release than the one installed, e.g. on 0.7.5 while 0.8 is
+- The tester fix is based on an older release than the one installed, e.g. on 0.7.5 while 0.8 is
   installed: `-F` asks before it installs the older version (`RBI0061W`).
 
 Check what's installed:
 
 ```
-dpkg-query -W raspibackup      # package version, e.g. raspibackup 0.7.5-m1+m972.1: try 1 of the fix of branch m_972
+dpkg-query -W raspibackup      # package version, e.g. raspibackup 0.7.5-m1+m972.1: try 1 of the tester fix of branch m_972
 raspiBackup --version          # version of the code, e.g. 0.7.5-m_972
 ```
 
-#### The fix doesn't work: back to the release
+#### The tester fix doesn't work: back to the release
 
 ```
 sudo raspiBackupConfig -R      # or menu M3, P2
 ```
 
-`-R` installs the release the fix is based on, e.g. `0.7.5-m1` for `0.7.5-m1+m972.1`, and keeps it
-at this version. It asks before, because the fix is held (`RBI0051W`), answer with yes. Tell the
+`-R` installs the release the tester fix is based on, e.g. `0.7.5-m1` for `0.7.5-m1+m972.1`, and keeps it
+at this version. It asks before, because the tester fix is held (`RBI0051W`), answer with yes. Tell the
 developer what doesn't work. A newer try is installed with `-F m_972` again.
 
-If you had a newer release before the fix, e.g. 0.8 and a fix based on 0.7.5, `-R` installs 0.7.5.
+If you had a newer release before the tester fix, e.g. 0.8 and a tester fix based on 0.7.5, `-R` installs 0.7.5.
 `-U` (menu M3, P1) installs the newest release again.
 
-#### The fix is released: update
+#### The tester fix is released: update
 
-When the fix is released, raspiBackup reports the new release after the backup, like every
-release. The developer tells you which version contains the fix.
+When the tester fix is released, raspiBackup reports the new release at the start of every run, like every
+release. The developer tells you which version contains the tester fix.
 
 ```
 sudo raspiBackupConfig -U      # or menu M3, P1
 ```
 
 `-U` installs the newest release and removes the hold, so you get all updates again. It asks
-before, because the fix is held (`RBI0060W`), answer with yes. It never installs a pre-release.
+before, because the tester fix is held (`RBI0060W`), answer with yes. It never installs a pre-release.
 
-Don't update with `-U` before the fix is released: the newest release doesn't contain the fix yet,
-e.g. an unrelated hotfix, and replaces it. Install the fix again with `-F m_972` then.
+Don't update with `-U` before the tester fix is released: the newest release doesn't contain the tester fix yet,
+e.g. an unrelated hotfix, and replaces it. Install the tester fix again with `-F m_972` then.
 
 ### 1.13 When raspiBackup reports a new version
 
@@ -729,21 +730,21 @@ index of the last refresh.
 
 | Installed | Available in the repository | Reported | Message |
 |-----------|-----------------------------|----------|---------|
-| raspiBackup without apt | - | yes, every run | `RBK0367W` migrate to the package |
+| raspiBackup without apt, also after the migration was reverted (`-M`) | - | yes, every run | `RBK0367W` migrate to the package |
 | release or hotfix | newer release or hotfix | yes, at most 3 times per new version, a newer one starts again | `RBK0080I`, update with `-U` or M3 P1 |
 | release or hotfix | minor fix of the installed version, e.g. `0.7.5` -> `0.7.5-1` | no, `apt-get upgrade` installs it | - |
 | release or hotfix | beta newer than the latest release | yes, at most 3 times per beta, a newer one starts again | `RBK0168I`, install with `-p` or M3 P3 |
 | release or hotfix | release candidate | no | - |
 | held version (`-R`, `-V`, M3 P2, P5) | newer release or hotfix | yes, at most 3 times | `RBK0366I`, `apt-get upgrade` doesn't install it, `-U` or M3 P1 does |
-| tester fix (`-F`) | newer release or hotfix than the fix | yes, at most 3 times | `RBK0366I`, the fix is held |
-| tester fix (`-F`) | the release the fix is based on, another try of the fix | no | - |
-| pre-release (beta, rc) | newer release | yes, at most 3 times | `RBK0080I` |
+| tester fix (`-F`) | newer release or hotfix than the tester fix | yes, at most 3 times | `RBK0366I`, the tester fix is held |
+| tester fix (`-F`) | the release the tester fix is based on, another try of the tester fix | no | - |
+| pre-release (beta, rc) | newer release | yes, every run until it's installed, also if the pre-release was removed from the repository | `RBK0080I` |
 | beta or rc | newer beta or rc, no newer release | yes, if it's the newest pre-release, at most 3 times | `RBK0080I` |
 | pre-release | pre-release which isn't the newest one | no, `apt-get upgrade` installs the newest one | - |
 | deprecated version | newer version | yes, every run, not only 3 times | `RBK0135W` 3 times, then `RBK0080I` or `RBK0366I` |
 | deprecated version | no newer version without the bug | the revert, every run | `RBK0135W` 3 times, then `RBK0368I`, revert with `-R` (M3 P2), from a pre-release with `-S` (M3 P4) |
 | any | deprecated version | never | - |
-| any | fix of a branch | never, fixes are in no suite | - |
+| any | tester fix | never, tester fixes are in no suite | - |
 | development version or regression test without the package | - | no | - |
 
 The counters of the 3 reports are kept in `/var/lib/raspiBackup`: `package.reminder` for updates,
@@ -860,10 +861,10 @@ Notes:
   packaged scripts, the committed sources stay unchanged. The configuration has its own version
   (`VERSION_CONF` of the templates), it only changes with new or removed options.
 - raspiBackup detects new releases, hotfixes and betas in the repository itself (once a day
-  `apt-get update` of the raspiBackup repository only) and reports them after the backup.
+  `apt-get update` of the raspiBackup repository only) and reports them at the start of every run.
   Users of a release get new releases and betas reported, no release candidates.
-  Users of a pre-release get a new release reported first. If there is none, newer betas and
-  release candidates. A pre-release is only reported if it's
+  Users of a pre-release get a new release reported first, on every run until it's installed. If
+  there is none, newer betas and release candidates. A pre-release is only reported if it's
   the newest one. `P3` of `raspiBackupConfig` offers the most current pre-release newer than the
   installed version and the latest release, like `-p` and `raspiBackupInstall.sh --prerelease`,
   `P5` and `-V` any version.
@@ -937,8 +938,7 @@ documented by hand. The branch number is the issue number: `m_972` fixes issue #
 | `Fixes` | fix branches in the package, e.g. `m_972 m_965`. `makePackage.sh` takes the branches `m_<issue>` merged since the last tag (`Merge branch 'm_972'`, `Merge pull request #.. from ../m_972`). Set `FIXES` in `build.conf` if that's wrong or incomplete, e.g. for a squash merge |
 | `Git-Commit` | commit the package was built from |
 
-They are also listed in the Debian changelog (`apt changelog raspibackup`). Every version in the
-repository shows them, on GitHub (`dists/stable/main/binary-armhf/Packages` on branch `gh-pages`)
+Every version in the repository shows them, on GitHub (`dists/stable/main/binary-armhf/Packages` on branch `gh-pages`)
 and on every system with the repository:
 
 ```
@@ -1072,13 +1072,13 @@ the release in `VERSION`, the fix replaces it for the tester.
 
 **Tester**
 
-The steps of the tester are described in [Test a fix of a branch](#112-test-a-fix-of-a-branch).
+The steps of the tester are described in [Test a fix (tester fix)](#112-test-a-fix-tester-fix).
 How it works:
 
 `-F` downloads the newest try, checks its signature against the key apt trusts for the
 repository, installs it and holds the package. Nothing replaces it then: neither
 `apt-get upgrade`, nor a hotfix of another branch, nor a beta. raspiBackup still reports new
-releases after the backup, also the release with the fix, and refers to `raspiBackupConfig -U`.
+releases at the start of every run, also the release with the fix, and refers to `raspiBackupConfig -U`.
 `-U` installs the newest release then and releases the hold. It never installs a beta, although
 apt's candidate can be a beta: a package installed from a file has the same apt priority as
 the pre-release suite. `-R` installs the release the fix is based on and holds it, `-F` installs the fix
@@ -1366,7 +1366,7 @@ build/test/testBuildVersions.sh               # -v shows the output of makePacka
 #### Test by hand with a test repository
 
 New versions, betas, deprecations and fixes can be tried on a real system before they are published,
-e.g. how `raspiBackupConfig` offers them and what raspiBackup reports after the backup. The test
+e.g. how `raspiBackupConfig` offers them and what raspiBackup reports at the start of a run. The test
 repository is built like the real one, signed with `GPG_KEYID`, and served from the build machine.
 `raspiBackupConfig`, `raspiBackup` and apt take the repository URL from
 `/etc/apt/sources.list.d/raspibackup.sources` (also for fixes with `-F`), so only that URL is changed
@@ -1401,7 +1401,7 @@ On the test system:
 curl -fsSL http://buildhost:8000/useTestRepo.sh | sudo bash -s -- on        # use the test repository, installs useTestRepo
 sudo raspiBackupConfig                                                        # offers the test versions
 sudo raspiBackupConfig -F m_972                                               # fix of a branch
-sudo raspiBackup ...                                                          # reports news after the backup
+sudo raspiBackup ...                                                          # reports news at the start of the run
 
 sudo useTestRepo refresh                                                      # after a new build or deprecation
 sudo useTestRepo status                                                       # repository used and versions

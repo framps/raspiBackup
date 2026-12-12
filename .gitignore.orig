@@ -1,0 +1,27 @@
+*.xz
+*.log
+*.msg
+*.env
+*.conf
+!/build/build.conf
+*.zip
+*.img
+email.conf
+test/qemu
+kernel
+linux*
+images
+<<<<<<< HEAD
+# used by simonz:
+Session.vim
+*.swp
+*.bak
+.private-conf.sh
+.cdprc
+packageTest-results/
+CLAUDE.md
+__pycache__/
+=======
+build
+CLAUDE.md
+>>>>>>> master

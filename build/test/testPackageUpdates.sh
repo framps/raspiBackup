@@ -47,7 +47,7 @@ and raspiBackupConfig -U/-R/-p/-S/-F that
     6. raspiBackup reports new versions, minor fixes (DEB_REVISION) and deprecated versions
        according to DEPRECATED of build.conf (field Deprecated in the signed package index),
        raspiBackupConfig doesn't offer them
-    In sections 1, 2, 3 and 9 raspiBackup (after a backup) and raspiBackupConfig (update menu M3)
+    In sections 1, 2, 3 and 9 raspiBackup (at the start of a run) and raspiBackupConfig (update menu M3)
     have to report the new versions available.
     7. an installation without apt (raspiBackupInstallUI.sh, install.sh) is migrated to the
        package and the migration is reverted with revertMigration.sh
@@ -56,7 +56,7 @@ and raspiBackupConfig -U/-R/-p/-S/-F that
     9. the pre-release cycle beta1, beta2, rc1, rc2 and the release (no alphas, a beta is the first
        pre-release): suites, updates of testers, no updates for stable users, news and reversal.
        raspiBackup reports betas to users of a release. Users of a pre-release get a new release
-       first, otherwise newer betas and rcs.
+       first, on every run until it's installed, otherwise newer betas and rcs.
        raspiBackupConfig P3 offers the most current pre-release newer than the installed version and
        the latest release, like option -p.
 
@@ -511,7 +511,7 @@ assertInSuite() { # debianVersion suite|none
     fi
 }
 
-# functions of the installed raspiBackup which report new versions and deprecated versions after a backup
+# functions of the installed raspiBackup which report new versions and deprecated versions at the start of a run
 readonly NEWS_FUNCTIONS=(debianVersion isVersionInList isPackageInstalled isPackageHeld packageSuiteVersions highestVersion withoutDebianRevision
     deprecatedPackageVersions isPackageVersionDeprecated withoutDeprecatedVersions versionsLowerThan updatePackageReminder reportPackageNews
     isVersionDeprecated runningVersion reportDeprecatedVersion preReleaseKind isReportedPreRelease reportedPreReleases)
@@ -1041,7 +1041,7 @@ assertInstalled "$V_FIX5"
 # DEPRECATED of build.conf is marked in the package index by buildRepo.sh (field Deprecated), see news() and deprecate()
 
 CURRENT_SECTION="deprecated"
-section "6. Deprecated versions" "raspiBackup reports new versions, betas and deprecated versions (DEPRECATED of build.conf, marked in the package index) after a backup. Minor fixes are installed but not reported. raspiBackupConfig doesn't offer deprecated versions."
+section "6. Deprecated versions" "raspiBackup reports new versions, betas and deprecated versions (DEPRECATED of build.conf, marked in the package index) at the start of a run. Minor fixes are installed but not reported. raspiBackupConfig doesn't offer deprecated versions."
 
 publish "$V_REL6"
 aptUpgrade
@@ -1470,6 +1470,7 @@ assertInstalled "$D_RC11_1"
 publish "$V_RC11_2"
 assertInSuite "$D_RC11_2" prerelease
 assertNews "newer release candidate is reported to rc tester" "NEW_VERSION_AVAILABLE $D_RC11_2 $D_RC11_1" ""
+NEWS_RUNS=4 assertNews "newer release candidate isn't reported in the 4th run (reminded 3 times)" "" ""
 aptUpgrade
 assertInstalled "$D_RC11_2"
 
@@ -1477,6 +1478,7 @@ assertInstalled "$D_RC11_2"
 publish "$V_REL11"
 assertInSuite "$V_REL11" stable
 assertNews "release is reported to rc tester" "NEW_VERSION_AVAILABLE $V_REL11 $D_RC11_2" ""
+NEWS_RUNS=4 assertNews "release is reported to rc tester in the 4th run too, until it's installed" "NEW_VERSION_AVAILABLE $V_REL11 $D_RC11_2" ""
 assertOffers "the release to the tester" "P1 $V_REL11 P2 - P3 - P4 -"
 aptUpgrade
 assertInstalled "$V_REL11"

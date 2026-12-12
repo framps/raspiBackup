@@ -50,7 +50,7 @@ Rien n’est laissé dans le répertoire courant, le journal est écrit dans `/t
 sudo raspiBackupConfig
 ```
 
-raspiBackup signale une nouvelle version après la sauvegarde. Les mises à jour sont installées avec `sudo raspiBackupConfig -U` ou son menu M3 « Gérer les versions ». Chaque mise à jour ajoute les nouvelles options à la configuration et conserve les valeurs existantes.
+raspiBackup signale une nouvelle version au début de chaque exécution. Les mises à jour sont installées avec `sudo raspiBackupConfig -U` ou son menu M3 « Gérer les versions ». Chaque mise à jour ajoute les nouvelles options à la configuration et conserve les valeurs existantes.
 
 Les détails (autres versions, préversions, retour à une version précédente, désinstallation, fichiers) sont décrits dans le [README anglais](../README.md#updates-and-other-versions). Les utilisateurs expérimentés de Linux y trouvent aussi les [commandes apt](../README.md#apt-commands-for-experienced-linux-users).
 

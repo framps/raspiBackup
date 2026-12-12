@@ -54,7 +54,7 @@ sudo raspiBackupConfig -M             # or menu M3, P6, which is shown only afte
 | 3 | the extensions and the configuration are restored; the configuration of the package is kept as `raspiBackup.conf.package` |
 | 4 | the systemd units or the cron file are restored and the timer is enabled again if it was enabled |
 
-raspiBackup then runs as before the migration, `raspiBackupInstallUI.sh` configures it again. It still reports after the backup that it should be migrated, migrate it again with the commands above.
+After the revert, raspiBackup is again an installation without apt and runs as before the migration, `raspiBackupInstallUI.sh` configures it again. Like every installation without apt, it reports at the start of every run that it should be migrated to the package (`RBK0367W`). Migrate it again with the commands above. A migrated installation never gets this message.
 
 If `raspiBackupConfig` isn't available any more, the saved script does the same, it needs neither the package nor network access:
 

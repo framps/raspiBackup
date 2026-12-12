@@ -6639,6 +6639,7 @@ function reportPackageNews() {
 	(( ! REGRESSION_TEST )) && refreshPackageIndex
 
 	local installed candidate stableVersions preReleaseVersions update latestRelease preRelease newestPreRelease isPreReleaseTester=0
+	local releaseForPreRelease=0
 
 	installed="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
 	candidate="$(apt-cache policy "$PACKAGE_NAME" 2>>"$LOG_FILE" | awk '$1 == "Candidate:" { print $2 }')"
@@ -6674,8 +6675,15 @@ function reportPackageNews() {
 		update=""
 	fi
 
-	# the update is reported every time while the installed version is deprecated, otherwise at most UPDATE_REMINDER_MAX times
-	if [[ -n "$update" ]] && { isVersionDeprecated "$installed" || updatePackageReminder "$update"; }; then
+	# a release for a user of a pre-release (beta, rc), also if the pre-release was removed from the repository
+	if [[ -n "$update" && -n "$(preReleaseKind "$installed")" && -z "$(preReleaseKind "$update")" ]]; then
+		releaseForPreRelease=1
+	fi
+	logItem "release for pre-release: $releaseForPreRelease"
+
+	# the update is reported every time while the installed version is deprecated and if it's a release for a user of a
+	# pre-release, otherwise at most UPDATE_REMINDER_MAX times
+	if [[ -n "$update" ]] && { isVersionDeprecated "$installed" || (( releaseForPreRelease )) || updatePackageReminder "$update"; }; then
 		NEWS_AVAILABLE=1
 		UPDATE_POSSIBLE=1
 		FORCE_MESSAGE=1

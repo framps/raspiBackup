@@ -130,7 +130,7 @@ sudo raspiBackupConfig
 
 #### Updates and other versions
 
-raspiBackup reports a new release after the backup. `raspiBackupConfig` installs it and every other version, either with an option or in its menu M3 "Manage versions". Every update adds new options to the configuration and keeps the existing values.
+raspiBackup reports a new release at the start of every run. `raspiBackupConfig` installs it and every other version, either with an option or in its menu M3 "Manage versions". Every update adds new options to the configuration and keeps the existing values.
 
 | Option of `sudo raspiBackupConfig` | Menu | Action |
 |---------|------|--------|

@@ -220,6 +220,40 @@ if [[ "${MESSAGES[*]}" != "$U 0.7.7 0.7.5" ]]; then
 	error=1
 fi
 
+# --- a release is reported to users of a pre-release every run, a newer pre-release at most UPDATE_REMINDER_MAX times
+
+reportedRuns() { # expected message - number of runs of UPDATE_REMINDER_MAX + 2 which report the message
+	local runs=0 i m
+	rm -rf "$VAR_LIB_DIRECTORY"
+	for (( i=0; i < UPDATE_REMINDER_MAX + 2; i++ )); do
+		MESSAGES=()
+		reportPackageNews
+		for m in "${MESSAGES[@]}"; do
+			[[ "$m" == "$1" ]] && (( runs++ ))
+		done
+	done
+	echo "$runs"
+}
+checkRuns() { # description expectedRuns message
+	local runs
+	runs="$(reportedRuns "$3")"
+	if (( runs != $2 )); then
+		echo "Error: $1: reported $runs times instead of $2"
+		error=1
+	fi
+}
+
+INSTALLED="0.7.6~rc1"; STABLE="0.7.5 0.7.6"; PRE_RELEASE="0.7.6~rc1"; CANDIDATE="0.7.6"
+checkRuns "release to rc tester" $(( UPDATE_REMINDER_MAX + 2 )) "$U 0.7.6 0.7.6~rc1"
+INSTALLED="0.7.6~beta1"; PRE_RELEASE="0.7.6~beta1"
+checkRuns "release to beta tester" $(( UPDATE_REMINDER_MAX + 2 )) "$U 0.7.6 0.7.6~beta1"
+PRE_RELEASE=""
+checkRuns "release to user of a beta removed from the repository" $(( UPDATE_REMINDER_MAX + 2 )) "$U 0.7.6 0.7.6~beta1"
+STABLE="0.7.5"; PRE_RELEASE="0.7.6~beta1 0.7.6~beta2"; CANDIDATE="0.7.6~beta2"
+checkRuns "newer beta to beta tester" "$UPDATE_REMINDER_MAX" "$U 0.7.6~beta2 0.7.6~beta1"
+INSTALLED="0.7.6~rc1"; PRE_RELEASE="0.7.6~rc1 0.7.6~rc2"; CANDIDATE="0.7.6~rc2"
+checkRuns "newer rc to rc tester" "$UPDATE_REMINDER_MAX" "$U 0.7.6~rc2 0.7.6~rc1"
+
 # --- reminder of a beta for users of a release: UPDATE_REMINDER_MAX times, counted apart from the update
 
 INSTALLED="0.7.5"; STABLE="0.7.5 0.7.6"; PRE_RELEASE="0.7.7~beta1"; CANDIDATE="0.7.6"
