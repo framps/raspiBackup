@@ -70,7 +70,7 @@ case "${1:-}" in
         fi
         if [[ -f "$MIGRATED" ]]; then
             rm -f "$MIGRATED"
-            message migrated "raspiBackup installed without apt was migrated to the Debian package. Revert the migration with 'sudo raspiBackupConfig -M' or menu M3 (P6)"
+            message migrated "raspiBackup installed without apt was migrated to the Debian package. Revert the migration with 'sudo raspiBackupConfig -M' or menu M3 (P5)"
         fi
         ;;
 esac

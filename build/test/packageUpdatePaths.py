@@ -70,8 +70,8 @@ def command(cmd):
 # Where the test uses apt directly it's the equivalent option. apt upgrade is the update of the system,
 # e.g. by unattended-upgrades. apt install of a version and apt purge only prepare a state for the next check.
 USER_COMMANDS = {
-    "-U": "-U · M3 P1", "-R": "-R · M3 P2", "-p": "-p · M3 P3", "-S": "-S · M3 P4", "-V": "-V · M3 P5",
-    "-M": "-M · M3 P6", "-u": "-u · M4",
+    "-U": "-U · M3 P1", "-R": "-R · M3 P2", "-p": "-p · M3 P3", "-S": "-S · M3 P4", "-V": "-V · M3 P6",
+    "-M": "-M · M3 P5", "-u": "-u · M4",
     "apt install -t prerelease": "-p · M3 P3", "apt install /stable": "-S · M3 P4",
     "apt upgrade": "system update",
     "apt install =ver": "test setup", "apt install": "test setup", "apt purge": "test setup", "apt remove": "test setup",
@@ -282,7 +282,7 @@ svg text { font-family: var(--font-mono); }
     <h2>Covered paths</h2>
     <div class="legend" id="legend"></div>
     <div class="scroll"><table class="matrix" id="matrix"></table></div>
-    <p class="note">Rows: the installed version, columns: the version afterwards, cells: what a user does for this change. <code>-U · M3 P1</code> is option <code>-U</code> of <code>raspiBackupConfig</code> or entry P1 of its update menu M3 (P2 <code>-R</code>, P3 <code>-p</code>, P4 <code>-S</code>, P5 <code>-V</code>, P6 <code>-M</code>, the revert of a migration). <code>-u · M4</code> is the uninstall. <em>package</em> is the Debian package in any version: a migration from <em>without apt</em> installs the newest version, whatever kind it is, and its revert works from every version. The chart of the section shows the versions. Where the test uses apt directly, the equivalent option is shown. <em>system update</em> is the update of the whole system, e.g. by automatic updates, it updates raspiBackup too. <em>test setup</em> only prepares a state for the next check. Besides these changes the test checks refusals, e.g. <code>-R</code> below the oldest release, <code>-p</code> without a newer pre-release, <code>-S</code> on a release, <code>-V</code> with a version which isn't available or has a severe bug, and that nobody but the tester is offered a fix.</p>
+    <p class="note">Rows: the installed version, columns: the version afterwards, cells: what a user does for this change. <code>-U · M3 P1</code> is option <code>-U</code> of <code>raspiBackupConfig</code> or entry P1 of its update menu M3 (P2 <code>-R</code>, P3 <code>-p</code>, P4 <code>-S</code>, P5 <code>-M</code>, the revert of a migration, P6 <code>-V</code>). <code>-u · M4</code> is the uninstall. <em>package</em> is the Debian package in any version: a migration from <em>without apt</em> installs the newest version, whatever kind it is, and its revert works from every version. The chart of the section shows the versions. Where the test uses apt directly, the equivalent option is shown. <em>system update</em> is the update of the whole system, e.g. by automatic updates, it updates raspiBackup too. <em>test setup</em> only prepares a state for the next check. Besides these changes the test checks refusals, e.g. <code>-R</code> below the oldest release, <code>-p</code> without a newer pre-release, <code>-S</code> on a release, <code>-V</code> with a version which isn't available or has a severe bug, and that nobody but the tester is offered a fix.</p>
   </section>
 
   <section class="sections" id="sections"></section>

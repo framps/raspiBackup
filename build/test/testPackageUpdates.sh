@@ -570,7 +570,7 @@ offers() { # what the update menu M3 of the installed raspiBackupConfig offers, 
         _ "$RASPIBACKUPCONFIG" 2>> "$LOG")
 }
 
-otherVersions() { # versions the update menu P5 of the installed raspiBackupConfig lists, if apt-cache madison lists each
+otherVersions() { # versions the update menu P6 of the installed raspiBackupConfig lists, if apt-cache madison lists each
                   # version twice as on a system with a foreign architecture (arm64 and armhf)
     (cd "$WORK" && bash -c 'source "$1" > /dev/null 2>&1 || exit 1
         LOG_FILE=/dev/null
@@ -996,7 +996,7 @@ assertInstalled "$V_REL3" held
 assertRc 0 "revert to previous hotfix confirmed" rbcYes -R
 assertInstalled "$V_FIX2" held
 
-# raspiBackupConfig -V installs any version of the repository, like the update menu P5
+# raspiBackupConfig -V installs any version of the repository, like the update menu P6
 assertRc 0 "another version of a held release without terminal is refused" rbc -V "$V_OLD"
 assertInstalled "$V_FIX2" held
 assertRc 0 "downgrade over several versions confirmed" rbcYes -V "$V_OLD"
@@ -1055,7 +1055,7 @@ assertRc 0 "latest release confirmed" rbcYes -V "$V_REL6"
 assertInstalled "$V_REL6"
 
 versions="$(otherVersions)"
-log "raspiBackupConfig update menu P5: ${versions//$'\n'/ }"
+log "raspiBackupConfig update menu P6: ${versions//$'\n'/ }"
 if grep -qxF -- "$V_FIX5" <<< "$versions" && [[ -z "$(sort <<< "$versions" | uniq -d)" ]]; then
     pass "raspiBackupConfig lists every other version once with a foreign architecture"
 else

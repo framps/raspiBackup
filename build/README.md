@@ -71,7 +71,8 @@ the apt commands described below:
 | `P2` Revert to previous release | `apt-get install --allow-downgrades raspibackup=<previous>` and `apt-mark hold` | a release is installed and an older one exists |
 | `P3` Install or update pre-release | `apt-get install raspibackup=<most current pre-release>` | a pre-release newer than the installed version and the latest release exists. The most current one is offered, of the same version a release candidate before a beta |
 | `P4` Revert from pre-release to current release | `apt-get install --allow-downgrades raspibackup=<latest stable>` | a pre-release is installed |
-| `P5` Install another version | `apt-get install --allow-downgrades raspibackup=<version>`, `apt-mark hold` unless it's the latest release or a newer latest beta | another version without a severe bug exists, the menu lists them |
+| `P5` Revert the migration to the installation without apt | `revertMigration.sh -y`: `apt-get remove raspibackup`, restores the saved installation | shown only after a migration |
+| `P6` Install another version | `apt-get install --allow-downgrades raspibackup=<version>`, `apt-mark hold` unless it's the latest release or a newer latest beta | another version without a severe bug exists, the menu lists them |
 
 Every option removes a hold first. Afterwards `raspiBackupConfig` restarts with the installed version.
 
@@ -81,7 +82,7 @@ Without the menu:
   beta or the release which follows it, like `P1`.
 - `sudo raspiBackupConfig -R` reverts to the previous release and holds it, like `P2`.
 - `sudo raspiBackupConfig -p` installs or updates the most current pre-release, like `P3`. Any other
-  pre-release is installed with `P5` or `-V`, e.g. `sudo raspiBackupConfig -V 0.7.6-beta2`.
+  pre-release is installed with `P6` or `-V`, e.g. `sudo raspiBackupConfig -V 0.7.6-beta2`.
 - `sudo raspiBackupConfig -S` reverts a pre-release to the current release, like `P4`.
 
 If the installed version is held, the options and the menu ask the same question before they
@@ -233,7 +234,7 @@ because they aren't owned by any package. The table below lists what moves and w
 | backup of the configuration on an update | - | `/usr/local/etc/raspiBackup.conf~`: the configuration before every installation of a version, also by `apt-get upgrade`, only the last one is kept. `/usr/local/etc/raspiBackup.conf.v<config version>`, e.g. `raspiBackup.conf.v7`: the configuration before new options of a newer template are merged, one per config version. Both may contain passwords, `apt-get purge` and `raspiBackupConfig -u` delete them |
 | configuration templates | downloaded on installation, not kept | `/usr/local/share/raspibackup/raspiBackup_{en,de}.conf` |
 | sample extensions | `/usr/local/bin/raspiBackup_*.sh` | `/usr/local/share/raspibackup/extensions/`, the selected ones are linked into `/usr/local/bin` |
-| backup of the code on an update | `/usr/local/bin/raspiBackup.<version>.sh`, kept after the migration, no longer needed and can be deleted | none: `raspiBackupConfig -R` or `-V <version>` (menu M3, P2 or P5) installs an older version from the repository again. apt usually keeps the downloaded package in `/var/cache/apt/archives/raspibackup_<version>_all.deb` until `apt-get clean`, a fix installed with `-F` isn't kept |
+| backup of the code on an update | `/usr/local/bin/raspiBackup.<version>.sh`, kept after the migration, no longer needed and can be deleted | none: `raspiBackupConfig -R` or `-V <version>` (menu M3, P2 or P6) installs an older version from the repository again. apt usually keeps the downloaded package in `/var/cache/apt/archives/raspibackup_<version>_all.deb` until `apt-get clean`, a fix installed with `-F` isn't kept |
 | systemd default units | - | `/usr/local/lib/systemd/system/raspiBackup.{service,timer}`, the units in `/etc/systemd/system` take precedence |
 | manual pages | - | `/usr/local/share/man/man1/raspiBackup.1.gz`, `raspiBackupConfig.1.gz`, `man5/raspiBackup.conf.5.gz` |
 | bash completion | - | `/usr/local/share/bash-completion/completions/` |
@@ -524,11 +525,11 @@ The menu `P1` installs `raspibackup=<candidate>` instead, which is the same vers
 repository only (`-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/raspibackup.sources`) once per call,
 for an installation of all repositories.
 
-#### Other versions (`-R`, `-p`, `-S`, `-V`, menu `P2`-`P5`)
+#### Other versions (`-R`, `-p`, `-S`, `-V`, menu `P2`-`P4`, `P6`)
 
 See the table above, [Pre-releases](#14-pre-releases) and [Revert to a previous release](#15-revert-to-a-previous-release).
 Every option removes a hold first (`apt-mark unhold raspibackup`), `-R` and `P2` set it again
-(`apt-mark hold raspibackup`). `-V <version>` and `P5` install any version of the repository, e.g.
+(`apt-mark hold raspibackup`). `-V <version>` and `P6` install any version of the repository, e.g.
 `raspiBackupConfig -V 0.7.4` or `-V 0.7.5-beta1`, and hold it unless it's the latest release or the
 latest beta and newer than the release. A version with a severe bug (`DEPRECATED`) or one which isn't in the repository is refused.
 
@@ -735,7 +736,7 @@ index of the last refresh.
 | release or hotfix | minor fix of the installed version, e.g. `0.7.5` -> `0.7.5-1` | no, `apt-get upgrade` installs it | - |
 | release or hotfix | beta newer than the latest release | yes, at most 3 times per beta, a newer one starts again | `RBK0168I`, install with `-p` or M3 P3 |
 | release or hotfix | release candidate | no | - |
-| held version (`-R`, `-V`, M3 P2, P5) | newer release or hotfix | yes, at most 3 times | `RBK0366I`, `apt-get upgrade` doesn't install it, `-U` or M3 P1 does |
+| held version (`-R`, `-V`, M3 P2, P6) | newer release or hotfix | yes, at most 3 times | `RBK0366I`, `apt-get upgrade` doesn't install it, `-U` or M3 P1 does |
 | tester fix (`-F`) | newer release or hotfix than the tester fix | yes, at most 3 times | `RBK0366I`, the tester fix is held |
 | tester fix (`-F`) | the release the tester fix is based on, another try of the tester fix | no | - |
 | pre-release (beta, rc) | newer release | yes, every run until it's installed, also if the pre-release was removed from the repository | `RBK0080I` |
@@ -867,7 +868,7 @@ Notes:
   there is none, newer betas and release candidates. A pre-release is only reported if it's
   the newest one. `P3` of `raspiBackupConfig` offers the most current pre-release newer than the
   installed version and the latest release, like `-p` and `raspiBackupInstall.sh --prerelease`,
-  `P5` and `-V` any version.
+  `P6` and `-V` any version.
   Deprecated versions are marked in the repository as well, see
   [Deprecate a version](#27-deprecate-a-version). A package installation doesn't download
   `raspiBackup.properties` any more, only installations without apt still read it.

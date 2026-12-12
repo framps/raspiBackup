@@ -479,7 +479,7 @@ checkUnattended "-u -y uninstalls everything" -u 1 0 0 \
 	extensions_uninstall_execute systemd_uninstall_execute cron_uninstall_execute package_uninstall_execute \
 	config_uninstall_execute misc_uninstall_execute uninstall_script_execute uninstall_execute repository_remove_execute
 
-# --- revert of the migration of an installation without apt, option -M and menu P6
+# --- revert of the migration of an installation without apt, option -M and menu P5
 
 LEGACY_DIRECTORY="$TMP/legacy"
 REVERT_MIGRATION_SCRIPT="$LEGACY_DIRECTORY/revertMigration.sh"
@@ -521,12 +521,12 @@ checkRevertMigration "-M -y reports a failed revertMigration.sh" 1 1 1 3 3 "-y" 
 
 PACKAGE_MODE=1
 legacy 0 0
-assertRc "menu P6 hidden without migration" 1 isMigrationRevertible
+assertRc "menu P5 hidden without migration" 1 isMigrationRevertible
 legacy 1 0
-assertRc "menu P6 shown after migration" 0 isMigrationRevertible
+assertRc "menu P5 shown after migration" 0 isMigrationRevertible
 assertEquals "version of the installation without apt" "0.7.4.1" "$(legacyVersion)"
 PACKAGE_MODE=0
-assertRc "menu P6 hidden without package" 1 isMigrationRevertible
+assertRc "menu P5 hidden without package" 1 isMigrationRevertible
 ASSUME_YES=1
 
 # --- result

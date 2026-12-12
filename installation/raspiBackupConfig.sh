@@ -1778,13 +1778,13 @@ MSG_ES[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME está actualiza
 MSG_IT[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME è aggiornato. Modificare la configurazione con 'sudo raspiBackupConfig'"
 
 MSG_PACKAGE_MIGRATED=$((SCNT++))
-MSG_EN[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installed without apt was migrated to the Debian package. Revert the migration with 'sudo raspiBackupConfig -M' or menu M3 (P6)"
-MSG_DE[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: Das ohne apt installierte $RASPIBACKUP_NAME wurde auf das Debian-Paket migriert. Mache die Migration mit 'sudo raspiBackupConfig -M' oder Menü M3 (P6) rückgängig"
-MSG_FI[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: Ilman apt:ia asennettu $RASPIBACKUP_NAME siirrettiin Debian-pakettiin. Peru siirto komennolla 'sudo raspiBackupConfig -M' tai valikosta M3 (P6)"
-MSG_FR[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installé sans apt a été migré vers le paquet Debian. Annulez la migration avec 'sudo raspiBackupConfig -M' ou le menu M3 (P6)"
-MSG_ZH[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: 未通过 apt 安装的 $RASPIBACKUP_NAME 已迁移到 Debian 软件包. 可以使用 'sudo raspiBackupConfig -M' 或菜单 M3 (P6) 撤销迁移"
-MSG_ES[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME instalado sin apt se ha migrado al paquete Debian. Deshaga la migración con 'sudo raspiBackupConfig -M' o el menú M3 (P6)"
-MSG_IT[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installato senza apt è stato migrato al pacchetto Debian. Annullare la migrazione con 'sudo raspiBackupConfig -M' o il menu M3 (P6)"
+MSG_EN[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installed without apt was migrated to the Debian package. Revert the migration with 'sudo raspiBackupConfig -M' or menu M3 (P5)"
+MSG_DE[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: Das ohne apt installierte $RASPIBACKUP_NAME wurde auf das Debian-Paket migriert. Mache die Migration mit 'sudo raspiBackupConfig -M' oder Menü M3 (P5) rückgängig"
+MSG_FI[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: Ilman apt:ia asennettu $RASPIBACKUP_NAME siirrettiin Debian-pakettiin. Peru siirto komennolla 'sudo raspiBackupConfig -M' tai valikosta M3 (P5)"
+MSG_FR[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installé sans apt a été migré vers le paquet Debian. Annulez la migration avec 'sudo raspiBackupConfig -M' ou le menu M3 (P5)"
+MSG_ZH[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: 未通过 apt 安装的 $RASPIBACKUP_NAME 已迁移到 Debian 软件包. 可以使用 'sudo raspiBackupConfig -M' 或菜单 M3 (P5) 撤销迁移"
+MSG_ES[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME instalado sin apt se ha migrado al paquete Debian. Deshaga la migración con 'sudo raspiBackupConfig -M' o el menú M3 (P5)"
+MSG_IT[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installato senza apt è stato migrato al pacchetto Debian. Annullare la migrazione con 'sudo raspiBackupConfig -M' o il menu M3 (P5)"
 
 MSG_MIGRATION_NOT_REVERTIBLE=$((SCNT++))
 MSG_EN[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME wasn't migrated from an installation without apt to the Debian package $PACKAGE_NAME. There is no migration to revert."
@@ -1975,13 +1975,13 @@ MSG_ES[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME está instalado sin apt y no re
 MSG_IT[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME è installato senza apt e non riceve aggiornamenti.${NL}${NL}Migrarlo ora al pacchetto Debian $PACKAGE_NAME?${NL}${NL}La configurazione, le estensioni e il timer del backup vengono mantenuti."
 
 MSG_MIGRATION_FINISHED=$((SCNT++))
-MSG_EN[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME was migrated to Debian package %1. Update it with 'sudo raspiBackupConfig -U' or menu M3 from now on. Revert the migration with 'sudo raspiBackupConfig -M' or menu M3 (P6)."
-MSG_DE[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME wurde auf das Debian Paket %1 umgestellt. Aktualisiere es ab jetzt mit 'sudo raspiBackupConfig -U' oder Menü M3. Mache die Migration mit 'sudo raspiBackupConfig -M' oder Menü M3 (P6) rückgängig."
-MSG_FI[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME siirrettiin Debian-pakettiin %1. Päivitä se tästä lähtien komennolla 'sudo raspiBackupConfig -U' tai valikosta M3. Peru siirto komennolla 'sudo raspiBackupConfig -M' tai valikosta M3 (P6)."
-MSG_FR[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME a été migré vers le paquet Debian %1. Mettez-le à jour désormais avec 'sudo raspiBackupConfig -U' ou le menu M3. Annulez la migration avec 'sudo raspiBackupConfig -M' ou le menu M3 (P6)."
-MSG_ZH[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME 已迁移到Debian软件包 %1. 今后请使用 'sudo raspiBackupConfig -U' 或菜单 M3 进行更新. 可使用 'sudo raspiBackupConfig -M' 或菜单 M3 (P6) 撤销迁移."
-MSG_ES[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME se ha migrado al paquete Debian %1. A partir de ahora, actualícelo con 'sudo raspiBackupConfig -U' o el menú M3. Deshaga la migración con 'sudo raspiBackupConfig -M' o el menú M3 (P6)."
-MSG_IT[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME è stato migrato al pacchetto Debian %1. D'ora in poi aggiornarlo con 'sudo raspiBackupConfig -U' o il menu M3. Annullare la migrazione con 'sudo raspiBackupConfig -M' o il menu M3 (P6)."
+MSG_EN[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME was migrated to Debian package %1. Update it with 'sudo raspiBackupConfig -U' or menu M3 from now on. Revert the migration with 'sudo raspiBackupConfig -M' or menu M3 (P5)."
+MSG_DE[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME wurde auf das Debian Paket %1 umgestellt. Aktualisiere es ab jetzt mit 'sudo raspiBackupConfig -U' oder Menü M3. Mache die Migration mit 'sudo raspiBackupConfig -M' oder Menü M3 (P5) rückgängig."
+MSG_FI[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME siirrettiin Debian-pakettiin %1. Päivitä se tästä lähtien komennolla 'sudo raspiBackupConfig -U' tai valikosta M3. Peru siirto komennolla 'sudo raspiBackupConfig -M' tai valikosta M3 (P5)."
+MSG_FR[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME a été migré vers le paquet Debian %1. Mettez-le à jour désormais avec 'sudo raspiBackupConfig -U' ou le menu M3. Annulez la migration avec 'sudo raspiBackupConfig -M' ou le menu M3 (P5)."
+MSG_ZH[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME 已迁移到Debian软件包 %1. 今后请使用 'sudo raspiBackupConfig -U' 或菜单 M3 进行更新. 可使用 'sudo raspiBackupConfig -M' 或菜单 M3 (P5) 撤销迁移."
+MSG_ES[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME se ha migrado al paquete Debian %1. A partir de ahora, actualícelo con 'sudo raspiBackupConfig -U' o el menú M3. Deshaga la migración con 'sudo raspiBackupConfig -M' o el menú M3 (P5)."
+MSG_IT[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME è stato migrato al pacchetto Debian %1. D'ora in poi aggiornarlo con 'sudo raspiBackupConfig -U' o il menu M3. Annullare la migrazione con 'sudo raspiBackupConfig -M' o il menu M3 (P5)."
 
 MSG_PACKAGE_NO_PRE_RELEASE=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: No pre-release of $RASPIBACKUP_NAME newer than %1 available."
@@ -2652,35 +2652,35 @@ MENU_ZH[$MENU_PACKAGE_REVERT_PRE_RELEASE]='"P4" "从预发布版本回退到当�
 MENU_ES[$MENU_PACKAGE_REVERT_PRE_RELEASE]='"P4" "Volver de la versión preliminar a la actual"'
 MENU_IT[$MENU_PACKAGE_REVERT_PRE_RELEASE]='"P4" "Torna dalla versione preliminare all'\''attuale"'
 
-MENU_PACKAGE_OTHER=$((MCNT++))
-MENU_EN[$MENU_PACKAGE_OTHER]='"P5" "Install another version"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_DE[$MENU_PACKAGE_OTHER]='"P5" "Andere Version installieren"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_FI[$MENU_PACKAGE_OTHER]='"P5" "Asenna toinen versio"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_FR[$MENU_PACKAGE_OTHER]='"P5" "Installer une autre version"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_ZH[$MENU_PACKAGE_OTHER]='"P5" "安装其他版本"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_ES[$MENU_PACKAGE_OTHER]='"P5" "Instalar otra versión"'
-# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_IT[$MENU_PACKAGE_OTHER]='"P5" "Installa un'\''altra versione"'
-
 MENU_PACKAGE_REVERT_MIGRATION=$((MCNT++))	# only shown after a migration of an installation without apt
-MENU_EN[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Revert the migration to the installation without apt"'
+MENU_EN[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Revert the migration to the installation without apt"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_DE[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Migration zur Installation ohne apt rückgängig machen"'
+MENU_DE[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Migration zur Installation ohne apt rückgängig machen"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_FI[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Peru siirto ilman apt:ia tehtyyn asennukseen"'
+MENU_FI[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Peru siirto ilman apt:ia tehtyyn asennukseen"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_FR[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Annuler la migration vers l'\''installation sans apt"'
+MENU_FR[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Annuler la migration vers l'\''installation sans apt"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_ZH[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "撤销迁移, 恢复未通过 apt 的安装"'
+MENU_ZH[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "撤销迁移, 恢复未通过 apt 的安装"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_ES[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Deshacer la migración a la instalación sin apt"'
+MENU_ES[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Deshacer la migración a la instalación sin apt"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_IT[$MENU_PACKAGE_REVERT_MIGRATION]='"P6" "Annullare la migrazione all'\''installazione senza apt"'
+MENU_IT[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Annullare la migrazione all'\''installazione senza apt"'
+
+MENU_PACKAGE_OTHER=$((MCNT++))
+MENU_EN[$MENU_PACKAGE_OTHER]='"P6" "Install another version"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_DE[$MENU_PACKAGE_OTHER]='"P6" "Andere Version installieren"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_FI[$MENU_PACKAGE_OTHER]='"P6" "Asenna toinen versio"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_FR[$MENU_PACKAGE_OTHER]='"P6" "Installer une autre version"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ZH[$MENU_PACKAGE_OTHER]='"P6" "安装其他版本"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ES[$MENU_PACKAGE_OTHER]='"P6" "Instalar otra versión"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_IT[$MENU_PACKAGE_OTHER]='"P6" "Installa un'\''altra versione"'
 
 declare -A MSG_HEADER=(['I']="---" ['W']="!!!" ['E']="???")
 
@@ -3549,7 +3549,7 @@ function migration_revert_option_execute() { # option -M: asks, then restores th
 
 }
 
-function migration_revert_do() { # menu P6: asks, then restores the installation without apt
+function migration_revert_do() { # menu P5: asks, then restores the installation without apt
 
 	logEntry
 
@@ -3620,7 +3620,7 @@ function packageHoldFor() { # version - 1 if the version has to be held, see par
 	fi
 }
 
-function package_version_option_execute() { # version - installs a version of the repository, used by option -V like update menu P5
+function package_version_option_execute() { # version - installs a version of the repository, used by option -V like update menu P6
 
 	logEntry "$1"
 
@@ -3659,13 +3659,13 @@ function package_version_option_execute() { # version - installs a version of th
 
 }
 
-function package_other_version_menu() { # update menu P5: select a version of the repository and install it
+function package_other_version_menu() { # update menu P6: select a version of the repository and install it
 
 	logEntry
 
 	local -a versions=() items=()
 	local v note
-	mapfile -t versions <<< "$PACKAGE_OTHER_VERSIONS"	# not empty, otherwise P5 isn't available
+	mapfile -t versions <<< "$PACKAGE_OTHER_VERSIONS"	# not empty, otherwise P6 isn't available
 	for v in "${versions[@]}"; do
 		if [[ "$v" == "$PACKAGE_VERSION_STABLE" ]]; then
 			note="latest release"
@@ -3777,7 +3777,7 @@ function newestPreReleases() { # newerThan - newest beta and rc read from stdin 
 	done
 }
 
-function preReleaseName() { # debianVersion - beta or release candidate, used in the list of P5
+function preReleaseName() { # debianVersion - beta or release candidate, used in the list of P6
 	local kind
 	kind="$(preReleaseKind "$1")"
 	[[ "$kind" == rc ]] && kind="release candidate"
@@ -6471,12 +6471,12 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	getMenuText $MENU_PACKAGE_PREVIOUS m2
 	getMenuText $MENU_PACKAGE_PRE_RELEASE m3
 	getMenuText $MENU_PACKAGE_REVERT_PRE_RELEASE m4
-	getMenuText $MENU_PACKAGE_OTHER m5
-	m6=()	# only after a migration of an installation without apt
+	m5=()	# only after a migration of an installation without apt
 	if isMigrationRevertible; then
-		getMenuText $MENU_PACKAGE_REVERT_MIGRATION m6
-		packageMenuItem m6 "$(legacyVersion)"
+		getMenuText $MENU_PACKAGE_REVERT_MIGRATION m5
+		packageMenuItem m5 "$(legacyVersion)"
 	fi
+	getMenuText $MENU_PACKAGE_OTHER m6
 
 	local s1="${m1[0]}"
 	local s2="${m2[0]}"
@@ -6490,7 +6490,7 @@ function package_update_menu() { # update, revert, install or revert a beta with
 	packageMenuItem m3 "$preRelease"
 	packageMenuItem m4 "$revertPreRelease"
 	local others="$PACKAGE_OTHER_VERSIONS"
-	[[ -z "$others" ]] && m5[1]="${m5[1]} $(getMessageText $MSG_PACKAGE_NOT_AVAILABLE)"
+	[[ -z "$others" ]] && m6[1]="${m6[1]} $(getMessageText $MSG_PACKAGE_NOT_AVAILABLE)"
 
 	# an entry which isn't available is ignored, the menu stays open with this entry selected
 	local selected="$s1"
@@ -6517,9 +6517,9 @@ function package_update_menu() { # update, revert, install or revert a beta with
 				package_version_do "$preRelease" "$(packageHoldFor "$preRelease")" ;;
 			"$s4") [[ -z "$revertPreRelease" ]] && continue
 				package_version_do "$revertPreRelease" 0 ;;
-			"$s5") [[ -z "$others" ]] && continue
+			"$s5") migration_revert_do ;;	# returns only if it isn't confirmed
+			"$s6") [[ -z "$others" ]] && continue
 				package_other_version_menu ;;
-			"$s6") migration_revert_do ;;	# returns only if it isn't confirmed
 			*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
 		esac
 		break	# versions changed or the version menu was left: back to the main menu like before
