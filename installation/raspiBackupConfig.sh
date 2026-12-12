@@ -251,7 +251,7 @@ fi
 
 DOWNLOAD_TIMEOUT=60 # seconds
 APT_LOCK_TIMEOUT=300 # seconds apt-get and apt-mark wait for the locks of apt and dpkg held by another process, e.g. apt-daily
-APT_LOCK_RETRY=60 # seconds between the checks of the locks, the user is told about each one
+APT_LOCK_RETRY=15 # seconds between the checks of the locks, the user is told about each one. Short, the menu continues at most this long after apt is free
 
 BIN_DIR="/usr/local/bin"
 ETC_DIR="/usr/local/etc"

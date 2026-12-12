@@ -75,9 +75,9 @@ wait_for_apt_locks() { # waits up to 5 minutes while another process uses apt, e
             echo "??? apt is still in use by process $pid ($name) after $waited seconds. Try again later. Nothing restored"
             return 1
         fi
-        echo "--- apt is in use by process $pid ($name). Retrying in 60 seconds (waited $waited of at most 300 seconds)"
-        sleep 60
-        (( waited += 60 ))
+        echo "--- apt is in use by process $pid ($name). Retrying in 15 seconds (waited $waited of at most 300 seconds)"
+        sleep 15
+        (( waited += 15 ))
     done
 }
 
