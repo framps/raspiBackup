@@ -214,7 +214,7 @@ It executes the following steps (could be done manually as well, of course):
 apt verifies the repository signature and the package checksums then.
 Later updates are installed with 'sudo raspiBackupConfig -U' or its update menu M3.
 
-The repository has the suites '${REPO_SUITE}' and '${REPO_PRE_RELEASE_SUITE}'. Pre-releases (alpha, beta,
+The repository has the suites '${REPO_SUITE}' and '${REPO_PRE_RELEASE_SUITE}'. Pre-releases (beta,
 release candidate) are installed only on request and kept updated to newer pre-releases and
 finally to the next release:
 
@@ -233,7 +233,7 @@ The option '-y|--yes' doesn't ask for confirmation.
 
 The option '-p|--prerelease' installs the most current pre-release instead of the current
 version, like 'raspiBackupConfig -p': the highest one newer than the current version, of the
-same version a release candidate before a beta before an alpha.
+same version a release candidate before a beta.
 
 The option '-d|--download-url <url>' downloads the key and the package from another
 location than GitHub, e.g. a mirror of the repository, and uses it as apt source
@@ -481,7 +481,7 @@ release_hold() {
 
 latest_pre_release() {
     # The most current pre-release, like raspiBackupConfig -p: the highest version of the pre-release suite newer than
-    # the latest release. Of the same version a release candidate comes before a beta and a beta before an alpha
+    # the latest release. Of the same version a release candidate comes before a beta
     local suite v latest_release="" max=""
     while read -r suite v ; do
         if [[ "${suite}" == "${REPO_SUITE}" ]] ; then
