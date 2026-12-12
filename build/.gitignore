@@ -9,3 +9,5 @@ deb/
 *.deb
 *.deb.sig
 gitsrc/
+# logs of makePackage.sh and release.sh
+logs/

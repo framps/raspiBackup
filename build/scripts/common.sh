@@ -32,6 +32,10 @@ readonly TGT
 DEB_TGT="$BUILD_HOME/deb"
 # shellcheck disable=2034
 readonly DEB_TGT
+# logs of makePackage.sh and release.sh, in a directory of their own: in build/ they'd get in the way of tab completion
+LOG_DIR="$BUILD_HOME/logs"
+# shellcheck disable=2034
+readonly LOG_DIR
 # signed apt repository, publish the whole directory as it is
 REPO="$BUILD_HOME/repo"
 # shellcheck disable=2034
@@ -81,7 +85,7 @@ function debian_version() { # version
     sed -E -e 's/_/-/g' -e 's/-(beta|rc)/~\L\1/I' <<< "$1"
 }
 
-# true if the Debian version is in the list DEPRECATED of build.conf (separated by blanks or commas), same rule as
+# true if the Debian version is in the list DEPRECATED of settings.conf (separated by blanks or commas), same rule as
 # isVersionInList of raspiBackup.sh: an entry includes all versions derived from it (entry or entry[!0-9]*),
 # 0.7.5 includes 0.7.5-1, 0.7.5~beta1, 0.7.5-m1, but not 0.7.50. Entries can be Debian versions or VERSION of raspiBackup.
 function is_deprecated() { # version list

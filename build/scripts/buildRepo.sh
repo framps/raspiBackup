@@ -29,7 +29,7 @@ usage() {
     cat <<"EOF_USAGE"
 Usage:
 
-        buildRepo.sh [--allow-empty] [<package.deb> ...]
+        scripts/buildRepo.sh [--allow-empty] [<package.deb> ...]
 
 Adds the given Debian packages to the pool of the apt repository in 'repo'
 and (re)creates and signs the repository index files. Without arguments
@@ -47,7 +47,7 @@ Fixes of branches for one tester (makePackage.sh --fix, e.g. 0.7.4-m1+m972.1) ar
 They are in 'repo/fixes/<branch>', the file 'latest' there names the newest one.
 Builds of a fix branch with its VERSION (0.7.4-m_972 -> 0.7.4-m-972) are refused.
 
-Versions listed in DEPRECATED of build.conf get the field 'Deprecated: yes' in the package index.
+Versions listed in DEPRECATED of settings.conf get the field 'Deprecated: yes' in the package index.
 raspiBackup warns their users at the start of every run and never reports them, raspiBackupConfig never offers them.
 They stay in the pool, so apt still knows them and the users of a deprecated version get the warning.
 
@@ -72,6 +72,61 @@ Options:
 EOF_USAGE
 }
 
+create_suite() {
+    # $1 suite, $2 "pre_release" to list only versions with '~', otherwise only the ones without
+    local suite="$1" pre_release="$2" dist="dists/$1" arch release filter
+    local -a options=()
+
+    if [[ "$pre_release" == pre_release ]] ; then
+        filter='/(^|\n)Version: [^\n]*~/'
+        # apt installs from this suite only on request (-t prerelease), but keeps an installed pre-release updated
+        options=(-o APT::FTPArchive::Release::NotAutomatic=yes -o APT::FTPArchive::Release::ButAutomaticUpgrades=yes)
+    else
+        filter='!/(^|\n)Version: [^\n]*~/'
+    fi
+
+    show "Create package indices of suite $suite"
+
+    # Don't delete dists, older by-hash files are still needed by clients with an outdated InRelease
+    for arch in $REPO_ARCHITECTURES; do
+        mkdir -p "$REPO/$dist/$REPO_COMPONENT/binary-$arch"
+        # 'Filename:' entries have to be relative to the repository root
+        (cd "$REPO" && apt-ftparchive --arch "$arch" packages "$POOL") \
+            | awk 'BEGIN { RS = ""; ORS = "\n\n" } '"$filter" \
+            | awk -v deprecated="$DEPRECATED_VERSIONS" 'BEGIN { RS = ""; ORS = "\n\n"; split(deprecated, d, " "); for (i in d) dep[d[i]] = 1 }
+                { v = ""; n = split($0, line, "\n"); for (i = 1; i <= n; i++) if (line[i] ~ /^Version: /) v = substr(line[i], 10)
+                  if (v in dep) $0 = $0 "\nDeprecated: yes"
+                  print }' > "$REPO/$dist/$REPO_COMPONENT/binary-$arch/Packages"
+        gzip -9nc "$REPO/$dist/$REPO_COMPONENT/binary-$arch/Packages" > "$REPO/$dist/$REPO_COMPONENT/binary-$arch/Packages.gz"
+    done
+    grep -E "^(Package|Version|Filename|Deprecated):" "$REPO/$dist/$REPO_COMPONENT/binary-${REPO_ARCHITECTURES%% *}/Packages" || echo "No packages"
+
+    show "Create and sign Release file of suite $suite"
+
+    # Acquire-By-Hash avoids hash mismatches while CDN caches (e.g. GitHub) are partially outdated
+    release="$(mktemp)"
+    # without the old index files, otherwise the new Release lists the outdated Release with its hash
+    rm -f "$REPO/$dist/Release" "$REPO/$dist/InRelease" "$REPO/$dist/Release.gpg"
+    apt-ftparchive \
+        -o APT::FTPArchive::Release::Origin="raspiBackup" \
+        -o APT::FTPArchive::Release::Label="raspiBackup" \
+        -o APT::FTPArchive::Release::Suite="$suite" \
+        -o APT::FTPArchive::Release::Codename="$suite" \
+        -o APT::FTPArchive::Release::Architectures="$REPO_ARCHITECTURES" \
+        -o APT::FTPArchive::Release::Components="$REPO_COMPONENT" \
+        -o APT::FTPArchive::Release::Description="raspiBackup - Backup your Raspberry Pi systems" \
+        -o APT::FTPArchive::DoByHash=true \
+        "${options[@]}" \
+        release "$REPO/$dist" > "$release"
+    install -m644 "$release" "$REPO/$dist/Release"
+    rm -f "$release"
+
+    gpg --yes --local-user "$GPG_KEYID" --digest-algo SHA512 --clearsign \
+        --output "$REPO/$dist/InRelease" "$REPO/$dist/Release"
+    gpg --yes --local-user "$GPG_KEYID" --digest-algo SHA512 --armor --detach-sign \
+        --output "$REPO/$dist/Release.gpg" "$REPO/$dist/Release"
+}
+
 # packages given as arguments are relative to the current directory
 ARGS=()
 for arg in "$@"; do
@@ -80,13 +135,13 @@ for arg in "$@"; do
 done
 set -- "${ARGS[@]}"
 
-# all paths are relative to this directory, the script can be called from any directory
-cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+# all paths are relative to build/, the parent of scripts/, the script can be called from any directory
+cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.."
 
 # shellcheck disable=1091
-source ./common.sh
+source ./scripts/common.sh
 # shellcheck disable=1091
-source ./build.conf
+source ./settings.conf
 
 REPO_SUITE="${REPO_SUITE:-stable}"
 REPO_PRE_RELEASE_SUITE="${REPO_PRE_RELEASE_SUITE:-prerelease}"
@@ -108,7 +163,7 @@ while (( $# > 0 )); do
 done
 
 if [[ -z "${GPG_KEYID:-}" ]] ; then
-    echo "Error: Missing GPG_KEYID in 'build.conf'. The repository can't be signed!"
+    echo "Error: Missing GPG_KEYID in 'settings.conf'. The repository can't be signed!"
     exit 1
 fi
 
@@ -172,61 +227,6 @@ if [[ -n "$(xargs <<< "${DEPRECATED:-}")" ]] ; then
     done
     echo "Deprecated: ${DEPRECATED_VERSIONS:-none}"
 fi
-
-create_suite() {
-    # $1 suite, $2 "pre_release" to list only versions with '~', otherwise only the ones without
-    local suite="$1" pre_release="$2" dist="dists/$1" arch release filter
-    local -a options=()
-
-    if [[ "$pre_release" == pre_release ]] ; then
-        filter='/(^|\n)Version: [^\n]*~/'
-        # apt installs from this suite only on request (-t prerelease), but keeps an installed pre-release updated
-        options=(-o APT::FTPArchive::Release::NotAutomatic=yes -o APT::FTPArchive::Release::ButAutomaticUpgrades=yes)
-    else
-        filter='!/(^|\n)Version: [^\n]*~/'
-    fi
-
-    show "Create package indices of suite $suite"
-
-    # Don't delete dists, older by-hash files are still needed by clients with an outdated InRelease
-    for arch in $REPO_ARCHITECTURES; do
-        mkdir -p "$REPO/$dist/$REPO_COMPONENT/binary-$arch"
-        # 'Filename:' entries have to be relative to the repository root
-        (cd "$REPO" && apt-ftparchive --arch "$arch" packages "$POOL") \
-            | awk 'BEGIN { RS = ""; ORS = "\n\n" } '"$filter" \
-            | awk -v deprecated="$DEPRECATED_VERSIONS" 'BEGIN { RS = ""; ORS = "\n\n"; split(deprecated, d, " "); for (i in d) dep[d[i]] = 1 }
-                { v = ""; n = split($0, line, "\n"); for (i = 1; i <= n; i++) if (line[i] ~ /^Version: /) v = substr(line[i], 10)
-                  if (v in dep) $0 = $0 "\nDeprecated: yes"
-                  print }' > "$REPO/$dist/$REPO_COMPONENT/binary-$arch/Packages"
-        gzip -9nc "$REPO/$dist/$REPO_COMPONENT/binary-$arch/Packages" > "$REPO/$dist/$REPO_COMPONENT/binary-$arch/Packages.gz"
-    done
-    grep -E "^(Package|Version|Filename|Deprecated):" "$REPO/$dist/$REPO_COMPONENT/binary-${REPO_ARCHITECTURES%% *}/Packages" || echo "No packages"
-
-    show "Create and sign Release file of suite $suite"
-
-    # Acquire-By-Hash avoids hash mismatches while CDN caches (e.g. GitHub) are partially outdated
-    release="$(mktemp)"
-    # without the old index files, otherwise the new Release lists the outdated Release with its hash
-    rm -f "$REPO/$dist/Release" "$REPO/$dist/InRelease" "$REPO/$dist/Release.gpg"
-    apt-ftparchive \
-        -o APT::FTPArchive::Release::Origin="raspiBackup" \
-        -o APT::FTPArchive::Release::Label="raspiBackup" \
-        -o APT::FTPArchive::Release::Suite="$suite" \
-        -o APT::FTPArchive::Release::Codename="$suite" \
-        -o APT::FTPArchive::Release::Architectures="$REPO_ARCHITECTURES" \
-        -o APT::FTPArchive::Release::Components="$REPO_COMPONENT" \
-        -o APT::FTPArchive::Release::Description="raspiBackup - Backup your Raspberry Pi systems" \
-        -o APT::FTPArchive::DoByHash=true \
-        "${options[@]}" \
-        release "$REPO/$dist" > "$release"
-    install -m644 "$release" "$REPO/$dist/Release"
-    rm -f "$release"
-
-    gpg --yes --local-user "$GPG_KEYID" --digest-algo SHA512 --clearsign \
-        --output "$REPO/$dist/InRelease" "$REPO/$dist/Release"
-    gpg --yes --local-user "$GPG_KEYID" --digest-algo SHA512 --armor --detach-sign \
-        --output "$REPO/$dist/Release.gpg" "$REPO/$dist/Release"
-}
 
 # both suites always exist, raspiBackupInstall.sh adds both to the sources
 create_suite "$REPO_SUITE" stable

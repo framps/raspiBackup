@@ -3804,7 +3804,7 @@ function packageVersions() { # suite - versions of the package available in the 
 }
 
 # Versions marked as deprecated in the signed apt repository: field 'Deprecated: yes' of the package index,
-# set by build/buildRepo.sh for DEPRECATED of build/build.conf. They are never offered.
+# set by build/scripts/buildRepo.sh for DEPRECATED of build/settings.conf. They are never offered.
 function deprecatedPackageVersions() {
 	apt-cache show "$PACKAGE_NAME" 2>>"$LOG_FILE" \
 		| awk 'BEGIN { RS = "" } { v = ""; d = 0; n = split($0, line, "\n")

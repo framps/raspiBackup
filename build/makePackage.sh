@@ -33,11 +33,11 @@ Usage:
         makePackage.sh [options] --fix <try>
 
 That simple call builds a Debian package from raspiBackup.
-<version> replaces VERSION_RASPIBACKUP of build.conf and VERSION of raspiBackup.sh: the package,
+<version> replaces VERSION_RASPIBACKUP of settings.conf and VERSION of raspiBackup.sh: the package,
 raspiBackup and raspiBackupConfig get this version, DEB_REVISION isn't used.
 Then it runs `lintian` to check the package for compliance.
 That is a reduced check to fit this package not being a "real" Debian package.
-Finally the package is added to the signed apt repository in 'repo' (see buildRepo.sh).
+Finally the package is added to the signed apt repository in 'repo' (see scripts/buildRepo.sh).
 
 --fix builds a fix of a fix branch for one tester, e.g. on branch m_972 with
 VERSION="0.7.5-m_972" in raspiBackup.sh. Its version is the newest published version of the
@@ -56,9 +56,44 @@ Options:
     --fix <try>    build try <try> (1, 2, ...) of the fix of the current fix branch, see above
     -h | --help    display this short help
 
-In file 'build.conf' you can configure some aspects of the build process.
+In file 'settings.conf' you can configure some aspects of the build process.
 
 EOF_USAGE
+}
+
+# extract version number from a script
+extractVersion() { # file
+    local version REGEX='.*="([^"]*)"'
+    version="$(grep "^VERSION=" "$1" 2>/dev/null)"
+    if [[ $version =~ $REGEX ]]; then
+        echo "${BASH_REMATCH[1]}"
+    fi
+}
+
+# highest published release (no pre-release, no fix): in the local repository and on the Pages branch
+highest_published_release() { # [release] - of all releases or only of this release, e.g. 0.7.5: 0.7.5, 0.7.5-1, 0.7.5-m1
+    {
+        find "$REPO/pool" -name '*.deb' -printf '%f\n' 2>/dev/null || true
+        if git -C "$GITSRC" fetch -q "${PAGES_REMOTE:-origin}" "${PAGES_BRANCH:-gh-pages}" 2>/dev/null; then
+            git -C "$GITSRC" ls-tree -r --name-only --full-tree FETCH_HEAD pool 2>/dev/null | sed 's|.*/||' || true
+        fi
+    } | sed -n -E 's/^[^_]*_([^_]*)_.*\.deb$/\1/p' | while read -r v; do
+        [[ "$v" == *"~"* ]] || is_fix_version "$v" || is_fix_branch_build "$v" && continue
+        # versions of the release: the release itself and its revisions and hotfixes, not 0.7.50 or 0.7.5.1
+        if [[ -z "${1:-}" || "$v" == "$1" || "$v" == "$1"-* ]]; then
+            echo "$v"
+        fi
+    done | highest_debian_version
+}
+
+highest_published_releases_list() { # all published releases without pre-releases and fixes, separated by blanks
+    local v
+    {
+        find "$REPO/pool" -name '*.deb' -printf '%f\n' 2>/dev/null || true
+        git -C "$GITSRC" ls-tree -r --name-only --full-tree FETCH_HEAD pool 2>/dev/null | sed 's|.*/||' || true
+    } | sed -n -E 's/^[^_]*_([^_]*)_.*\.deb$/\1/p' | sort -u | while read -r v; do
+        [[ "$v" == *"~"* ]] || is_fix_version "$v" || is_fix_branch_build "$v" || echo "$v"
+    done | sort -V | tr '\n' ' '
 }
 
 
@@ -66,13 +101,13 @@ EOF_USAGE
 cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 
 # shellcheck disable=1091
-source ./common.sh
+source ./scripts/common.sh
 
-if [[ ! -f ./build.conf ]] ; then
-    echo "Error: Configuration file 'build.conf' not found."
+if [[ ! -f ./settings.conf ]] ; then
+    echo "Error: Configuration file 'settings.conf' not found."
     echo "Creating one for you now. Please check/edit it and try again..."
 
-    cat <<EOF_CONF > ./build.conf
+    cat <<EOF_CONF > ./settings.conf
 # BRANCH_TO_DEB
 # The branch used to build the Debian package from.
 # If empty then the curent branch is used.
@@ -161,7 +196,7 @@ EOF_CONF
 fi
 
 
-source ./build.conf
+source ./settings.conf
 
 [[ -v LINTIAN_CHECK ]] || LINTIAN_CHECK=reduced
 [[ -v LINTIAN_OPTIONS ]] || LINTIAN_OPTIONS="--verbose --info --color always"
@@ -171,22 +206,22 @@ VERBOSITY="${VERBOSITY:-debug}"
 if [[ -z "$GPG_KEYID" ]] ; then
     echo ""
     echo "Error: The package can't be signed due to missing GPG_KEYID!"
-    echo "       Please set GPG_KEYID in 'build.conf' to the ID to be used"
+    echo "       Please set GPG_KEYID in 'settings.conf' to the ID to be used"
     echo "       for signing the built package."
     echo ""
     exit 1
 fi
 
 
-## For the transition of older gpg.conf to build.conf:
+## For the transition of older gpg.conf to settings.conf:
 #
 # if [[ -f gpg.conf ]] ; then
 #     # fill GPG_KEYID with existing local key
 #     # shellcheck disable=1091
 #     source ./gpg.conf
-#     cat ./gpg.conf >> build.conf
+#     cat ./gpg.conf >> settings.conf
 #     mv gpg.conf gpg.conf.bak
-#     echo "Note: Moved the GPG_KEYID from 'gpg.conf' into 'build.conf'!"
+#     echo "Note: Moved the GPG_KEYID from 'gpg.conf' into 'settings.conf'!"
 # fi
 
 
@@ -219,10 +254,11 @@ while (( $# > 0 )); do
     esac
 done
 
-LOG_FILE=$(cut -d'.' -f1 <<< "$(basename "$0")").log
+mkdir -p "$LOG_DIR"
+LOG_FILE="$LOG_DIR/$(cut -d'.' -f1 <<< "$(basename "$0")").log"
 readonly LOG_FILE
 
-DEBUG_FILE=$(cut -d'.' -f1 <<< "$(basename "$0")")-debug.log
+DEBUG_FILE="$LOG_DIR/$(cut -d'.' -f1 <<< "$(basename "$0")")-debug.log"
 readonly DEBUG_FILE
 
 exec 1> >(stdbuf -i0 -o0 -e0 tee -ia "$LOG_FILE")
@@ -244,7 +280,7 @@ CURRENT_BRANCH=$(git branch --show-current)
 BRANCH_TO_DEB="${BRANCH_TO_DEB:-${CURRENT_BRANCH}}"
 if [[ -z "$BRANCH_TO_DEB" ]] ; then
     # e.g. in a worktree with detached HEAD for a test repository
-    echo "Error: No branch checked out (detached HEAD). Set BRANCH_TO_DEB in 'build.conf' to the branch to build." >&2
+    echo "Error: No branch checked out (detached HEAD). Set BRANCH_TO_DEB in 'settings.conf' to the branch to build." >&2
     exit 1
 fi
 show "Using branch '$BRANCH_TO_DEB' as source for the build"
@@ -252,16 +288,7 @@ show "Using branch '$BRANCH_TO_DEB' as source for the build"
 # detached because a branch can't be checked out in two worktrees
 git worktree add --detach "$GITSRC" "$BRANCH_TO_DEB"
 
-# extract version number from a script
-extractVersion() { # file
-    local version REGEX='.*="([^"]*)"'
-    version="$(grep "^VERSION=" "$1" 2>/dev/null)"
-    if [[ $version =~ $REGEX ]]; then
-        echo "${BASH_REMATCH[1]}"
-    fi
-}
-
-# version from build.conf, if empty the version of raspiBackup.sh. raspiBackupConfig gets the same version
+# version from settings.conf, if empty the version of raspiBackup.sh. raspiBackupConfig gets the same version
 VERSION_RASPIBACKUP="${VERSION_RASPIBACKUP:-$(extractVersion "$GITSRC/raspiBackup.sh")}"
 
 # a version passed as argument replaces it like VERSION_RASPIBACKUP: package and scripts get this version, without DEB_REVISION
@@ -298,32 +325,6 @@ if [[ -n "${DEB_REVISION:-}" ]]; then
     fi
     VERSION="$VERSION-$DEB_REVISION"
 fi
-
-# highest published release (no pre-release, no fix): in the local repository and on the Pages branch
-highest_published_release() { # [release] - of all releases or only of this release, e.g. 0.7.5: 0.7.5, 0.7.5-1, 0.7.5-m1
-    {
-        find "$REPO/pool" -name '*.deb' -printf '%f\n' 2>/dev/null || true
-        if git -C "$GITSRC" fetch -q "${PAGES_REMOTE:-origin}" "${PAGES_BRANCH:-gh-pages}" 2>/dev/null; then
-            git -C "$GITSRC" ls-tree -r --name-only --full-tree FETCH_HEAD pool 2>/dev/null | sed 's|.*/||' || true
-        fi
-    } | sed -n -E 's/^[^_]*_([^_]*)_.*\.deb$/\1/p' | while read -r v; do
-        [[ "$v" == *"~"* ]] || is_fix_version "$v" || is_fix_branch_build "$v" && continue
-        # versions of the release: the release itself and its revisions and hotfixes, not 0.7.50 or 0.7.5.1
-        if [[ -z "${1:-}" || "$v" == "$1" || "$v" == "$1"-* ]]; then
-            echo "$v"
-        fi
-    done | highest_debian_version
-}
-
-highest_published_releases_list() { # all published releases without pre-releases and fixes, separated by blanks
-    local v
-    {
-        find "$REPO/pool" -name '*.deb' -printf '%f\n' 2>/dev/null || true
-        git -C "$GITSRC" ls-tree -r --name-only --full-tree FETCH_HEAD pool 2>/dev/null | sed 's|.*/||' || true
-    } | sed -n -E 's/^[^_]*_([^_]*)_.*\.deb$/\1/p' | sort -u | while read -r v; do
-        [[ "$v" == *"~"* ]] || is_fix_version "$v" || is_fix_branch_build "$v" || echo "$v"
-    done | sort -V | tr '\n' ' '
-}
 
 # fix of a fix branch for one tester: VERSION="0.7.5-m_972" -> newest published version of release 0.7.5, e.g. the
 # hotfix 0.7.5-m1, + "+m972.<try>". So a fix can be built for any published release, also an older one: -F of
@@ -567,7 +568,7 @@ echo "${VERSION_FILES}" > "$DEB_TGT/VERSION"
 ## Start of special debug block ##
 
 # With non-debug output the details of the following commands
-# are collected in a debug log and later added to makePackage.log.
+# are collected in a debug log and later added to logs/makePackage.log.
 # They are displayed on the terminal only when in debug mode.
 
 if [[ "$VERBOSITY" != debug ]] ; then
@@ -661,7 +662,7 @@ show "The final package in $DEB_TGT"
 ls -l "$DEB_TGT"
 
 if (( UPDATE_REPO )) ; then
-    ./buildRepo.sh "$DEB_TGT/${PACKAGE_NAME}${VERSION_FILES}.deb"
+    ./scripts/buildRepo.sh "$DEB_TGT/${PACKAGE_NAME}${VERSION_FILES}.deb"
 fi
 
 if [[ -n "$fix_branch" ]] ; then

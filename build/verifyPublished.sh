@@ -47,14 +47,14 @@ Checked:
     installer         raspiBackupInstall.sh has the expected fingerprint built in and is
                       the committed one of BRANCH_TO_DEB (or the current branch)
 
-The expected fingerprint is GPG_KEYID of 'build.conf'. Check it once against the
+The expected fingerprint is GPG_KEYID of 'settings.conf'. Check it once against the
 key in your own keyring, not against anything downloaded from GitHub.
 
 Options:
 
     -h | --help         display this short help
     --url <url>         repository to check, default https://framps.github.io/raspiBackup
-    --fingerprint <f>   expected fingerprint of the signing key, default GPG_KEYID of 'build.conf'
+    --fingerprint <f>   expected fingerprint of the signing key, default GPG_KEYID of 'settings.conf'
     --no-debs           don't download the packages, only check the signed indices
 
 Exit code 0 if no error was found, 1 otherwise. Warnings don't change the exit code.
@@ -62,14 +62,49 @@ Exit code 0 if no error was found, 1 otherwise. Warnings don't change the exit c
 EOF_USAGE
 }
 
+ok()    { echo "OK       $*"; }
+warn()  { echo "Warning  $*"; WARNINGS=$(( WARNINGS + 1 )); }
+error() { echo "Error    $*"; ERRORS=$(( ERRORS + 1 )); }
+
+fetch() { # path - downloads URL/path to TMP/path and compares it with gh-pages, false if it can't be downloaded
+    mkdir -p "$(dirname "$TMP/$1")"
+    if ! curl -fsSL --retry 2 -o "$TMP/$1" "$URL/$1" ; then
+        rm -f "$TMP/$1"
+        return 1
+    fi
+    if [[ -n "$PAGES" ]] ; then
+        local blob
+        if ! blob="$(git rev-parse -q --verify "$PAGES:$1" 2>/dev/null)" || [[ "$blob" != "$(git hash-object "$TMP/$1")" ]] ; then
+            PAGES_DIFFER+=("$1")
+        fi
+    fi
+}
+
+primary_keys() { # keyring - fingerprints of the primary keys, one per line
+    gpg --homedir "$GPG_HOME" --show-keys --with-colons "$1" 2>/dev/null \
+        | awk -F: '$1 == "fpr" && primary { print $10 } { primary = ($1 == "pub") }'
+}
+
+all_fingerprints() { # keyring - fingerprints of the primary keys and subkeys
+    gpg --homedir "$GPG_HOME" --show-keys --with-colons "$1" 2>/dev/null | awk -F: '$1 == "fpr" { print $10 }'
+}
+
+signed_by() { # signature [file] - primary fingerprint of a valid signature made with KEYRING
+    gpgv --keyring "$KEYRING" --status-fd 1 "$@" 2>/dev/null | awk '$2 == "VALIDSIG" { print $NF }' || true
+}
+
+file_sha256() { # file
+    sha256sum "$1" | cut -d' ' -f1
+}
+
 # all paths are relative to this directory, the script can be called from any directory
 cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
 
 # shellcheck disable=1091
-source ./common.sh
-if [[ -f ./build.conf ]] ; then
+source ./scripts/common.sh
+if [[ -f ./settings.conf ]] ; then
     # shellcheck disable=1091
-    source ./build.conf
+    source ./settings.conf
 fi
 
 PACKAGE_NAME="${PACKAGE_NAME:-raspibackup}"
@@ -105,7 +140,7 @@ done
 URL="${URL%/}"
 FPR="$(tr -d ' ' <<< "$FPR" | tr '[:lower:]' '[:upper:]')"
 if [[ ! "$FPR" =~ ^[0-9A-F]{40}$ ]] ; then
-    echo "Error: No valid fingerprint. Set GPG_KEYID in 'build.conf' or use --fingerprint."
+    echo "Error: No valid fingerprint. Set GPG_KEYID in 'settings.conf' or use --fingerprint."
     exit 1
 fi
 
@@ -118,9 +153,6 @@ done
 
 ERRORS=0
 WARNINGS=0
-ok()    { echo "OK       $*"; }
-warn()  { echo "Warning  $*"; WARNINGS=$(( WARNINGS + 1 )); }
-error() { echo "Error    $*"; ERRORS=$(( ERRORS + 1 )); }
 
 TMP="$(mktemp -d --tmpdir raspiBackupVerify.XXXXXX)"
 trap 'rm -rf "$TMP"' EXIT
@@ -130,37 +162,6 @@ mkdir -m 700 "$GPG_HOME"
 
 PAGES=""            # commit of gh-pages
 PAGES_DIFFER=()     # files on GitHub Pages which differ from gh-pages
-
-fetch() { # path - downloads URL/path to TMP/path and compares it with gh-pages, false if it can't be downloaded
-    mkdir -p "$(dirname "$TMP/$1")"
-    if ! curl -fsSL --retry 2 -o "$TMP/$1" "$URL/$1" ; then
-        rm -f "$TMP/$1"
-        return 1
-    fi
-    if [[ -n "$PAGES" ]] ; then
-        local blob
-        if ! blob="$(git rev-parse -q --verify "$PAGES:$1" 2>/dev/null)" || [[ "$blob" != "$(git hash-object "$TMP/$1")" ]] ; then
-            PAGES_DIFFER+=("$1")
-        fi
-    fi
-}
-
-primary_keys() { # keyring - fingerprints of the primary keys, one per line
-    gpg --homedir "$GPG_HOME" --show-keys --with-colons "$1" 2>/dev/null \
-        | awk -F: '$1 == "fpr" && primary { print $10 } { primary = ($1 == "pub") }'
-}
-
-all_fingerprints() { # keyring - fingerprints of the primary keys and subkeys
-    gpg --homedir "$GPG_HOME" --show-keys --with-colons "$1" 2>/dev/null | awk -F: '$1 == "fpr" { print $10 }'
-}
-
-signed_by() { # signature [file] - primary fingerprint of a valid signature made with KEYRING
-    gpgv --keyring "$KEYRING" --status-fd 1 "$@" 2>/dev/null | awk '$2 == "VALIDSIG" { print $NF }' || true
-}
-
-file_sha256() { # file
-    sha256sum "$1" | cut -d' ' -f1
-}
 
 show "Repository $URL, expected key $FPR"
 

@@ -37,11 +37,11 @@ repository in 'repo' and published on GitHub Pages. Options and the version are 
 'makePackage.sh -h' and 'publishRepo.sh -h'.
 
 Only the main steps are displayed, the complete output of makePackage.sh and publishRepo.sh is
-written to release.log. If a step fails, the end of its output is displayed.
+written to logs/release.log. If a step fails, the end of its output is displayed.
 
 Options:
 
-    -n | --next-revision  increase DEB_REVISION of build.conf by one before building (empty -> 1),
+    -n | --next-revision  increase DEB_REVISION of settings.conf by one before building (empty -> 1),
                           e.g. to install a rebuild of the same version on a test system:
                           apt installs only a new version
     -v | --verbose        display the complete output of makePackage.sh and publishRepo.sh
@@ -53,6 +53,50 @@ Options:
     -h | --help           display this short help
 
 EOF_USAGE
+}
+
+step() { # description command... - runs a step, without --verbose its output goes to the log only
+    local description="$1" rc start
+    shift
+    if (( VERBOSE )); then
+        "$@"
+        return
+    fi
+    echo "$description"
+    { echo "=== $*"; } >> "$LOG"
+    start=$(( $(wc -l < "$LOG") + 1 ))
+    "$@" >> "$LOG" 2>&1
+    rc=$?
+    # warnings and errors of the step are always displayed, with their indented continuation lines
+    tail -n +"$start" "$LOG" | awk '/^(Warning|Error)/ { show = 1; print "    " $0; next } show && /^ +[^ ]/ { print "    " $0; next } { show = 0 }'
+    if (( rc )); then
+        echo ""
+        echo "--- end of the output of $1:"
+        tail -n 25 "$LOG" | sed 's/^/    /'
+        echo "--- complete output in $(readlink -f "$LOG")"
+    fi
+    return $rc
+}
+
+released_version() { # prints the version of the package makePackage.sh built, it empties deb/ before every build
+    local deb version script suite
+    deb="deb/raspibackup$(cat deb/VERSION 2>/dev/null).deb"	# DEB_TGT of common.sh, release.sh runs in build/
+    if [[ ! -f "$deb" ]] || ! version="$(dpkg-deb -f "$deb" Version 2>/dev/null)"; then
+        echo "Released version unknown, no package found in deb/"
+        return
+    fi
+    # the version raspiBackup --version and raspiBackupConfig show, e.g. 0.7.5-rc1 for the package 0.7.5~rc1
+    script="$(dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/local/bin/raspiBackup 2>/dev/null \
+        | sed -n -E 's/^VERSION="([^"]*)".*/\1/p' | head -n 1)"
+    [[ "$script" == "$version" ]] && script=""	# only if it differs, e.g. for a pre-release
+    if [[ -n "$FIX_TRY" ]]; then
+        suite="no suite, fix for one tester"
+    elif [[ "$version" == *"~"* ]]; then
+        suite="suite $(sed -n -E 's/^REPO_PRE_RELEASE_SUITE="?([^" ]*)"?.*/\1/p' settings.conf | tail -n 1)"
+    else
+        suite="suite $(sed -n -E 's/^REPO_SUITE="?([^" ]*)"?.*/\1/p' settings.conf | tail -n 1)"
+    fi
+    echo "Released version:    $version${script:+ (raspiBackup --version: $script)}, $suite"
 }
 
 NEXT_REVISION=0
@@ -79,9 +123,11 @@ while (( $# > 0 )); do
 done
 
 cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+# shellcheck disable=1091
+source ./scripts/common.sh
 
-if [[ ! -f ./build.conf ]]; then
-    echo "Error: build.conf not found. Run makePackage.sh once to create it."
+if [[ ! -f ./settings.conf ]]; then
+    echo "Error: settings.conf not found. Run makePackage.sh once to create it."
     exit 1
 fi
 
@@ -91,17 +137,17 @@ if (( NEXT_REVISION )); then
         echo "Error: --next-revision can't be used with a version or --fix"
         exit 1
     fi
-    current="$(sed -n -E 's/^DEB_REVISION="?([0-9]*)"?.*/\1/p' build.conf | tail -n 1)"
-    if ! grep -qE '^DEB_REVISION=' build.conf; then
-        echo "Error: no DEB_REVISION in build.conf"
+    current="$(sed -n -E 's/^DEB_REVISION="?([0-9]*)"?.*/\1/p' settings.conf | tail -n 1)"
+    if ! grep -qE '^DEB_REVISION=' settings.conf; then
+        echo "Error: no DEB_REVISION in settings.conf"
         exit 1
     fi
     next=$(( ${current:-0} + 1 ))
     if (( DRY_RUN )); then
         echo "DEB_REVISION would be increased from '${current}' to '$next', the dry run of makePackage.sh shows the current one"
     else
-        sed -i -E "s/^DEB_REVISION=.*/DEB_REVISION=\"$next\"/" build.conf
-        echo "DEB_REVISION increased from '${current}' to '$next' in build.conf"
+        sed -i -E "s/^DEB_REVISION=.*/DEB_REVISION=\"$next\"/" settings.conf
+        echo "DEB_REVISION increased from '${current}' to '$next' in settings.conf"
     fi
 fi
 
@@ -109,31 +155,9 @@ fi
 
 # the output of a dry run is what it's used for
 (( DRY_RUN )) && VERBOSE=1
-LOG="release.log"
+mkdir -p "$LOG_DIR"
+LOG="$LOG_DIR/release.log"
 (( VERBOSE )) || : > "$LOG"
-
-step() { # description command... - runs a step, without --verbose its output goes to the log only
-    local description="$1" rc start
-    shift
-    if (( VERBOSE )); then
-        "$@"
-        return
-    fi
-    echo "$description"
-    { echo "=== $*"; } >> "$LOG"
-    start=$(( $(wc -l < "$LOG") + 1 ))
-    "$@" >> "$LOG" 2>&1
-    rc=$?
-    # warnings and errors of the step are always displayed, with their indented continuation lines
-    tail -n +"$start" "$LOG" | awk '/^(Warning|Error)/ { show = 1; print "    " $0; next } show && /^ +[^ ]/ { print "    " $0; next } { show = 0 }'
-    if (( rc )); then
-        echo ""
-        echo "--- end of the output of $1:"
-        tail -n 25 "$LOG" | sed 's/^/    /'
-        echo "--- complete output in $(readlink -f "$LOG")"
-    fi
-    return $rc
-}
 
 if ! step "Building and signing the package (makePackage.sh)" ./makePackage.sh "${BUILD_OPTIONS[@]}"; then
     echo "Error: makePackage.sh failed, nothing is published"
@@ -144,27 +168,6 @@ if ! step "Publishing the repository on GitHub Pages (publishRepo.sh)" ./publish
     echo "Error: publishRepo.sh failed"
     exit 1
 fi
-
-released_version() { # prints the version of the package makePackage.sh built, it empties deb/ before every build
-    local deb version script suite
-    deb="deb/raspibackup$(cat deb/VERSION 2>/dev/null).deb"	# DEB_TGT of common.sh, release.sh runs in build/
-    if [[ ! -f "$deb" ]] || ! version="$(dpkg-deb -f "$deb" Version 2>/dev/null)"; then
-        echo "Released version unknown, no package found in deb/"
-        return
-    fi
-    # the version raspiBackup --version and raspiBackupConfig show, e.g. 0.7.5-rc1 for the package 0.7.5~rc1
-    script="$(dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/local/bin/raspiBackup 2>/dev/null \
-        | sed -n -E 's/^VERSION="([^"]*)".*/\1/p' | head -n 1)"
-    [[ "$script" == "$version" ]] && script=""	# only if it differs, e.g. for a pre-release
-    if [[ -n "$FIX_TRY" ]]; then
-        suite="no suite, fix for one tester"
-    elif [[ "$version" == *"~"* ]]; then
-        suite="suite $(sed -n -E 's/^REPO_PRE_RELEASE_SUITE="?([^" ]*)"?.*/\1/p' build.conf | tail -n 1)"
-    else
-        suite="suite $(sed -n -E 's/^REPO_SUITE="?([^" ]*)"?.*/\1/p' build.conf | tail -n 1)"
-    fi
-    echo "Released version:    $version${script:+ (raspiBackup --version: $script)}, $suite"
-}
 
 if (( ! DRY_RUN && PUSH )); then
     cat <<EOF_NEXT

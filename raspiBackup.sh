@@ -6544,7 +6544,7 @@ function withoutDebianRevision() { # version - version without the Debian revisi
 }
 
 # Versions marked as deprecated in the signed apt repository: field 'Deprecated: yes' of the package index,
-# set by build/buildRepo.sh for DEPRECATED of build/build.conf. apt-cache shows the record of the repository
+# set by build/scripts/buildRepo.sh for DEPRECATED of build/settings.conf. apt-cache shows the record of the repository
 # also for the installed version. A version not in the repository (fix of a branch, -F) is never deprecated.
 function deprecatedPackageVersions() {
 	apt-cache show "$PACKAGE_NAME" 2>>"$LOG_FILE" \
@@ -6606,7 +6606,7 @@ function updatePackageReminder() { # version [file] - true if the version should
 }
 
 # Reports new versions in the apt repository, used if raspiBackup is installed as Debian package.
-# Versions marked as deprecated in the apt repository are never reported (DEPRECATED of build/build.conf).
+# Versions marked as deprecated in the apt repository are never reported (DEPRECATED of build/settings.conf).
 # Minor fixes of the installed version (0.7.5 -> 0.7.5-1) aren't reported, apt upgrade installs them.
 #   - releases and hotfixes in suite stable for all users, also for the tester of a fix of a branch
 #     (raspiBackupConfig -F, e.g. 0.7.5-m1+m972.1). The fixes are in no suite, so they are never reported.

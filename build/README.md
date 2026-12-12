@@ -766,7 +766,7 @@ sudo apt-get install git gnupg dpkg-dev apt-utils lintian gettext-base
 gpg --list-secret-keys 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
 ```
 
-`build.conf` is committed with the settings of the maintainer. `build/makePackage.sh` creates a template if it's missing.
+`settings.conf` is committed with the settings of the maintainer. `build/makePackage.sh` creates a template if it's missing.
 Check these settings:
 
 | Setting         | Meaning                                                              |
@@ -788,7 +788,7 @@ GitHub Pages is already enabled (repository settings -> Pages -> Deploy from a b
 
 ```
 # 1. Set a new, higher version in raspiBackup.sh, e.g. VERSION="0.7.5"
-#    (or VERSION_RASPIBACKUP="0.7.5" in build.conf)
+#    (or VERSION_RASPIBACKUP="0.7.5" in settings.conf)
 #    and commit and push it. Only committed changes are packaged!
 git commit -am "Release 0.7.5"
 git push
@@ -825,13 +825,13 @@ build/release.sh -n               # while testing: DEB_REVISION + 1 first, e.g. 
 ```
 
 apt installs only a new version, so a rebuild of the same version isn't installed on a test system.
-`-r` increases `DEB_REVISION` in `build.conf` before building, then `sudo raspiBackupConfig -U`
+`-r` increases `DEB_REVISION` in `settings.conf` before building, then `sudo raspiBackupConfig -U`
 installs the rebuild. Empty `DEB_REVISION` again for the next release.
 
 #### Check before building and publishing
 
 Both scripts have a `--dry-run` which changes nothing. It doesn't sign (no passphrase), doesn't
-touch `build/deb/` and `build/repo/` and doesn't commit or push. Only `makePackage.log` is rewritten.
+touch `build/deb/` and `build/repo/` and doesn't commit or push. Only `logs/makePackage.log` is rewritten.
 
 | Command | Shows | Warns if |
 |---------|-------|----------|
@@ -857,7 +857,7 @@ Notes:
   `0.7.5~beta1 < 0.7.5~rc1 < 0.7.5 < 0.7.5-m1 < 0.7.6`.
   An underscore in `VERSION` (e.g. `0.7.4-m_972`) is converted to `-` (`0.7.4-m-972`).
 - raspiBackup and raspiBackupConfig have one version, the version of the package. `makePackage.sh`
-  inserts `VERSION` of `raspiBackup.sh`, or `VERSION_RASPIBACKUP` of `build.conf`, into both
+  inserts `VERSION` of `raspiBackup.sh`, or `VERSION_RASPIBACKUP` of `settings.conf`, into both
   packaged scripts, the committed sources stay unchanged. The configuration has its own version
   (`VERSION_CONF` of the templates), it only changes with new or removed options.
 - raspiBackup detects new releases, hotfixes and betas in the repository itself (once a day
@@ -895,13 +895,13 @@ They sort in this order, so every version is replaced by the next public one:
 ```
 
 - A minor fix (small code fix, packaging, maintainer scripts, ...) keeps `VERSION` of raspiBackup
-  and sets `DEB_REVISION` in `build.conf`: `"1"` for the first rebuild, `"2"` for the next one,
+  and sets `DEB_REVISION` in `settings.conf`: `"1"` for the first rebuild, `"2"` for the next one,
   and so on. `makePackage.sh` inserts it into the scripts as well, so `raspiBackup --version` and
   `raspiBackupConfig` show the version of the package, e.g. `0.7.5-1`. Empty it again for the next release. New installations get the fix, existing
   installations get it with `apt upgrade`, but raspiBackup doesn't tell users of the same version
   about it (`0.7.5` -> `0.7.5-1`). Users of an older version are told about the latest one
   (`0.7.4` -> `0.7.5-1`). To have a minor fix reported to users of an earlier minor fix, add that
-  one to `DEPRECATED` in `build.conf`: `0.7.5-1` reports `0.7.5-2` to users of `0.7.5-1`.
+  one to `DEPRECATED` in `settings.conf`: `0.7.5-1` reports `0.7.5-2` to users of `0.7.5-1`.
   Users of `0.7.5` can't be told about a minor fix, because `DEPRECATED="0.7.5"` deprecates the
   minor fixes as well. Publish a hotfix (`0.7.5-m1`) instead.
 
@@ -935,7 +935,7 @@ documented by hand. The branch number is the issue number: `m_972` fixes issue #
 
 | Field | Content |
 |-------|---------|
-| `Fixes` | fix branches in the package, e.g. `m_972 m_965`. `makePackage.sh` takes the branches `m_<issue>` merged since the last tag (`Merge branch 'm_972'`, `Merge pull request #.. from ../m_972`). Set `FIXES` in `build.conf` if that's wrong or incomplete, e.g. for a squash merge |
+| `Fixes` | fix branches in the package, e.g. `m_972 m_965`. `makePackage.sh` takes the branches `m_<issue>` merged since the last tag (`Merge branch 'm_972'`, `Merge pull request #.. from ../m_972`). Set `FIXES` in `settings.conf` if that's wrong or incomplete, e.g. for a squash merge |
 | `Git-Commit` | commit the package was built from |
 
 Every version in the repository shows them, on GitHub (`dists/stable/main/binary-armhf/Packages` on branch `gh-pages`)
@@ -1091,7 +1091,7 @@ Useful commands:
 ```
 build/makePackage.sh --help                       # options: --dry-run, --fix <try>, --no-check (no lintian), --no-repo
 build/publishRepo.sh --help                 # options: --dry-run, --list, --no-push, --remove <version>, --remove-pattern <pattern>, --remove-fix <branch>
-build/buildRepo.sh                          # re-create and re-sign the repository index only
+build/scripts/buildRepo.sh                  # re-create and re-sign the repository index only
 git fetch origin gh-pages && git ls-tree -r --name-only FETCH_HEAD pool   # published versions
 ```
 
@@ -1103,7 +1103,7 @@ installs and raspiBackup reports. The mark in addition reaches the users who don
 a version (`-R`, `apt-mark hold`), and keeps the version from being offered again.
 
 ```
-# 1. List the version in build.conf, versions separated by blanks or commas
+# 1. List the version in settings.conf, versions separated by blanks or commas
 DEPRECATED="0.7.5"
 
 # 2. Check and publish, publishRepo.sh recreates and signs the package index (buildRepo.sh).
@@ -1213,7 +1213,7 @@ Publish the fingerprint on the website too, users take it from at least two plac
 23A2 E977 F377 FC31 CE44  DC9C 4B9E 02DB ACA4 DD24
 ```
 
-`build/verifyPublished.sh` downloads what users get and checks it against `GPG_KEYID` of `build.conf`.
+`build/verifyPublished.sh` downloads what users get and checks it against `GPG_KEYID` of `settings.conf`.
 It changes nothing and needs no secret key, so it can run anytime, e.g. after every publish
 or regularly to notice changes on GitHub:
 
@@ -1382,7 +1382,7 @@ On the build machine (`buildhost` stands for its IP address, which `serve` uses 
 
 ```
 cd build/test
-./testRepo.sh init m_972                  # once: test build directory for branch m_972, build.conf from build/build.conf
+./testRepo.sh init m_972                  # once: test build directory for branch m_972, settings.conf from build/settings.conf
 ./testRepo.sh build 0.9.1                 # build the latest commit of m_972 as 0.9.1 into the test repository
 ./testRepo.sh build 0.9.2-beta1           # more versions, a beta goes into the suite prerelease
 ./testRepo.sh deprecate "0.9.1"           # deprecate versions, "" removes the marks
@@ -1425,12 +1425,12 @@ sudo useTestRepo off                                                          # 
 Finally remove the test build directory on the build machine with `./testRepo.sh remove`.
 
 What the scripts do by hand: `git worktree add --detach`, `BRANCH_TO_DEB` and `VERSION_RASPIBACKUP` in
-its `build.conf`, `./makePackage.sh` there and `python3 -m http.server 8000 --directory repo`. On the test
+its `settings.conf`, `./makePackage.sh` there and `python3 -m http.server 8000 --directory repo`. On the test
 system `sed -i 's|^URIs:.*|URIs: http://buildhost:8000|' /etc/apt/sources.list.d/raspibackup.sources`
 and `sudo apt-get update`.
 
 To sign test versions with a throwaway key instead of `GPG_KEYID`, create it in a separate `GNUPGHOME`
-like `testPackageUpdates.sh` does and set it as `GPG_KEYID` in the `build.conf` of the test build
+like `testPackageUpdates.sh` does and set it as `GPG_KEYID` in the `settings.conf` of the test build
 directory. The test system then needs that key: `REPO_URL=http://buildhost:8000
 REPO_OWNER_GPG_FINGERPRINT=<its fingerprint> bash raspiBackupInstall.sh`. Call it without both variables
 to get the real key and repository back.
@@ -1442,15 +1442,19 @@ only installations without apt still read.
 
 ```
                                                                               set in       set in        in
-                                                                              common.sh    build.conf    makePackage.sh
-├── build.conf          # configuration for package build
-├── makePackage.log     # build log
-├── makePackage-debug.log  # build debug log
-├── makePackage.sh      # build script, calls buildRepo.sh at the end
-├── buildRepo.sh        # adds packages to the signed apt repository in repo/
+                                                                              common.sh    settings.conf makePackage.sh
+├── settings.conf       # configuration for package build
+├── logs                # logs of the build scripts (not committed)           $LOG_DIR
+│   ├── makePackage.log     # build log
+│   ├── makePackage-debug.log  # build debug log, only while makePackage.sh runs
+│   └── release.log     # log of release.sh
+├── makePackage.sh      # build script, calls scripts/buildRepo.sh at the end
 ├── publishRepo.sh      # publishes repo/ and raspiBackupInstall.sh on GitHub Pages (branch gh-pages)
+├── release.sh          # makePackage.sh and publishRepo.sh in one step
 ├── verifyPublished.sh  # checks the published repository: signatures, hashes, signed gh-pages commits
-├── common.sh           # common definitions for build and install
+├── scripts             # helpers, called or sourced by the scripts above
+│   ├── buildRepo.sh    # adds packages to the signed apt repository in repo/
+│   └── common.sh       # common definitions for build and install
 ├── compareVersions.sh  # to test version up- and downgrade recognition
 ├── testPackageUpdates.sh # tests updates and reversals (release, beta, hotfix, fix of a branch for a tester, migration without apt) on a test system
 ├── test/testRepo.sh    # builds test versions into a test repository and serves it, see "Test by hand with a test repository"

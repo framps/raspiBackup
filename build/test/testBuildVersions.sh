@@ -31,7 +31,7 @@ usage() {
 Usage: testBuildVersions.sh [-k] [-v]
 
 Runs makePackage.sh --dry-run of the working tree (also uncommitted changes of makePackage.sh and
-common.sh) in a throwaway git repository. Its Pages branch and local repository hold fake published
+scripts/common.sh) in a throwaway git repository. Its Pages branch and local repository hold fake published
 versions. Every scenario checks the package version, the version raspiBackup --version shows, where
 the package goes and the messages. Nothing is built, signed or published, no network is used.
 
@@ -78,11 +78,12 @@ PAGES_VERSIONS="0.7.4 0.7.5 0.7.5-1 0.7.5-m1 0.7.5.1 0.7.50 0.8 0.8-12 0.8.1~rc1
 LOCAL_VERSIONS="0.7.6 0.9~beta1"
 
 setup() {
-    mkdir -p "$SRC/build"
+    mkdir -p "$SRC/build/scripts"
     "${GIT[@]}" init -q "$SRC"
-    cp "$BUILD_DIR/makePackage.sh" "$BUILD_DIR/common.sh" "$SRC/build/"
+    cp "$BUILD_DIR/makePackage.sh" "$SRC/build/"
+    cp "$BUILD_DIR/scripts/common.sh" "$SRC/build/scripts/"
     echo 'VERSION="0.9"' > "$SRC/raspiBackup.sh"
-    printf '%s\n' "build/build.conf" "build/*.log" "build/repo/" > "$SRC/.gitignore"
+    printf '%s\n' "build/settings.conf" "build/logs/" "build/repo/" > "$SRC/.gitignore"
     "${GIT[@]}" -C "$SRC" add -A
     "${GIT[@]}" -C "$SRC" commit -q -m "initial"
 
@@ -105,13 +106,13 @@ setup() {
     done
 }
 
-# build.conf with the defaults of makePackage.sh and a fake key, arguments VAR=value override them
+# settings.conf with the defaults of makePackage.sh and a fake key, arguments VAR=value override them
 conf() {
     local VERSION_RASPIBACKUP="" DEB_REVISION="" a
     for a in "$@"; do
         local "$a"
     done
-    cat > "$SRC/build/build.conf" <<EOF_CONF
+    cat > "$SRC/build/settings.conf" <<EOF_CONF
 BRANCH_TO_DEB=""
 VERSION_RASPIBACKUP="$VERSION_RASPIBACKUP"
 DEB_REVISION="$DEB_REVISION"

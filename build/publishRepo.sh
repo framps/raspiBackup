@@ -33,7 +33,7 @@ Usage:
 
 Publishes the apt repository in 'repo' together with raspiBackupInstall.sh
 on the GitHub Pages branch, i.e. https://<owner>.github.io/raspiBackup
-raspiBackupInstall.sh is taken from the committed code of BRANCH_TO_DEB of build.conf
+raspiBackupInstall.sh is taken from the committed code of BRANCH_TO_DEB of settings.conf
 (empty: current branch), like the packages. Local changes aren't published.
 
 Steps:
@@ -79,75 +79,6 @@ Options:
 
 EOF_USAGE
 }
-
-# all paths are relative to this directory, the script can be called from any directory
-cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
-
-# shellcheck disable=1091
-source ./common.sh
-# shellcheck disable=1091
-source ./build.conf
-
-PAGES_REMOTE="${PAGES_REMOTE:-origin}"
-PAGES_BRANCH="${PAGES_BRANCH:-gh-pages}"
-
-PUSH=1
-LIST=0
-DRY_RUN=0
-REMOVE=()
-REMOVE_PATTERNS=()
-REMOVE_FIXES=()
-while (( $# > 0 )); do
-    case "$1" in
-        -h|--help) usage
-                   exit
-                   ;;
-        --dry-run) DRY_RUN=1
-                   shift
-                   ;;
-        --list) LIST=1
-                shift
-                ;;
-        --no-push) PUSH=0
-                   shift
-                   ;;
-        --remove) if (( $# < 2 )) || [[ -z "$2" ]] ; then
-                      echo "Error: Missing version for --remove!"
-                      exit 1
-                  fi
-                  # same conversion as makePackage.sh: 0.7.5-beta1 -> 0.7.5~beta1, 0.7.4-m_972 -> 0.7.4-m-972
-                  version="$(sed -E 's/-(beta|rc)/~\L\1/I; s/_/-/g' <<< "$2")"
-                  # a fix for one tester (makePackage.sh --fix) is in no suite, --remove-fix removes it
-                  if is_fix_version "$version" ; then
-                      branch="m_$(sed -E 's/.*\+m([0-9]+)\.[0-9]+$/\1/' <<< "$version")"
-                      echo "Error: $version is a fix of branch $branch for one tester, which is in no suite."
-                      echo "       Remove the fixes of the branch with --remove-fix $branch"
-                      exit 1
-                  fi
-                  REMOVE+=("$version")
-                  shift 2
-                  ;;
-        --remove-pattern) if (( $# < 2 )) || [[ -z "$2" ]] ; then
-                            echo "Error: Missing pattern for --remove-pattern!"
-                            exit 1
-                        fi
-                        REMOVE_PATTERNS+=("$2")
-                        shift 2
-                        ;;
-        --remove-fix) if (( $# < 2 )) || [[ ! "$2" =~ ^m_[0-9]+$ ]] ; then
-                          echo "Error: --remove-fix requires a fix branch like m_972!"
-                          exit 1
-                      fi
-                      REMOVE_FIXES+=("$2")
-                      shift 2
-                      ;;
-        *) echo "Error: Unknown option '$1'!"
-           exit 1
-           ;;
-    esac
-done
-
-trap 'err $?' ERR
 
 # sort Debian versions read from stdin in the order of apt, sort -V doesn't (it sorts 0.7.5 after 0.7.5-m1)
 sort_debian_versions() {
@@ -247,16 +178,11 @@ resolve_remove_patterns() {
     fi
 }
 
-# raspiBackupInstall.sh is published from the branch the packages are built from (BRANCH_TO_DEB, empty = current branch),
-# committed code only like makePackage.sh: every new user runs it, so an uncommitted change must never be published
-INSTALLER="raspiBackupInstall.sh"
-INSTALLER_BRANCH="${BRANCH_TO_DEB:-$(git branch --show-current)}"
-
 installer_check() { # tells where raspiBackupInstall.sh comes from, false if the branch doesn't have it
     local commit
     if [[ -z "$INSTALLER_BRANCH" ]] || ! commit="$(git rev-parse -q --verify "$INSTALLER_BRANCH^{commit}" 2>/dev/null)" \
         || ! git cat-file -e "$commit:$INSTALLER" 2>/dev/null ; then
-        echo "Error: No committed $INSTALLER in branch '${INSTALLER_BRANCH:-none, detached HEAD}'. Set BRANCH_TO_DEB in 'build.conf'."
+        echo "Error: No committed $INSTALLER in branch '${INSTALLER_BRANCH:-none, detached HEAD}'. Set BRANCH_TO_DEB in 'settings.conf'."
         return 1
     fi
     echo "$INSTALLER from branch $INSTALLER_BRANCH, commit $(cut -c1-12 <<< "$commit")"
@@ -353,6 +279,80 @@ dry_run() {
     echo ""
     echo "A real run asks for the passphrase of key $GPG_KEYID to sign the repository."
 }
+
+# all paths are relative to this directory, the script can be called from any directory
+cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+
+# shellcheck disable=1091
+source ./scripts/common.sh
+# shellcheck disable=1091
+source ./settings.conf
+
+PAGES_REMOTE="${PAGES_REMOTE:-origin}"
+PAGES_BRANCH="${PAGES_BRANCH:-gh-pages}"
+
+PUSH=1
+LIST=0
+DRY_RUN=0
+REMOVE=()
+REMOVE_PATTERNS=()
+REMOVE_FIXES=()
+while (( $# > 0 )); do
+    case "$1" in
+        -h|--help) usage
+                   exit
+                   ;;
+        --dry-run) DRY_RUN=1
+                   shift
+                   ;;
+        --list) LIST=1
+                shift
+                ;;
+        --no-push) PUSH=0
+                   shift
+                   ;;
+        --remove) if (( $# < 2 )) || [[ -z "$2" ]] ; then
+                      echo "Error: Missing version for --remove!"
+                      exit 1
+                  fi
+                  # same conversion as makePackage.sh: 0.7.5-beta1 -> 0.7.5~beta1, 0.7.4-m_972 -> 0.7.4-m-972
+                  version="$(sed -E 's/-(beta|rc)/~\L\1/I; s/_/-/g' <<< "$2")"
+                  # a fix for one tester (makePackage.sh --fix) is in no suite, --remove-fix removes it
+                  if is_fix_version "$version" ; then
+                      branch="m_$(sed -E 's/.*\+m([0-9]+)\.[0-9]+$/\1/' <<< "$version")"
+                      echo "Error: $version is a fix of branch $branch for one tester, which is in no suite."
+                      echo "       Remove the fixes of the branch with --remove-fix $branch"
+                      exit 1
+                  fi
+                  REMOVE+=("$version")
+                  shift 2
+                  ;;
+        --remove-pattern) if (( $# < 2 )) || [[ -z "$2" ]] ; then
+                            echo "Error: Missing pattern for --remove-pattern!"
+                            exit 1
+                        fi
+                        REMOVE_PATTERNS+=("$2")
+                        shift 2
+                        ;;
+        --remove-fix) if (( $# < 2 )) || [[ ! "$2" =~ ^m_[0-9]+$ ]] ; then
+                          echo "Error: --remove-fix requires a fix branch like m_972!"
+                          exit 1
+                      fi
+                      REMOVE_FIXES+=("$2")
+                      shift 2
+                      ;;
+        *) echo "Error: Unknown option '$1'!"
+           exit 1
+           ;;
+    esac
+done
+
+trap 'err $?' ERR
+
+# raspiBackupInstall.sh is published from the branch the packages are built from (BRANCH_TO_DEB, empty = current branch),
+# committed code only like makePackage.sh: every new user runs it, so an uncommitted change must never be published
+INSTALLER="raspiBackupInstall.sh"
+INSTALLER_BRANCH="${BRANCH_TO_DEB:-$(git branch --show-current)}"
 
 if (( DRY_RUN )) ; then
     dry_run
@@ -456,7 +456,7 @@ for branch in "${REMOVE_FIXES[@]}"; do
 done
 
 # removing the last version leaves an empty pool, which buildRepo.sh refuses otherwise
-./buildRepo.sh ${removed:+--allow-empty}
+./scripts/buildRepo.sh ${removed:+--allow-empty}
 
 show "Create commit for $PAGES_BRANCH"
 

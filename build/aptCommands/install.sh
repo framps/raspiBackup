@@ -25,7 +25,8 @@
 
 set -euo pipefail
 
-source common.sh
+# shellcheck disable=1091
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../scripts/common.sh"
 LOG_FILE=$(cut -d'.' -f1 <<< "$(basename "$0")").log
 readonly LOG_FILE
 

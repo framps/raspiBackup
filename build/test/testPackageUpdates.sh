@@ -45,7 +45,7 @@ and raspiBackupConfig -U/-R/-p/-S/-F that
     5. updates and downgrades skip or step over several versions, raspiBackupConfig -V
        installs a chosen version, a beta is reverted to an older hotfix
     6. raspiBackup reports new versions, minor fixes (DEB_REVISION) and deprecated versions
-       according to DEPRECATED of build.conf (field Deprecated in the signed package index),
+       according to DEPRECATED of settings.conf (field Deprecated in the signed package index),
        raspiBackupConfig doesn't offer them
     In sections 1, 2, 3 and 9 raspiBackup (at the start of a run) and raspiBackupConfig (update menu M3)
     have to report the new versions available.
@@ -517,7 +517,7 @@ readonly NEWS_FUNCTIONS=(debianVersion isVersionInList isPackageInstalled isPack
     isVersionDeprecated runningVersion reportDeprecatedVersion preReleaseKind isReportedPreRelease reportedPreReleases)
 
 news() { # deprecated [skipDeprecated] - messages of the installed raspiBackup about versions, one per line
-         # deprecated: DEPRECATED of build.conf, has to be set with deprecate() before,
+         # deprecated: DEPRECATED of settings.conf, has to be set with deprecate() before,
          # skipDeprecated: SKIP_DEPRECATED of the configuration
          # Messages are printed as name of the message constant without MSG_ followed by their parameters.
     local script="$WORK/news.sh" f
@@ -579,14 +579,14 @@ otherVersions() { # versions the update menu P5 of the installed raspiBackupConf
         packageOtherVersions' _ "$RASPIBACKUPCONFIG" 2>> "$LOG")
 }
 
-REPO_DEPRECATED=""    # DEPRECATED of build.conf, kept by build() and buildFix(), stays in the repository like in production
+REPO_DEPRECATED=""    # DEPRECATED of settings.conf, kept by build() and buildFix(), stays in the repository like in production
 
-deprecate() { # versions - DEPRECATED of build.conf: buildRepo.sh marks them in the package index, like the maintainer does
+deprecate() { # versions - DEPRECATED of settings.conf: buildRepo.sh marks them in the package index, like the maintainer does
     [[ "$1" == "$REPO_DEPRECATED" ]] && return 0
     REPO_DEPRECATED="$1"
-    log "maintainer: DEPRECATED=\"$1\" in build.conf, buildRepo.sh, publishRepo.sh"
-    { cat "$BUILD/build.conf.test"; echo "DEPRECATED=\"$REPO_DEPRECATED\""; } > "$BUILD/build.conf"
-    (cd "$BUILD" && run ./buildRepo.sh) || abort "buildRepo.sh failed for DEPRECATED=\"$1\""
+    log "maintainer: DEPRECATED=\"$1\" in settings.conf, buildRepo.sh, publishRepo.sh"
+    { cat "$BUILD/settings.conf.test"; echo "DEPRECATED=\"$REPO_DEPRECATED\""; } > "$BUILD/settings.conf"
+    (cd "$BUILD" && run ./scripts/buildRepo.sh) || abort "buildRepo.sh failed for DEPRECATED=\"$1\""
     aptUpdate
 }
 
@@ -615,7 +615,7 @@ debianVersion() { # VERSION of raspiBackup -> Debian version, see makePackage.sh
 }
 
 build() { # version [--no-repo] [--revision <n>] - builds the package with makePackage.sh, adds it to the repository unless --no-repo
-          # --revision: minor fix of the version (DEB_REVISION of build.conf), e.g. 0.9.6 --revision 1 -> 0.9.6-1
+          # --revision: minor fix of the version (DEB_REVISION of settings.conf), e.g. 0.9.6 --revision 1 -> 0.9.6-1
     local version="$1" revision="" debVersion
     shift
     local -a buildOptions=()
@@ -635,7 +635,7 @@ build() { # version [--no-repo] [--revision <n>] - builds the package with makeP
         step "maintainer: build $debVersion ($where)"
     fi
 
-    { cat "$BUILD/build.conf.test"; echo "VERSION_RASPIBACKUP=\"$version\""; echo "DEB_REVISION=\"$revision\""; echo "DEPRECATED=\"$REPO_DEPRECATED\""; } > "$BUILD/build.conf"
+    { cat "$BUILD/settings.conf.test"; echo "VERSION_RASPIBACKUP=\"$version\""; echo "DEB_REVISION=\"$revision\""; echo "DEPRECATED=\"$REPO_DEPRECATED\""; } > "$BUILD/settings.conf"
     local -a options=("${buildOptions[@]}")
     (( LINTIAN )) || options+=(--no-check)
     (cd "$BUILD" && run ./makePackage.sh "${options[@]}") || abort "makePackage.sh failed for $version"
@@ -653,7 +653,7 @@ buildFix() { # version try - builds try <try> of the fix of a fix branch with ma
     local version="$1" try="$2" branch="m_${1##*-m_}"
     step "maintainer: build try $try of the fix of branch $branch for its tester (in no suite)"
 
-    { cat "$BUILD/build.conf.test"; echo "VERSION_RASPIBACKUP=\"$version\""; echo 'DEB_REVISION=""'; echo "DEPRECATED=\"$REPO_DEPRECATED\""; } > "$BUILD/build.conf"
+    { cat "$BUILD/settings.conf.test"; echo "VERSION_RASPIBACKUP=\"$version\""; echo 'DEB_REVISION=""'; echo "DEPRECATED=\"$REPO_DEPRECATED\""; } > "$BUILD/settings.conf"
     local -a options=(--fix "$try")
     (( LINTIAN )) || options+=(--no-check)
     (cd "$BUILD" && run ./makePackage.sh "${options[@]}") || abort "makePackage.sh --fix $try failed for $version"
@@ -752,12 +752,12 @@ readonly GPG_FPR
 [[ -n "$GPG_FPR" ]] || abort "no fingerprint of the test key found"
 log "test key $GPG_FPR"
 
-step "create build.conf"
-# build.conf is committed, makePackage.sh creates the template only if it's missing
-[[ -f "$BUILD/build.conf" ]] || (cd "$BUILD" && run ./makePackage.sh)
-[[ -f "$BUILD/build.conf" ]] || abort "makePackage.sh didn't create build.conf"
-cp "$BUILD/build.conf" "$BUILD/build.conf.test"
-cat >> "$BUILD/build.conf.test" <<EOF_CONF
+step "create settings.conf"
+# settings.conf is committed, makePackage.sh creates the template only if it's missing
+[[ -f "$BUILD/settings.conf" ]] || (cd "$BUILD" && run ./makePackage.sh)
+[[ -f "$BUILD/settings.conf" ]] || abort "makePackage.sh didn't create settings.conf"
+cp "$BUILD/settings.conf" "$BUILD/settings.conf.test"
+cat >> "$BUILD/settings.conf.test" <<EOF_CONF
 
 # test settings
 BRANCH_TO_DEB="HEAD"
@@ -1038,10 +1038,10 @@ assertInstalled "$V_FIX5"
 # 6. deprecated versions
 #######################################################################################################################
 
-# DEPRECATED of build.conf is marked in the package index by buildRepo.sh (field Deprecated), see news() and deprecate()
+# DEPRECATED of settings.conf is marked in the package index by buildRepo.sh (field Deprecated), see news() and deprecate()
 
 CURRENT_SECTION="deprecated"
-section "6. Deprecated versions" "raspiBackup reports new versions, betas and deprecated versions (DEPRECATED of build.conf, marked in the package index) at the start of a run. Minor fixes are installed but not reported. raspiBackupConfig doesn't offer deprecated versions."
+section "6. Deprecated versions" "raspiBackup reports new versions, betas and deprecated versions (DEPRECATED of settings.conf, marked in the package index) at the start of a run. Minor fixes are installed but not reported. raspiBackupConfig doesn't offer deprecated versions."
 
 publish "$V_REL6"
 aptUpgrade

@@ -27,7 +27,7 @@ set -euo pipefail
 
 MYSELF="$(basename "$0")"
 readonly MYSELF
-# the git checkout this script belongs to, its build/build.conf is the template of the test build.conf
+# the git checkout this script belongs to, its build/settings.conf is the template of the test settings.conf
 GIT_TOP="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
 readonly GIT_TOP
 TEST_DIR="${TEST_REPO_DIR:-$HOME/raspiBackup-testRepo}"
@@ -47,8 +47,8 @@ Usage:
 Builds test versions of raspiBackup into a separate signed apt repository and serves it to a
 test system. The real repository build/repo isn't touched, nothing is published.
 
-    init       creates the test build directory <dir> (a git worktree) with a build.conf copied
-               from build/build.conf. <branch> is the branch to build, default the current branch.
+    init       creates the test build directory <dir> (a git worktree) with a settings.conf copied
+               from build/settings.conf. <branch> is the branch to build, default the current branch.
     build      builds <version> of the latest commit of the branch, signs it and adds it to the
                test repository, e.g. 0.9.1 or 0.9.2-beta1. A fix for one tester is built without
                <version>, with the VERSION of raspiBackup.sh: $MYSELF build --fix 1
@@ -77,8 +77,8 @@ default_host() { # IP address of the interface of the default route, a host name
     echo "${ip:-$(hostname)}"
 }
 
-set_conf() { # name value - sets a variable in the test build.conf
-    local conf="$TEST_DIR/build/build.conf"
+set_conf() { # name value - sets a variable in the test settings.conf
+    local conf="$TEST_DIR/build/settings.conf"
     if grep -q "^$1=" "$conf"; then
         sed -i "s|^$1=.*|$1=\"$2\"|" "$conf"
     else
@@ -86,25 +86,25 @@ set_conf() { # name value - sets a variable in the test build.conf
     fi
 }
 
-get_conf() { # name - value of a variable in the test build.conf
+get_conf() { # name - value of a variable in the test settings.conf
     # shellcheck disable=1090,1091
-    (source "$TEST_DIR/build/build.conf" && eval "echo \"\${$1:-}\"")
+    (source "$TEST_DIR/build/settings.conf" && eval "echo \"\${$1:-}\"")
 }
 
 check_initialized() {
-    [[ -f "$TEST_DIR/build/build.conf" ]] || error "$TEST_DIR isn't initialized, call '$MYSELF init' first"
+    [[ -f "$TEST_DIR/build/settings.conf" ]] || error "$TEST_DIR isn't initialized, call '$MYSELF init' first"
 }
 
 update_worktree() { # use the build scripts of the latest commit of the branch too
     local branch saved
     branch="$(get_conf BRANCH_TO_DEB)"
-    [[ -n "$branch" ]] || error "BRANCH_TO_DEB isn't set in $TEST_DIR/build/build.conf"
-    # build.conf is committed and changed here, keep the test settings across the checkout.
+    [[ -n "$branch" ]] || error "BRANCH_TO_DEB isn't set in $TEST_DIR/build/settings.conf"
+    # settings.conf is committed and changed here, keep the test settings across the checkout.
     # -f only discards them, repo/ and deb/ are ignored and stay
     saved="$(mktemp)"
-    cp "$TEST_DIR/build/build.conf" "$saved"
+    cp "$TEST_DIR/build/settings.conf" "$saved"
     git -C "$TEST_DIR" checkout -q -f --detach "$branch"
-    cp "$saved" "$TEST_DIR/build/build.conf"
+    cp "$saved" "$TEST_DIR/build/settings.conf"
     rm -f "$saved"
 }
 
@@ -112,12 +112,12 @@ cmd_init() { # [branch]
     local branch="${1:-$(git -C "$GIT_TOP" branch --show-current)}"
     [[ -n "$branch" ]] || error "No branch checked out in $GIT_TOP, pass the branch to build"
     git -C "$GIT_TOP" rev-parse -q --verify "$branch^{commit}" > /dev/null || error "Unknown branch $branch"
-    [[ -f "$GIT_TOP/build/build.conf" ]] || error "$GIT_TOP/build/build.conf with GPG_KEYID is missing"
+    [[ -f "$GIT_TOP/build/settings.conf" ]] || error "$GIT_TOP/build/settings.conf with GPG_KEYID is missing"
     [[ ! -e "$TEST_DIR" ]] || error "$TEST_DIR exists already. Remove it with '$MYSELF remove' or use -d"
 
     # detached: a branch can't be checked out in two worktrees
     git -C "$GIT_TOP" worktree add -q --detach "$TEST_DIR" "$branch"
-    cp "$GIT_TOP/build/build.conf" "$TEST_DIR/build/build.conf"
+    cp "$GIT_TOP/build/settings.conf" "$TEST_DIR/build/settings.conf"
     set_conf BRANCH_TO_DEB "$branch"
     set_conf VERSION_RASPIBACKUP ""
     set_conf DEPRECATED ""
@@ -147,7 +147,7 @@ cmd_deprecate() { # versions
     (( $# == 1 )) || error "Pass the versions as one argument, e.g. \"0.9.1 0.9.2\", \"\" removes the marks"
     update_worktree
     set_conf DEPRECATED "$1"
-    (cd "$TEST_DIR/build" && ./buildRepo.sh)
+    (cd "$TEST_DIR/build" && ./scripts/buildRepo.sh)
 }
 
 cmd_list() {
