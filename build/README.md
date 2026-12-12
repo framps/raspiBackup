@@ -72,7 +72,7 @@ the apt commands described below:
 | `P3` Install or update pre-release | `apt-get install raspibackup=<most current pre-release>` | a pre-release newer than the installed version and the latest release exists. The most current one is offered, of the same version a release candidate before a beta |
 | `P4` Revert from pre-release to current release | `apt-get install --allow-downgrades raspibackup=<latest stable>` | a pre-release is installed |
 | `P5` Revert the migration to the installation without apt | `revertMigration.sh -y`: `apt-get remove raspibackup`, restores the saved installation | shown only after a migration |
-| `P6` Install another version | `apt-get install --allow-downgrades raspibackup=<version>`, `apt-mark hold` unless it's the latest release or a newer latest beta | another version without a severe bug exists, the menu lists them |
+| `P6` Install any other version | `apt-get install --allow-downgrades raspibackup=<version>`, `apt-mark hold` unless it's the latest release or a newer latest beta | another version without a severe bug exists, the menu lists them |
 
 Every option removes a hold first. Afterwards `raspiBackupConfig` restarts with the installed version.
 

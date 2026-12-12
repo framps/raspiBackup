@@ -139,7 +139,7 @@ raspiBackup reports a new release at the start of every run. `raspiBackupConfig`
 | `-p` | M3, P3 | install the most current pre-release (release candidate or beta). Updates then install newer pre-releases and finally the next release |
 | `-S` | M3, P4 | revert a pre-release to the current release |
 | `-M` | M3, P5 | revert the migration of an installation without apt, see below. P5 is shown only after a migration |
-| `-V <version>` | M3, P6 | install another version, e.g. `-V 0.7.4`. It's held unless it's the current release or the most current pre-release |
+| `-V <version>` | M3, P6 | install any other version, e.g. `-V 0.7.4`. It's held unless it's the current release or the most current pre-release |
 | `-u` | M4 | uninstall raspiBackup: the package, its configuration, the backup timer and the repository. Backups are never deleted |
 
 `-y` answers the questions of the options with yes, e.g. in scripts.

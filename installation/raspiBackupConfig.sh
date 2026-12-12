@@ -2668,19 +2668,19 @@ MENU_ES[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Deshacer la migración a la insta
 MENU_IT[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Annullare la migrazione all'\''installazione senza apt"'
 
 MENU_PACKAGE_OTHER=$((MCNT++))
-MENU_EN[$MENU_PACKAGE_OTHER]='"P6" "Install another version"'
+MENU_EN[$MENU_PACKAGE_OTHER]='"P6" "Install any other version"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_DE[$MENU_PACKAGE_OTHER]='"P6" "Andere Version installieren"'
+MENU_DE[$MENU_PACKAGE_OTHER]='"P6" "Beliebige andere Version installieren"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_FI[$MENU_PACKAGE_OTHER]='"P6" "Asenna toinen versio"'
+MENU_FI[$MENU_PACKAGE_OTHER]='"P6" "Asenna mikä tahansa muu versio"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_FR[$MENU_PACKAGE_OTHER]='"P6" "Installer une autre version"'
+MENU_FR[$MENU_PACKAGE_OTHER]='"P6" "Installer n'\''importe quelle autre version"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_ZH[$MENU_PACKAGE_OTHER]='"P6" "安装其他版本"'
+MENU_ZH[$MENU_PACKAGE_OTHER]='"P6" "安装任意其他版本"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_ES[$MENU_PACKAGE_OTHER]='"P6" "Instalar otra versión"'
+MENU_ES[$MENU_PACKAGE_OTHER]='"P6" "Instalar cualquier otra versión"'
 # shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
-MENU_IT[$MENU_PACKAGE_OTHER]='"P6" "Installa un'\''altra versione"'
+MENU_IT[$MENU_PACKAGE_OTHER]='"P6" "Installa qualsiasi altra versione"'
 
 declare -A MSG_HEADER=(['I']="---" ['W']="!!!" ['E']="???")
 
