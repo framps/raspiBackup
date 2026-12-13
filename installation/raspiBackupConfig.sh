@@ -4755,7 +4755,7 @@ function about_do() {
 function navigation_do() { # keys of the menus in the system language, English if it isn't supported (see LANG_SYSTEM)
 
 	local CONFIG_LANGUAGE="$LANG_SYSTEM"	# getMessageText uses it, the configured language isn't known yet on the first invocation
-	# the version of the package, e.g. 0.8.1~rc2, VERSION without package
+	# the version of the package, e.g. 5.8.1~rc2, VERSION without package
 	local version; version="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
 	local i; i="$(getMessageText $MSG_NAVIGATION_INSTALLED "${version:-$VERSION}")"
 	local a; a="$(getMessageText $MSG_NAVIGATION)"

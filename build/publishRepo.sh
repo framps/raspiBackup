@@ -60,16 +60,16 @@ Options:
                          and the ones in 'repo' not yet published, then exit
     --no-push            create the commit but don't push it
     --remove <version>   unpublish this version, can be used multiple times
-                         e.g. --remove 0.8.2-beta or --remove 0.8.2~beta
+                         e.g. --remove 5.8.2-beta or --remove 5.8.2~beta
                          Systems which installed it keep it. Publish a higher version to replace it.
-                         Fixes for one tester (e.g. 0.8-12+m972.1) are in no suite, use --remove-fix.
+                         Fixes for one tester (e.g. 5.8-12+m972.1) are in no suite, use --remove-fix.
     --remove-pattern <pattern>
                          unpublish all versions matching the pattern, can be used multiple times.
                          A pattern like for file names in the shell: '*' any text, '?' one character,
                          '[0-9]' one of the characters, everything else is literal, also the dot.
                          It has to match the whole Debian version as listed by --list, e.g.
-                         '*beta*' removes all betas, '0.8-*' 0.8-1, 0.8-2, ... but not 0.8 and 0.8.1,
-                         '0.8.1~*' all pre-releases of 0.8.1. Quote it, otherwise the shell may
+                         '*beta*' removes all betas, '5.8-*' 5.8-1, 5.8-2, ... but not 5.8 and 5.8.1,
+                         '5.8.1~*' all pre-releases of 5.8.1. Quote it, otherwise the shell may
                          replace it by file names. Check it with --dry-run first.
                          Removing all versions is refused.
     --remove-fix <branch>

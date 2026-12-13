@@ -157,7 +157,7 @@ raspiBackup reports a new release at the start of every run. `raspiBackupConfig`
 
 ### Migration of an installation without apt
 
-raspiBackup installed with the previous installer `raspiBackupInstallUI.sh` or with `install.sh` doesn't get updates any more. It reports this at the start of every run. Migrate it to the Debian package with the installation command above. The configuration, the extensions and the backup timer are kept. The [migration README](README_migration.md) describes the other ways to migrate, which files are kept, moved and added, and how the migration is reverted.
+raspiBackup installed with the previous installer `raspiBackupInstallUI.sh` or with `install.sh` doesn't get updates any more. It reports a new version, and after `sudo raspiBackup -U` it reports at the start of every run that it should be migrated (`RBK0367W`). Migrate it to the Debian package with the installation command above. The configuration, the extensions and the backup timer are kept. The [migration README](README_migration.md) describes the other ways to migrate, which files are kept, moved and added, and how the migration is reverted.
 
 ### apt commands for experienced Linux users
 

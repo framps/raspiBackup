@@ -66,14 +66,14 @@ td.fix code { color: var(--k-fix) } td.pre code { color: var(--k-pre) } td.err {
   <p class="muted">The versions are in apt order. Each lane is one <code>--fix</code> build: the circles are the versions that count as the release named in VERSION, the filled one is the base, and × marks versions that look similar but are ignored.</p>
   <figure style="margin:14px 0 0">
     <div class="scroll"><svg class="ruler" id="ruler" role="img" aria-label="Version ruler: a fix is based on the newest published version of the release in VERSION; pre-releases, other releases such as 0.7.50 and 0.7.5.1 are ignored, an unpublished release is an error"></svg></div>
-    <figcaption>C2 builds a fix for 0.7.5 although 0.8-12 is the newest release, and the build prints a note. C4 finds its base only in the local repository, C1 only on the Pages branch. C5 fails, because 0.9 exists only as a pre-release.</figcaption>
+    <figcaption>C2 builds a fix for 0.7.5 although 5.8-12 is the newest release, and the build prints a note. C4 finds its base only in the local repository, C1 only on the Pages branch. C5 fails, because 5.9 exists only as a pre-release.</figcaption>
     <div class="legend"><span><i style="background:currentColor"></i>published on the Pages branch</span><span><i style="border:2px solid currentColor"></i>only in the local repository</span><span><i style="background:var(--k-pre)"></i>pre-release, never a base</span><span><i style="background:var(--k-fix)"></i>chosen base and resulting fix</span></div>
   </figure>
 </section>
 
 <section class="card">
   <h2>Where a fix sorts</h2>
-  <p class="muted">Checked with <code>dpkg --compare-versions</code>: every try is above its base and below every later public version. A tester on 0.8-12 gets a fix of 0.7.5 as a downgrade, so <code>raspiBackupConfig -F</code> asks first.</p>
+  <p class="muted">Checked with <code>dpkg --compare-versions</code>: every try is above its base and below every later public version. A tester on 5.8-12 gets a fix of 0.7.5 as a downgrade, so <code>raspiBackupConfig -F</code> asks first.</p>
   <div class="chain" id="chain" style="margin-top:12px"></div>
 </section>
 
@@ -100,13 +100,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 // fake published versions in apt order: p = Pages branch, l = only local repository, pre = pre-release
 const axis = [
   ['0.7.4','p'], ['0.7.5','p'], ['0.7.5-1','p'], ['0.7.5-m1','p'], ['0.7.5.1','p'], ['0.7.6','l'],
-  ['0.7.50','p'], ['0.8','p'], ['0.8-12','p'], ['0.8.1~rc1','p','pre'], ['0.9~beta1','l','pre'] ];
+  ['0.7.50','p'], ['5.8','p'], ['5.8-12','p'], ['5.8.1~rc1','p','pre'], ['5.9~beta1','l','pre'] ];
 const lanes = [
-  {id:'C1', input:'0.8-m_972 --fix 1', fam:['0.8','0.8-12'], base:'0.8-12', ign:['0.8.1~rc1'], out:'0.8-12+m972.1'},
-  {id:'C2', input:'0.7.5-m_972 --fix 2', fam:['0.7.5','0.7.5-1','0.7.5-m1'], base:'0.7.5-m1', ign:['0.7.5.1','0.7.50'], out:'0.7.5-m1+m972.2', note:'note: newest is 0.8-12'},
+  {id:'C1', input:'5.8-m_972 --fix 1', fam:['5.8','5.8-12'], base:'5.8-12', ign:['5.8.1~rc1'], out:'5.8-12+m972.1'},
+  {id:'C2', input:'0.7.5-m_972 --fix 2', fam:['0.7.5','0.7.5-1','0.7.5-m1'], base:'0.7.5-m1', ign:['0.7.5.1','0.7.50'], out:'0.7.5-m1+m972.2', note:'note: newest is 5.8-12'},
   {id:'C3', input:'0.7.4-m_972 --fix 1', fam:['0.7.4'], base:'0.7.4', ign:[], out:'0.7.4-0+m972.1', note:'-0: base has no revision'},
   {id:'C4', input:'0.7.6-m_972 --fix 1', fam:['0.7.6'], base:'0.7.6', ign:[], out:'0.7.6-0+m972.1', note:'base only in local repo'},
-  {id:'C5', input:'0.9-m_972 --fix 1', fam:[], base:null, ign:['0.9~beta1'], out:'Error: 0.9 not published', note:'lists published releases'} ];
+  {id:'C5', input:'5.9-m_972 --fix 1', fam:[], base:null, ign:['5.9~beta1'], out:'Error: 5.9 not published', note:'lists published releases'} ];
 const X0 = 300, X1 = 960, top = 70, laneH = 56;
 const xs = i => X0 + i * (X1 - X0) / (axis.length - 1);
 const pos = Object.fromEntries(axis.map((a, i) => [a[0], xs(i)]));
@@ -137,42 +137,42 @@ const svg = document.getElementById('ruler');
 svg.setAttribute('viewBox', `0 0 1240 ${H}`);
 svg.innerHTML = s;
 
-const chain = [['0.7.5'],['0.7.5-0+m972.1','fix'],['0.7.5-1'],['0.7.5-m1'],['0.7.5-m1+m972.1','fix'],['0.7.5-m1+m972.2','fix'],['0.7.5-m2'],['0.7.6~beta1','pre'],['0.7.6'],['0.8-12','inst']];
+const chain = [['0.7.5'],['0.7.5-0+m972.1','fix'],['0.7.5-1'],['0.7.5-m1'],['0.7.5-m1+m972.1','fix'],['0.7.5-m1+m972.2','fix'],['0.7.5-m2'],['0.7.6~beta1','pre'],['0.7.6'],['5.8-12','inst']];
 document.getElementById('chain').innerHTML = chain.map(([v, c]) => `<span class="v ${c||''}">${esc(v)}</span>`).join('<b>&lt;</b>') + '<span class="note" style="font-family:var(--sans)">&nbsp;dashed: installed on the tester\'s system</span>';
 
 // rows: id, input, package version, script version, repository; cls marks the version column
 const builds = [
-  ['A1','raspiBackup.sh VERSION 0.9','0.9','0.9','suite stable'],
-  ['A2','settings.conf VERSION_RASPIBACKUP 0.9.1, raspiBackup.sh 0.9','0.9.1','0.9.1','suite stable'],
-  ['A3','VERSION 0.9, DEB_REVISION 3','0.9-3','0.9-3','suite stable'],
-  ['A4','argument 0.9.2, VERSION 0.9, DEB_REVISION 3','0.9.2','0.9.2','suite stable'],
-  ['A4','argument 0.9.3-beta1','0.9.3~beta1','0.9.3-beta1','suite prerelease','pre'],
-  ['A5','VERSION 0.9-m1 (hotfix)','0.9-m1','0.9-m1','suite stable'],
-  ['A6','VERSION 0.9.1-beta1','0.9.1~beta1','0.9.1-beta1','suite prerelease','pre'],
-  ['A7','VERSION 0.9.1-RC2','0.9.1~rc2','0.9.1-RC2','suite prerelease','pre'],
-  ['A8','VERSION 0.9.1-beta2, DEB_REVISION 2','0.9.1~beta2-2','0.9.1-beta2-2','suite prerelease','pre'],
-  ['A9','VERSION 0.9-dev','0.9-dev','0.9-dev','suite stable'],
-  ['B1','VERSION 0.8-m_972 without --fix','0.8-m-972','0.8-m_972','suite stable + warning: build of a fix branch'],
-  ['B2','VERSION 0.8-m_972 --no-repo','0.8-m-972','0.8-m_972','not added, no warning'] ];
+  ['A1','raspiBackup.sh VERSION 5.9','5.9','5.9','suite stable'],
+  ['A2','settings.conf VERSION_RASPIBACKUP 5.9.1, raspiBackup.sh 5.9','5.9.1','5.9.1','suite stable'],
+  ['A3','VERSION 5.9, DEB_REVISION 3','5.9-3','5.9-3','suite stable'],
+  ['A4','argument 5.9.2, VERSION 5.9, DEB_REVISION 3','5.9.2','5.9.2','suite stable'],
+  ['A4','argument 5.9.3-beta1','5.9.3~beta1','5.9.3-beta1','suite prerelease','pre'],
+  ['A5','VERSION 5.9-m1 (hotfix)','5.9-m1','5.9-m1','suite stable'],
+  ['A6','VERSION 5.9.1-beta1','5.9.1~beta1','5.9.1-beta1','suite prerelease','pre'],
+  ['A7','VERSION 5.9.1-RC2','5.9.1~rc2','5.9.1-RC2','suite prerelease','pre'],
+  ['A8','VERSION 5.9.1-beta2, DEB_REVISION 2','5.9.1~beta2-2','5.9.1-beta2-2','suite prerelease','pre'],
+  ['A9','VERSION 5.9-dev','5.9-dev','5.9-dev','suite stable'],
+  ['B1','VERSION 5.8-m_972 without --fix','5.8-m-972','5.8-m_972','suite stable + warning: build of a fix branch'],
+  ['B2','VERSION 5.8-m_972 --no-repo','5.8-m-972','5.8-m_972','not added, no warning'] ];
 const fixes = [
-  ['C6','VERSION 0.8-m_972, DEB_REVISION 5 --fix 3','0.8-12+m972.3','0.8-m_972','repo/fixes/m_972, revision ignored','fix'],
-  ['C8','VERSION 0.8-m_1001 --fix 1','0.8-12+m1001.1','0.8-m_1001','repo/fixes/m_1001','fix'] ];
+  ['C6','VERSION 5.8-m_972, DEB_REVISION 5 --fix 3','5.8-12+m972.3','5.8-m_972','repo/fixes/m_972, revision ignored','fix'],
+  ['C8','VERSION 5.8-m_1001 --fix 1','5.8-12+m1001.1','5.8-m_1001','repo/fixes/m_1001','fix'] ];
 const row = r => `<tr><td class="id">${r[0]}</td><td>${esc(r[1])}</td><td class="${r[5]||''}"><code>${esc(r[2])}</code></td><td><code>${esc(r[3])}</code></td><td>${esc(r[4])}</td></tr>`;
 document.getElementById('builds').innerHTML = builds.map(row).join('');
 document.getElementById('fixes').innerHTML = fixes.map(row).join('');
 const errors = [
   ['A10','DEB_REVISION x','error: DEB_REVISION has to be a number'],
-  ['A11','VERSION 0.9.1-alpha1','error: alphas aren\'t supported, a beta is the first pre-release'],
-  ['A12','argument 0.9.1-Alpha2','error: alphas aren\'t supported, a beta is the first pre-release'],
-  ['C5','VERSION 0.9-m_972 --fix 1','error: release 0.9 isn\'t published, lists the published releases'],
-  ['C7','VERSION 0.8-m_972 --fix 1, try 1 in repo/fixes/m_972','error: try 1 exists already'],
-  ['D1','VERSION 0.8 --fix 1','error: --fix requires VERSION of a fix branch'],
-  ['D2','VERSION 0.8-m_972 --fix 1 0.8.5','error: --fix computes the version'],
+  ['A11','VERSION 5.9.1-alpha1','error: alphas aren\'t supported, a beta is the first pre-release'],
+  ['A12','argument 5.9.1-Alpha2','error: alphas aren\'t supported, a beta is the first pre-release'],
+  ['C5','VERSION 5.9-m_972 --fix 1','error: release 5.9 isn\'t published, lists the published releases'],
+  ['C7','VERSION 5.8-m_972 --fix 1, try 1 in repo/fixes/m_972','error: try 1 exists already'],
+  ['D1','VERSION 5.8 --fix 1','error: --fix requires VERSION of a fix branch'],
+  ['D2','VERSION 5.8-m_972 --fix 1 5.8.5','error: --fix computes the version'],
   ['D3','--fix 0, --fix abc, --fix without number','error: --fix requires the number of the try'],
   ['E1','VERSION 0.7.6, in the local repository','warning: already in the repository'],
   ['E2','VERSION 0.7.5-2, local 0.7.6','warning: lower than 0.7.6 in suite stable'],
-  ['E3','VERSION 0.8.1-rc2, local 0.9~beta1','warning: lower than 0.9~beta1 in suite prerelease'],
-  ['E4','VERSION 0.7.7, local 0.9~beta1','no problems: a pre-release is in another suite'] ];
+  ['E3','VERSION 5.8.1-rc2, local 5.9~beta1','warning: lower than 5.9~beta1 in suite prerelease'],
+  ['E4','VERSION 0.7.7, local 5.9~beta1','no problems: a pre-release is in another suite'] ];
 document.getElementById('errors').innerHTML = errors.map(r => `<tr><td class="id">${r[0]}</td><td>${esc(r[1])}</td><td class="${r[2].startsWith('error') ? 'err' : ''}">${esc(r[2])}</td></tr>`).join('');
 document.getElementById('count').textContent = `Last run 2026-12-07 on m_972-2: PASSED, 38 checks of ${builds.length + fixes.length + errors.length + lanes.length} scenarios and the order of fixes`;
 }

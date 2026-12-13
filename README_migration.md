@@ -1,6 +1,6 @@
 # Migration of an installation without apt
 
-raspiBackup installed with the previous installer `raspiBackupInstallUI.sh` or with `install.sh` doesn't get updates any more. It reports this at the start of every run. This page describes the migration to the Debian package `raspibackup`, what changes and how the migration is reverted.
+raspiBackup installed with the previous installer `raspiBackupInstallUI.sh` or with `install.sh` doesn't get updates any more. It reports a new version, and after `sudo raspiBackup -U` it reports at the start of every run that it should be migrated (`RBK0367W`). This page describes the migration to the Debian package `raspibackup`, what changes and how the migration is reverted.
 
 ## Migrate
 
@@ -55,7 +55,7 @@ sudo raspiBackupConfig -M             # or menu M3, P5, which is shown only afte
 | 3 | the extensions and the configuration are restored; the configuration of the package is kept as `raspiBackup.conf.package` |
 | 4 | the systemd units or the cron file are restored and the timer is enabled again if it was enabled |
 
-After the revert, raspiBackup is again an installation without apt and runs as before the migration, `raspiBackupInstallUI.sh` configures it again. Like every installation without apt, it reports at the start of every run that it should be migrated to the package (`RBK0367W`). Migrate it again with the commands above. A migrated installation never gets this message.
+After the revert, raspiBackup is again an installation without apt and runs the version saved before the migration, `raspiBackupInstallUI.sh` configures it again. It reports at the start of every run that it should be migrated to the package (`RBK0367W`) only if the saved version already contains this message. An older version only reports a new version, `sudo raspiBackup -U` installs one with the message. Migrate it again with the commands above. A migrated installation never gets this message.
 
 If `raspiBackupConfig` isn't available any more, the saved script does the same, it needs neither the package nor network access:
 

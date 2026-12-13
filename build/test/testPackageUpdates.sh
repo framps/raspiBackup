@@ -1001,7 +1001,7 @@ assertRc 0 "another version of a held release without terminal is refused" rbc -
 assertInstalled "$V_FIX2" held
 assertRc 0 "downgrade over several versions confirmed" rbcYes -V "$V_OLD"
 assertInstalled "$V_OLD" held
-assertRc 1 "version which isn't in the repository" rbc -V "0.8.0"
+assertRc 1 "version which isn't in the repository" rbc -V "5.8.0"
 assertInstalled "$V_OLD" held
 assertRc 0 "version which is already installed" rbc -V "$V_OLD"
 assertInstalled "$V_OLD" held

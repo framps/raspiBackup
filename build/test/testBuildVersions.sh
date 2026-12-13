@@ -74,15 +74,15 @@ FAILED=0
 FAILED_IDS=()
 
 # fake published versions: on the Pages branch and only in the local repository (built, not published yet)
-PAGES_VERSIONS="0.7.4 0.7.5 0.7.5-1 0.7.5-m1 0.7.5.1 0.7.50 0.8 0.8-12 0.8.1~rc1"
-LOCAL_VERSIONS="0.7.6 0.9~beta1"
+PAGES_VERSIONS="0.7.4 0.7.5 0.7.5-1 0.7.5-m1 0.7.5.1 0.7.50 5.8 5.8-12 5.8.1~rc1"
+LOCAL_VERSIONS="0.7.6 5.9~beta1"
 
 setup() {
     mkdir -p "$SRC/build/scripts"
     "${GIT[@]}" init -q "$SRC"
     cp "$BUILD_DIR/makePackage.sh" "$SRC/build/"
     cp "$BUILD_DIR/scripts/common.sh" "$SRC/build/scripts/"
-    echo 'VERSION="0.9"' > "$SRC/raspiBackup.sh"
+    echo 'VERSION="5.9"' > "$SRC/raspiBackup.sh"
     printf '%s\n' "build/settings.conf" "build/logs/" "build/repo/" > "$SRC/.gitignore"
     "${GIT[@]}" -C "$SRC" add -A
     "${GIT[@]}" -C "$SRC" commit -q -m "initial"
@@ -222,78 +222,78 @@ echo "Only in the local repository:  $LOCAL_VERSIONS"
 
 echo ""
 echo "Releases, pre-releases and hotfixes"
-conf;                                                   script_version 0.9;           makepackage
-expect_build A1 "raspiBackup.sh VERSION 0.9" 0.9 0.9 "suite stable"
-conf VERSION_RASPIBACKUP=0.9.1;                                                       makepackage
-expect_build A2 "VERSION_RASPIBACKUP 0.9.1 overrides raspiBackup.sh" 0.9.1 0.9.1 "suite stable"
+conf;                                                   script_version 5.9;           makepackage
+expect_build A1 "raspiBackup.sh VERSION 5.9" 5.9 5.9 "suite stable"
+conf VERSION_RASPIBACKUP=5.9.1;                                                       makepackage
+expect_build A2 "VERSION_RASPIBACKUP 5.9.1 overrides raspiBackup.sh" 5.9.1 5.9.1 "suite stable"
 conf DEB_REVISION=3;                                                                  makepackage
-expect_build A3 "DEB_REVISION 3" 0.9-3 0.9-3 "suite stable"
-conf DEB_REVISION=3;                                                                  makepackage 0.9.2
-expect_build A4 "argument 0.9.2: package and scripts, DEB_REVISION ignored" 0.9.2 0.9.2 "suite stable"
-conf;                                                                                 makepackage 0.9.3-beta1
-expect_build A4 "argument 0.9.3-beta1: pre-release in package and scripts" 0.9.3~beta1 0.9.3-beta1 "suite prerelease"
-conf;                                                   script_version 0.9-m1;        makepackage
-expect_build A5 "hotfix 0.9-m1" 0.9-m1 0.9-m1 "suite stable"
-conf;                                                   script_version 0.9.1-beta1;   makepackage
-expect_build A6 "beta 0.9.1-beta1" 0.9.1~beta1 0.9.1-beta1 "suite prerelease"
-conf;                                                   script_version 0.9.1-RC2;     makepackage
-expect_build A7 "release candidate 0.9.1-RC2" 0.9.1~rc2 0.9.1-RC2 "suite prerelease"
-conf DEB_REVISION=2;                                    script_version 0.9.1-beta2;   makepackage
-expect_build A8 "beta 0.9.1-beta2, DEB_REVISION 2" 0.9.1~beta2-2 0.9.1-beta2-2 "suite prerelease"
-conf;                                                   script_version 0.9-dev;       makepackage
-expect_build A9 "development version 0.9-dev" 0.9-dev 0.9-dev "suite stable"
-conf DEB_REVISION=x;                                    script_version 0.9;           makepackage
+expect_build A3 "DEB_REVISION 3" 5.9-3 5.9-3 "suite stable"
+conf DEB_REVISION=3;                                                                  makepackage 5.9.2
+expect_build A4 "argument 5.9.2: package and scripts, DEB_REVISION ignored" 5.9.2 5.9.2 "suite stable"
+conf;                                                                                 makepackage 5.9.3-beta1
+expect_build A4 "argument 5.9.3-beta1: pre-release in package and scripts" 5.9.3~beta1 5.9.3-beta1 "suite prerelease"
+conf;                                                   script_version 5.9-m1;        makepackage
+expect_build A5 "hotfix 5.9-m1" 5.9-m1 5.9-m1 "suite stable"
+conf;                                                   script_version 5.9.1-beta1;   makepackage
+expect_build A6 "beta 5.9.1-beta1" 5.9.1~beta1 5.9.1-beta1 "suite prerelease"
+conf;                                                   script_version 5.9.1-RC2;     makepackage
+expect_build A7 "release candidate 5.9.1-RC2" 5.9.1~rc2 5.9.1-RC2 "suite prerelease"
+conf DEB_REVISION=2;                                    script_version 5.9.1-beta2;   makepackage
+expect_build A8 "beta 5.9.1-beta2, DEB_REVISION 2" 5.9.1~beta2-2 5.9.1-beta2-2 "suite prerelease"
+conf;                                                   script_version 5.9-dev;       makepackage
+expect_build A9 "development version 5.9-dev" 5.9-dev 5.9-dev "suite stable"
+conf DEB_REVISION=x;                                    script_version 5.9;           makepackage
 expect_error A10 "DEB_REVISION x" "DEB_REVISION has to be a number"
-conf;                                                   script_version 0.9.1-alpha1;  makepackage
-expect_error A11 "alpha 0.9.1-alpha1: a beta is the first pre-release" "Error: alphas aren't supported"
-conf;                                                                                 makepackage 0.9.1-Alpha2
-expect_error A12 "argument 0.9.1-Alpha2: a beta is the first pre-release" "Error: alphas aren't supported"
+conf;                                                   script_version 5.9.1-alpha1;  makepackage
+expect_error A11 "alpha 5.9.1-alpha1: a beta is the first pre-release" "Error: alphas aren't supported"
+conf;                                                                                 makepackage 5.9.1-Alpha2
+expect_error A12 "argument 5.9.1-Alpha2: a beta is the first pre-release" "Error: alphas aren't supported"
 
 echo ""
 echo "Build of a fix branch without --fix"
-conf;                                                   script_version 0.8-m_972;     makepackage
-expect_build B1 "VERSION 0.8-m_972" 0.8-m-972 0.8-m_972 "suite stable" "^Warning: 0.8-m-972 is a build of a fix branch"
+conf;                                                   script_version 5.8-m_972;     makepackage
+expect_build B1 "VERSION 5.8-m_972" 5.8-m-972 5.8-m_972 "suite stable" "^Warning: 5.8-m-972 is a build of a fix branch"
 conf;                                                                                 makepackage --no-repo
-expect_build B2 "VERSION 0.8-m_972 --no-repo" 0.8-m-972 0.8-m_972 "not added"
+expect_build B2 "VERSION 5.8-m_972 --no-repo" 5.8-m-972 5.8-m_972 "not added"
 
 FIX_REPO="in no suite, \./repo/fixes"
 echo ""
 echo "Fixes: the release in VERSION picks the base"
-conf;                                                   script_version 0.8-m_972;     makepackage --fix 1
-expect_build C1 "VERSION 0.8-m_972 --fix 1: base only on the Pages branch, 0.8.1~rc1 ignored" \
-    0.8-12+m972.1 0.8-m_972 "$FIX_REPO/m_972/raspibackup_0.8-12\+m972.1_all.deb"
+conf;                                                   script_version 5.8-m_972;     makepackage --fix 1
+expect_build C1 "VERSION 5.8-m_972 --fix 1: base only on the Pages branch, 5.8.1~rc1 ignored" \
+    5.8-12+m972.1 5.8-m_972 "$FIX_REPO/m_972/raspibackup_5.8-12\+m972.1_all.deb"
 conf VERSION_RASPIBACKUP=0.7.5-m_972;                                                 makepackage --fix 2
 expect_build C2 "VERSION 0.7.5-m_972 --fix 2: not 0.7.5.1 or 0.7.50, older than newest" \
-    0.7.5-m1+m972.2 0.7.5-m_972 "$FIX_REPO/m_972/" "^Note: The fix is based on 0.7.5-m1, the newest release is 0.8-12"
+    0.7.5-m1+m972.2 0.7.5-m_972 "$FIX_REPO/m_972/" "^Note: The fix is based on 0.7.5-m1, the newest release is 5.8-12"
 conf VERSION_RASPIBACKUP=0.7.4-m_972;                                                 makepackage --fix 1
 expect_build C3 "VERSION 0.7.4-m_972 --fix 1: base without revision gets -0" \
     0.7.4-0+m972.1 0.7.4-m_972 "$FIX_REPO/m_972/" "^Note: The fix is based on 0.7.4,"
 conf VERSION_RASPIBACKUP=0.7.6-m_972;                                                 makepackage --fix 1
 expect_build C4 "VERSION 0.7.6-m_972 --fix 1: base only in the local repository" \
     0.7.6-0+m972.1 0.7.6-m_972 "$FIX_REPO/m_972/" "^Note: The fix is based on 0.7.6,"
-conf VERSION_RASPIBACKUP=0.9-m_972;                                                   makepackage --fix 1
-expect_error C5 "VERSION 0.9-m_972 --fix 1: 0.9 is only a pre-release" \
-    "Error: Release 0.9 of VERSION 0.9-m_972 isn't published"
-grep -qE "Published releases: 0.7.4 0.7.5 0.7.5-1 0.7.5-m1 .*0.8-12" <<< "$OUT" \
+conf VERSION_RASPIBACKUP=5.9-m_972;                                                   makepackage --fix 1
+expect_error C5 "VERSION 5.9-m_972 --fix 1: 5.9 is only a pre-release" \
+    "Error: Release 5.9 of VERSION 5.9-m_972 isn't published"
+grep -qE "Published releases: 0.7.4 0.7.5 0.7.5-1 0.7.5-m1 .*5.8-12" <<< "$OUT" \
     && ok C5 "lists the published releases" || fail C5 "lists the published releases" "list missing or wrong"
-conf DEB_REVISION=5;                                    script_version 0.8-m_972;     makepackage --fix 3
-expect_build C6 "VERSION 0.8-m_972, DEB_REVISION 5 --fix 3: revision ignored" \
-    0.8-12+m972.3 0.8-m_972 "$FIX_REPO/m_972/raspibackup_0.8-12\+m972.3_all.deb"
+conf DEB_REVISION=5;                                    script_version 5.8-m_972;     makepackage --fix 3
+expect_build C6 "VERSION 5.8-m_972, DEB_REVISION 5 --fix 3: revision ignored" \
+    5.8-12+m972.3 5.8-m_972 "$FIX_REPO/m_972/raspibackup_5.8-12\+m972.3_all.deb"
 mkdir -p "$SRC/build/repo/fixes/m_972"
-touch "$SRC/build/repo/fixes/m_972/raspibackup_0.8-12+m972.1_all.deb"
+touch "$SRC/build/repo/fixes/m_972/raspibackup_5.8-12+m972.1_all.deb"
 conf;                                                                                 makepackage --fix 1
-expect_error C7 "VERSION 0.8-m_972 --fix 1, try 1 exists" "Error: Try 1 of m_972 exists already"
+expect_error C7 "VERSION 5.8-m_972 --fix 1, try 1 exists" "Error: Try 1 of m_972 exists already"
 rm -rf "$SRC/build/repo/fixes"
-conf VERSION_RASPIBACKUP=0.8-m_1001;                                                  makepackage --fix 1
-expect_build C8 "VERSION 0.8-m_1001 --fix 1: other branch" \
-    0.8-12+m1001.1 0.8-m_1001 "$FIX_REPO/m_1001/raspibackup_0.8-12\+m1001.1_all.deb"
+conf VERSION_RASPIBACKUP=5.8-m_1001;                                                  makepackage --fix 1
+expect_build C8 "VERSION 5.8-m_1001 --fix 1: other branch" \
+    5.8-12+m1001.1 5.8-m_1001 "$FIX_REPO/m_1001/raspibackup_5.8-12\+m1001.1_all.deb"
 
 echo ""
 echo "Wrong use of --fix"
-conf;                                                   script_version 0.8;           makepackage --fix 1
-expect_error D1 "VERSION 0.8 --fix 1" "Error: --fix requires VERSION of a fix branch"
-conf;                                                   script_version 0.8-m_972;     makepackage --fix 1 0.8.5
-expect_error D2 "--fix 1 with version argument 0.8.5" "Error: --fix computes the version"
+conf;                                                   script_version 5.8;           makepackage --fix 1
+expect_error D1 "VERSION 5.8 --fix 1" "Error: --fix requires VERSION of a fix branch"
+conf;                                                   script_version 5.8-m_972;     makepackage --fix 1 5.8.5
+expect_error D2 "--fix 1 with version argument 5.8.5" "Error: --fix computes the version"
 for try in 0 abc ""; do
     if [[ -n "$try" ]]; then makepackage --fix "$try"; else makepackage --fix; fi
     expect_error D3 "--fix '${try}'" "Error: --fix requires the number of the try"
@@ -305,23 +305,23 @@ conf;                                                   script_version 0.7.6;   
 expect_build E1 "0.7.6 is in the local repository" 0.7.6 0.7.6 "suite stable" "^Warning: 0.7.6 is already in"
 conf;                                                   script_version 0.7.5-2;       makepackage
 expect_build E2 "0.7.5-2 is lower than 0.7.6" 0.7.5-2 0.7.5-2 "suite stable" "^Warning: 0.7.5-2 is lower than 0.7.6 in suite stable"
-conf;                                                   script_version 0.8.1-rc2;     makepackage
-expect_build E3 "0.8.1-rc2 is lower than 0.9~beta1" 0.8.1~rc2 0.8.1-rc2 "suite prerelease" "^Warning: 0.8.1~rc2 is lower than 0.9~beta1 in suite prerelease"
+conf;                                                   script_version 5.8.1-rc2;     makepackage
+expect_build E3 "5.8.1-rc2 is lower than 5.9~beta1" 5.8.1~rc2 5.8.1-rc2 "suite prerelease" "^Warning: 5.8.1~rc2 is lower than 5.9~beta1 in suite prerelease"
 conf;                                                   script_version 0.7.7;         makepackage
-expect_build E4 "0.7.7, the higher pre-release 0.9~beta1 is in another suite" 0.7.7 0.7.7 "suite stable"
+expect_build E4 "0.7.7, the higher pre-release 5.9~beta1 is in another suite" 0.7.7 0.7.7 "suite stable"
 
 echo ""
 echo "Published versions aren't built again (Pages branch)"
 conf;                                                   script_version 0.7.5;         makepackage
 expect_error G1 "0.7.5 is published" "Error: 0.7.5 is already published"
-conf DEB_REVISION=12;                                   script_version 0.8;           makepackage
-expect_error G2 "0.8-12 (DEB_REVISION 12) is published" "Error: 0.8-12 is already published"
-conf DEB_REVISION=13;                                   script_version 0.8;           makepackage
-expect_build G3 "0.8-13 (DEB_REVISION 13) isn't published" 0.8-13 0.8-13 "suite stable"
+conf DEB_REVISION=12;                                   script_version 5.8;           makepackage
+expect_error G2 "5.8-12 (DEB_REVISION 12) is published" "Error: 5.8-12 is already published"
+conf DEB_REVISION=13;                                   script_version 5.8;           makepackage
+expect_build G3 "5.8-13 (DEB_REVISION 13) isn't published" 5.8-13 5.8-13 "suite stable"
 conf;                                                   script_version 0.7.5;         makepackage --no-repo
 expect_build G4 "0.7.5 with --no-repo: not added, not refused" 0.7.5 0.7.5 "not added"
-conf;                                                   script_version 0.8.1-rc1;     makepackage
-expect_error G5 "pre-release 0.8.1~rc1 is published" "Error: 0.8.1~rc1 is already published"
+conf;                                                   script_version 5.8.1-rc1;     makepackage
+expect_error G5 "pre-release 5.8.1~rc1 is published" "Error: 5.8.1~rc1 is already published"
 
 echo ""
 echo "Order of fixes (dpkg --compare-versions)"
@@ -330,8 +330,8 @@ expect_order F2 0.7.5-1 0.7.5-1+m972.1 0.7.5-2
 expect_order F3 0.7.5-m1 0.7.5-m1+m972.1 0.7.5-m1+m972.2 0.7.5-m2
 expect_order F4 0.7.5-m1+m972.9 0.7.5-m1+m972.10
 expect_order F5 0.7.5-m9+m972.1 0.7.5-m10
-expect_order F6 0.8-12+m972.1 0.8-13 0.8-m1 0.8.1~beta1 0.8.1~rc1 0.8.1
-expect_order F7 0.7.5-m1+m972.2 0.7.6~beta1 0.7.6 0.8-12
+expect_order F6 5.8-12+m972.1 5.8-13 5.8-m1 5.8.1~beta1 5.8.1~rc1 5.8.1
+expect_order F7 0.7.5-m1+m972.2 0.7.6~beta1 0.7.6 5.8-12
 
 echo ""
 if (( FAILED )); then

@@ -177,26 +177,26 @@ DEPRECATED=""
 
 # --- minor fixes (DEB_REVISION) of the installed version aren't reported
 
-INSTALLED="0.8.2"; STABLE="0.8.2 0.8.2-1"; PRE_RELEASE=""; CANDIDATE="0.8.2-1"; DEPRECATED=""
+INSTALLED="5.8.2"; STABLE="5.8.2 5.8.2-1"; PRE_RELEASE=""; CANDIDATE="5.8.2-1"; DEPRECATED=""
 check "minor fix not reported"
 
-INSTALLED="0.8.2-1"; STABLE="0.8.2 0.8.2-1 0.8.2-2"; CANDIDATE="0.8.2-2"
+INSTALLED="5.8.2-1"; STABLE="5.8.2 5.8.2-1 5.8.2-2"; CANDIDATE="5.8.2-2"
 check "next minor fix not reported"
 
-INSTALLED="0.8.2-m1"; STABLE="0.8.2 0.8.2-m1 0.8.2-m1-1"; CANDIDATE="0.8.2-m1-1"
+INSTALLED="5.8.2-m1"; STABLE="5.8.2 5.8.2-m1 5.8.2-m1-1"; CANDIDATE="5.8.2-m1-1"
 check "minor fix of hotfix not reported"
 
-INSTALLED="0.8.1"; STABLE="0.8.1 0.8.2 0.8.2-1"; CANDIDATE="0.8.2-1"
-check "older release gets latest minor fix" "$U 0.8.2-1 0.8.1"
+INSTALLED="5.8.1"; STABLE="5.8.1 5.8.2 5.8.2-1"; CANDIDATE="5.8.2-1"
+check "older release gets latest minor fix" "$U 5.8.2-1 5.8.1"
 
-INSTALLED="0.8.2-1"; STABLE="0.8.2 0.8.2-1 0.8.2-m1"; CANDIDATE="0.8.2-m1"
-check "hotfix after minor fix reported" "$U 0.8.2-m1 0.8.2-1"
+INSTALLED="5.8.2-1"; STABLE="5.8.2 5.8.2-1 5.8.2-m1"; CANDIDATE="5.8.2-m1"
+check "hotfix after minor fix reported" "$U 5.8.2-m1 5.8.2-1"
 
-INSTALLED="0.8.2"; STABLE="0.8.2 0.8.2-1"; CANDIDATE="0.8.2-1"; DEPRECATED="0.8.2"
-check "minor fix reported if installed version deprecated" "$U 0.8.2-1 0.8.2"
+INSTALLED="5.8.2"; STABLE="5.8.2 5.8.2-1"; CANDIDATE="5.8.2-1"; DEPRECATED="5.8.2"
+check "minor fix reported if installed version deprecated" "$U 5.8.2-1 5.8.2"
 DEPRECATED=""
 
-INSTALLED="0.8.3~beta1"; STABLE="0.8.2"; PRE_RELEASE="0.8.3~beta1 0.8.3~beta1-1"; CANDIDATE="0.8.2"
+INSTALLED="5.8.3~beta1"; STABLE="5.8.2"; PRE_RELEASE="5.8.3~beta1 5.8.3~beta1-1"; CANDIDATE="5.8.2"
 check "beta tester: minor fix of beta not reported"
 
 # --- reminder: reported UPDATE_REMINDER_MAX times per version

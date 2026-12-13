@@ -269,9 +269,11 @@ It needs neither the package nor network access:
 | 3 | restores the extensions and the configuration; the configuration of the package is kept as `raspiBackup.conf.package` |
 | 4 | restores the systemd units or the cron file and enables the timer again if it was enabled |
 
-After the revert, raspiBackup is again an installation without apt and runs as before the migration. Like
-every installation without apt, it reports at the start of every run that it should be migrated (`RBK0367W`),
-because `published/` announces the package. A migrated installation never gets this message.
+After the revert, raspiBackup is again an installation without apt and runs the version saved before the
+migration. It reports at the start of every run that it should be migrated (`RBK0367W`) only if the saved
+version already contains this message. An older version only reports the new version of its properties file
+(see [Installations without apt](#29-installations-without-apt)), `sudo raspiBackup -U` installs one with the
+message. A migrated installation never gets this message.
 
 Uninstall:
 
@@ -686,7 +688,7 @@ replaces it. The configuration is kept, new options are added.
 
 - The developer published a new try: run the same command again, it installs the newest try.
   If there is none, it reports `RBI0062I: Fix ... is already installed`.
-- The tester fix is based on an older release than the one installed, e.g. on 0.7.5 while 0.8 is
+- The tester fix is based on an older release than the one installed, e.g. on 0.7.5 while 5.8 is
   installed: `-F` asks before it installs the older version (`RBI0061W`).
 
 Check what's installed:
@@ -706,7 +708,7 @@ sudo raspiBackupConfig -R      # or menu M3, P2
 at this version. It asks before, because the tester fix is held (`RBI0051W`), answer with yes. Tell the
 developer what doesn't work. A newer try is installed with `-F m_972` again.
 
-If you had a newer release before the tester fix, e.g. 0.8 and a tester fix based on 0.7.5, `-R` installs 0.7.5.
+If you had a newer release before the tester fix, e.g. 5.8 and a tester fix based on 0.7.5, `-R` installs 0.7.5.
 `-U` (menu M3, P1) installs the newest release again.
 
 #### The tester fix is released: update
@@ -732,7 +734,8 @@ index of the last refresh.
 
 | Installed | Available in the repository | Reported | Message |
 |-----------|-----------------------------|----------|---------|
-| raspiBackup without apt, also after the migration was reverted (`-M`) | - | yes, every run | `RBK0367W` migrate to the package |
+| raspiBackup without apt, a version with `RBK0367W`, also after the migration was reverted (`-M`) | - | yes, every run | `RBK0367W` migrate to the package |
+| raspiBackup without apt, an older version, also the one restored by `-M` | newer version in its properties file | yes, at most 3 times | `RBK0080I`, `sudo raspiBackup -U` installs the version with `RBK0367W` |
 | release or hotfix | newer release or hotfix | yes, at most 3 times per new version, a newer one starts again | `RBK0080I`, update with `-U` or M3 P1 |
 | release or hotfix | minor fix of the installed version, e.g. `0.7.5` -> `0.7.5-1` | no, `apt-get upgrade` installs it | - |
 | release or hotfix | beta newer than the latest release | yes, at most 3 times per beta, a newer one starts again | `RBK0168I`, install with `-p` or M3 P3 |
@@ -850,9 +853,9 @@ commit locally, only pushing is skipped.
 `makePackage.sh --dry-run` only knows the versions in the local `build/repo/`. The published ones are
 shown by `build/publishRepo.sh --dry-run` or `--list`.
 
-A fix branch build like `0.8.1-m-972` is dangerous in suite `stable`: apt reads it as release
-`0.8.1-m` plus revision `972`, so it sorts above every hotfix `0.8.1-m1`, `0.8.1-m2`, ... Users who
-installed it never get a hotfix of `0.8.1`. So `makePackage.sh` and `buildRepo.sh` refuse to add it to a
+A fix branch build like `5.8.1-m-972` is dangerous in suite `stable`: apt reads it as release
+`5.8.1-m` plus revision `972`, so it sorts above every hotfix `5.8.1-m1`, `5.8.1-m2`, ... Users who
+installed it never get a hotfix of `5.8.1`. So `makePackage.sh` and `buildRepo.sh` refuse to add it to a
 suite. Build a fix for the tester with `--fix <try>`, see [Fix of a branch for one tester](#26-fix-of-a-branch-for-one-tester).
 
 Notes:
@@ -1045,7 +1048,7 @@ matter in which order fixes of different branches are released. Without the `-0`
 `0.7.5+m972.1` would sort above the hotfix `0.7.5-m1`.
 
 So a fix can be built for any published release, also an older one: with `VERSION="0.7.5-m_972"` the
-fix is based on 0.7.5 even if 0.8 is the newest release. For a tester on 0.8 the fix is a downgrade,
+fix is based on 0.7.5 even if 5.8 is the newest release. For a tester on 5.8 the fix is a downgrade,
 `raspiBackupConfig -F` asks before it installs it. `makePackage.sh` fails if the release isn't published
 and lists the published releases.
 
@@ -1165,8 +1168,8 @@ version as listed by `--list`, so check it with `--dry-run` first. Removing all 
 
 ```
 build/publishRepo.sh --dry-run --remove-pattern '*beta*'     # all betas
-build/publishRepo.sh --remove-pattern '0.8-*'                # 0.8-1, 0.8-2, ... but not 0.8 and 0.8.1
-build/publishRepo.sh --remove-pattern '0.8.1~*'              # all pre-releases of 0.8.1
+build/publishRepo.sh --remove-pattern '5.8-*'                # 5.8-1, 5.8-2, ... but not 5.8 and 5.8.1
+build/publishRepo.sh --remove-pattern '5.8.1~*'              # all pre-releases of 5.8.1
 ```
 
 The packages are removed and the indices re-signed in the same commit on `gh-pages`, so the
@@ -1183,14 +1186,21 @@ git log --format='%cd %b' FETCH_HEAD    # afterwards: "Versions:" and "Removed:"
 ### 2.9 Installations without apt
 
 Installations with `raspiBackupInstallUI.sh` or `install.sh` don't know the apt repository. They
-read `published/` on `master`: `raspiBackup.properties` for new versions, `raspiBackup.sh` for
-`raspiBackup.sh -U` and `raspiBackupInstallUI.sh` for the update of the installer. To bring them
-to the package (see [Migrate an installation without apt](#16-migrate-an-installation-without-apt)),
-publish the current code there once after the first package release, and with every release
+read `raspiBackup.properties` for new versions, `raspiBackup.sh` for `raspiBackup.sh -U` and
+`raspiBackupInstallUI.sh` for the update of the installer, from one of two places. The address is
+built into every installed version, so both places have to be kept up to date:
+
+| Installed version | Reads from |
+|-------------------|------------|
+| 0.7.0 - 0.7.3.1 | `https://www.linux-tips-and-tricks.de/raspiBackup/` |
+| 0.7.4 and later | `published/` on `master` (`https://raw.githubusercontent.com/framps/raspiBackup/master/published/`) |
+
+To bring them to the package (see [Migrate an installation without apt](#16-migrate-an-installation-without-apt)),
+publish the current code in both places once after the first package release, and with every release
 which should be announced to them:
 
 ```
-# 1. Use a version higher than the ones of the installations without apt (0.7.4.1, e.g. 0.7.5):
+# 1. Use a version higher than the ones of the installations without apt (0.7.4.2, e.g. 0.7.5):
 #    VERSION in raspiBackup.sh and VERSION in properties/raspiBackup.properties. Commit and push them.
 #    publish.sh inserts VERSION of raspiBackup.sh into raspiBackupInstallUI.sh and as
 #    VERSION_INSTALLER into the properties, it's higher than the installer 0.5.1 out there.
@@ -1198,12 +1208,20 @@ which should be announced to them:
 # 2. Publish raspiBackup.sh, raspiBackupConfig.sh (also as raspiBackupInstallUI.sh),
 #    the config templates and raspiBackup.properties into published/ and commit them on master
 ./publish.sh master
+
+# 3. Copy published/raspiBackup.sh and published/raspiBackup.properties to the website, for 0.7.0 - 0.7.3.1.
+#    Copy the published files, not the sources: only they have $Sha1$ and $Date$ replaced.
+#    DEPLOYMENT_LOCATION of Makefile.env is the beta directory, not this one.
 ```
+
+The properties file announces a new version with `VERSION`. `DEPRECATED` reaches only one version per
+place: up to 0.7.4.2 raspiBackup compares its version with the whole value, so a list of versions
+matches none.
 
 Then
 
 - `raspiBackup.sh` reports the new version and `raspiBackup.sh -U` installs the current
-  `raspiBackup.sh`. Without the package it reports at the start of every run how to migrate (RBK0367W)
+  `raspiBackup.sh`, 0.7.0 - 0.7.3.1 from the website. Without the package it reports at the start of every run how to migrate (RBK0367W)
   and `-U` shows the same instead of updating.
 - `raspiBackupInstallUI.sh` offers the update of the installer. The updated installer is
   `raspiBackupConfig` and offers the migration at its start and in the update menu.
@@ -1256,7 +1274,7 @@ key) and installs, updates, reverts and uninstalls them with apt, `raspiBackupIn
   and the check looks like an error of `raspiBackupConfig` (e.g. `RBI0004E`).
 - Only committed changes are tested, the test fetches the commit to test from the local git
   repository. Push them and pull them on the test system first.
-- It takes about 30 minutes on a CM4. The work directory needs only a few MB in `/var/tmp`
+- It takes about 30 minutes on a Raspberry Pi 4. The work directory needs only a few MB in `/var/tmp`
   (`-w` selects another directory, `/tmp` is a small tmpfs on Debian 13).
 
 #### Run it
@@ -1422,8 +1440,8 @@ sudo useTestRepo off                                                          # 
   called directly afterwards. `install` installs only this copy, e.g. on a system switched before.
 - `on` and `refresh` update the package index of the repository and remove
   `/var/lib/raspiBackup/package.index`, so the next backup of raspiBackup updates the index too and
-  reports the news at once. raspiBackupConfig 0.8 and older update the index only once a day, call
-  them with `-f`.
+  reports the news at once. An older raspiBackupConfig updates the index only once a day, call
+  it with `-f`.
 - `off` switches back to `https://framps.github.io/raspiBackup` and needs no build machine. A test
   version newer than the latest published release is replaced by that release and its hold is removed.
   Finally it removes `/usr/local/sbin/useTestRepo`, nothing of the test is left.
