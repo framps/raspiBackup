@@ -827,8 +827,12 @@ build/release.sh -n               # while testing: DEB_REVISION + 1 first, e.g. 
 ```
 
 apt installs only a new version, so a rebuild of the same version isn't installed on a test system.
-`-r` increases `DEB_REVISION` in `settings.conf` before building, then `sudo raspiBackupConfig -U`
+`-n` increases `DEB_REVISION` in `settings.conf` before building, then `sudo raspiBackupConfig -U`
 installs the rebuild. Empty `DEB_REVISION` again for the next release.
+
+`makePackage.sh` refuses to build a version which is already published on the Pages branch, also
+in a dry run: systems which installed it would never get the rebuild. A version only in the local
+`repo/` wasn't published yet and can be built again, `--no-repo` builds any version.
 
 #### Check before building and publishing
 

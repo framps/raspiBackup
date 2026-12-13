@@ -311,6 +311,19 @@ conf;                                                   script_version 0.7.7;   
 expect_build E4 "0.7.7, the higher pre-release 0.9~beta1 is in another suite" 0.7.7 0.7.7 "suite stable"
 
 echo ""
+echo "Published versions aren't built again (Pages branch)"
+conf;                                                   script_version 0.7.5;         makepackage
+expect_error G1 "0.7.5 is published" "Error: 0.7.5 is already published"
+conf DEB_REVISION=12;                                   script_version 0.8;           makepackage
+expect_error G2 "0.8-12 (DEB_REVISION 12) is published" "Error: 0.8-12 is already published"
+conf DEB_REVISION=13;                                   script_version 0.8;           makepackage
+expect_build G3 "0.8-13 (DEB_REVISION 13) isn't published" 0.8-13 0.8-13 "suite stable"
+conf;                                                   script_version 0.7.5;         makepackage --no-repo
+expect_build G4 "0.7.5 with --no-repo: not added, not refused" 0.7.5 0.7.5 "not added"
+conf;                                                   script_version 0.8.1-rc1;     makepackage
+expect_error G5 "pre-release 0.8.1~rc1 is published" "Error: 0.8.1~rc1 is already published"
+
+echo ""
 echo "Order of fixes (dpkg --compare-versions)"
 expect_order F1 0.7.5 0.7.5-0+m972.1 0.7.5-0+m972.2 0.7.5-1
 expect_order F2 0.7.5-1 0.7.5-1+m972.1 0.7.5-2

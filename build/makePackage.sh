@@ -96,6 +96,13 @@ highest_published_releases_list() { # all published releases without pre-release
     done | sort -V | tr '\n' ' '
 }
 
+# a published version is never built again: systems which installed it would never get the rebuild, apt installs only
+# a new version. Only the Pages branch counts, a version only in the local repository wasn't published yet
+published_on_pages() { # version - 0: published, 1: not published, 2: the Pages branch can't be fetched
+    git -C "$GITSRC" fetch -q "${PAGES_REMOTE:-origin}" "${PAGES_BRANCH:-gh-pages}" 2>/dev/null || return 2
+    git -C "$GITSRC" ls-tree -r --name-only --full-tree FETCH_HEAD pool 2>/dev/null | grep -q -F "/${PACKAGE_NAME}_${1}_"
+}
+
 
 # all paths are relative to this directory, the script can be called from any directory
 cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
@@ -363,6 +370,18 @@ if [[ -n "$FIX_TRY" ]]; then
     if [[ -f "$fix_file" ]]; then
         echo "Error: Try $FIX_TRY of $fix_branch exists already ($fix_file). Use a higher try." >&2
         exit 1
+    fi
+fi
+
+if [[ -z "$fix_branch" ]] && (( UPDATE_REPO )); then
+    published_rc=0
+    published_on_pages "$VERSION" || published_rc=$?
+    if (( published_rc == 0 )); then
+        echo "Error: $VERSION is already published. Systems which installed it would never get a rebuild." >&2
+        echo "       Increase DEB_REVISION in settings.conf (release.sh -n does it) or the version." >&2
+        exit 1
+    elif (( published_rc == 2 )); then
+        echo "Warning: The Pages branch can't be fetched, it's not checked whether $VERSION is already published."
     fi
 fi
 
