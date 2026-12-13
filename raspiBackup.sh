@@ -4422,7 +4422,7 @@ function downloadPropertiesFile() {
 			local statsURL="$MYSTATSURL/raspiBackup.properties?version=$VERSION&type=$type&mode=$mode&keep=$keep&func=$func&srs=$srs&os=$os"
 		fi
 
-		# the package gets new and deprecated versions from the signed apt repository, see reportPackageNews
+		# the package gets new versions from the signed apt repository, a deprecated one is removed there, see reportPackageNews
 		if isPackageInstalled; then
 			logItem "Package installed, $downloadURL not needed"
 		else
@@ -4473,7 +4473,7 @@ function isVersionDeprecated() { # versionNumber
 
 	local rc=1	# no/failure
 
-	if isPackageInstalled; then	# marked in the apt repository, read by reportPackageNews
+	if isPackageInstalled; then	# removed from the apt repository, see reportPackageNews
 		isPackageVersionDeprecated "$1" && rc=0
 	elif isVersionInList "$1" "$DEPRECATED_PROPERTY"; then
 		rc=0
@@ -6543,30 +6543,22 @@ function withoutDebianRevision() { # version - version without the Debian revisi
 	sed -E 's/-[0-9]+$//' <<< "$1"
 }
 
-# Versions marked as deprecated in the signed apt repository: field 'Deprecated: yes' of the package index,
-# set by build/scripts/buildRepo.sh for DEPRECATED of build/settings.conf. apt-cache shows the record of the repository
-# also for the installed version. A version not in the repository (fix of a branch, -F) is never deprecated.
-function deprecatedPackageVersions() {
-	apt-cache show "$PACKAGE_NAME" 2>>"$LOG_FILE" \
-		| awk 'BEGIN { RS = "" } { v = ""; d = 0; n = split($0, line, "\n")
-			for (i = 1; i <= n; i++) { if (line[i] ~ /^Version: /) v = substr(line[i], 10); if (line[i] ~ /^Deprecated: *yes *$/) d = 1 }
-			if (d && v != "") print v }' | sort -u
+# A version with a severe bug is removed from the signed apt repository (build/publishRepo.sh --remove), so the installed
+# version is deprecated if the package index doesn't list it any more. Never deprecated: a fix of a branch for one tester
+# (-F, e.g. 0.7.5-m1+m972.1), it's in no suite, a pre-release older than a release, it's outdated and the release is
+# reported at every run, and any version if the index lists no version at all, e.g. it was never updated.
+function withdrawnPackageVersion() { # installed stableVersions preReleaseVersions - the installed version if it was removed
+	local installed="$1" listed
+	listed="$(printf '%s\n%s\n' "$2" "$3" | grep -v '^$')"
+	[[ -z "$installed" || -z "$listed" ]] && return
+	[[ "$installed" =~ \+m[0-9]+\.[0-9]+$ ]] && return
+	grep -qxF -- "$installed" <<< "$listed" && return
+	[[ -n "$(preReleaseKind "$installed")" && -n "$(highestVersion "$installed" <<< "$2")" ]] && return
+	echo "$installed"
 }
 
-function isPackageVersionDeprecated() { # version - true if marked as deprecated in the apt repository, see reportPackageNews
-	[[ -n "$1" ]] && grep -qxF -- "$1" <<< "$DEPRECATED_PACKAGE_VERSIONS"
-}
-
-function withoutDeprecatedVersions() { # versions read from stdin which aren't marked as deprecated in the apt repository
-	local version
-	while read -r version; do
-		[[ -z "$version" ]] && continue
-		if isPackageVersionDeprecated "$version"; then
-			logItem "Ignoring deprecated version $version"
-			continue
-		fi
-		echo "$version"
-	done
+function isPackageVersionDeprecated() { # version - true if it's the installed version and was removed from the apt repository, see reportPackageNews
+	[[ -n "$1" && "$1" == "$DEPRECATED_PACKAGE_VERSION" ]]
 }
 
 function versionsLowerThan() { # version - versions read from stdin which are lower than version
@@ -6606,7 +6598,7 @@ function updatePackageReminder() { # version [file] - true if the version should
 }
 
 # Reports new versions in the apt repository, used if raspiBackup is installed as Debian package.
-# Versions marked as deprecated in the apt repository are never reported (DEPRECATED of build/settings.conf).
+# Versions with a severe bug are removed from the apt repository, so they are never reported.
 # Minor fixes of the installed version (0.7.5 -> 0.7.5-1) aren't reported, apt upgrade installs them.
 #   - releases and hotfixes in suite stable for all users, also for the tester of a fix of a branch
 #     (raspiBackupConfig -F, e.g. 0.7.5-m1+m972.1). The fixes are in no suite, so they are never reported.
@@ -6645,24 +6637,26 @@ function reportPackageNews() {
 	candidate="$(apt-cache policy "$PACKAGE_NAME" 2>>"$LOG_FILE" | awk '$1 == "Candidate:" { print $2 }')"
 	stableVersions="$(packageSuiteVersions "$PACKAGE_SUITE")"
 	preReleaseVersions="$(packageSuiteVersions "$PACKAGE_PRE_RELEASE_SUITE")"
-	DEPRECATED_PACKAGE_VERSIONS="$(deprecatedPackageVersions)"	# also used by isVersionDeprecated after the news
-	logItem "deprecated: ${DEPRECATED_PACKAGE_VERSIONS//$'\n'/ }"
+	DEPRECATED_PACKAGE_VERSION="$(withdrawnPackageVersion "$installed" "$stableVersions" "$preReleaseVersions")"	# also used by isVersionDeprecated after the news
+	logItem "deprecated: $DEPRECATED_PACKAGE_VERSION"
 
-	if grep -qxF -- "$installed" <<< "$preReleaseVersions"; then
+	# a pre-release removed from the repository because of a severe bug is still one, it's reverted to the release with -S
+	if grep -qxF -- "$installed" <<< "$preReleaseVersions" \
+		|| [[ -n "$(preReleaseKind "$installed")" && "$installed" == "$DEPRECATED_PACKAGE_VERSION" ]]; then
 		isPreReleaseTester=1
 		# a new release first, pre-releases only if there is none: newer betas and rcs. raspiBackupConfig P3 offers the most current pre-release
-		update="$(withoutDeprecatedVersions <<< "$stableVersions" | highestVersion "$installed")"
+		update="$(highestVersion "$installed" <<< "$stableVersions")"
 		if [[ -z "$update" ]]; then
-			update="$(reportedPreReleases "$installed" <<< "$preReleaseVersions" | withoutDeprecatedVersions | highestVersion "$installed")"
+			update="$(reportedPreReleases "$installed" <<< "$preReleaseVersions" | highestVersion "$installed")"
 			# a pre-release only if it's the newest one, apt upgrade installs the newest one
-			newestPreRelease="$(withoutDeprecatedVersions <<< "$preReleaseVersions" | highestVersion "$installed")"
+			newestPreRelease="$(highestVersion "$installed" <<< "$preReleaseVersions")"
 			if [[ -n "$update" && "$update" != "$newestPreRelease" ]]; then
 				logItem "Not reporting $update, the newer pre-release $newestPreRelease isn't reported"
 				update=""
 			fi
 		fi
 	else
-		update="$(withoutDeprecatedVersions <<< "$stableVersions" | highestVersion "$installed")"
+		update="$(highestVersion "$installed" <<< "$stableVersions")"
 	fi
 
 	logItem "installed: $installed candidate: $candidate preReleaseTester: $isPreReleaseTester update: $update"
@@ -6698,7 +6692,7 @@ function reportPackageNews() {
 	if (( ! isPreReleaseTester )); then
 		# pre-releases older than the latest release, even a deprecated one, are outdated
 		latestRelease="$(printf '%s\n%s\n' "$installed" "$stableVersions" | highestVersion)"
-		preRelease="$(withoutDeprecatedVersions <<< "$preReleaseVersions" | highestVersion "$latestRelease")"
+		preRelease="$(highestVersion "$latestRelease" <<< "$preReleaseVersions")"
 		logItem "latest release: $latestRelease pre-release: $preRelease"
 		if [[ -n "$preRelease" ]] && ! isReportedPreRelease "$preRelease" "$installed"; then	# users of a release get betas only, no rcs
 			logItem "Not reporting pre-release $preRelease"
@@ -6717,7 +6711,7 @@ function reportPackageNews() {
 	# the same version raspiBackupConfig offers: the release for a pre-release (-S), the previous release otherwise (-R)
 	PACKAGE_REVERT_VERSION="" PACKAGE_REVERT_OPTION="" PACKAGE_REVERT_MENU=""
 	if [[ -z "$update" ]] && isVersionDeprecated "$installed"; then
-		PACKAGE_REVERT_VERSION="$(withoutDeprecatedVersions <<< "$stableVersions" | versionsLowerThan "$installed" | highestVersion)"
+		PACKAGE_REVERT_VERSION="$(versionsLowerThan "$installed" <<< "$stableVersions" | highestVersion)"
 		if (( isPreReleaseTester )); then
 			PACKAGE_REVERT_OPTION="-S" PACKAGE_REVERT_MENU="P4"
 		else
@@ -11331,7 +11325,7 @@ SKIP_FORMAT=0
 UNSUPPORTED_OPTION=""
 UPDATE_POSSIBLE=0
 VERSION_DEPRECATED=0
-DEPRECATED_PACKAGE_VERSIONS=""	# marked in the apt repository, read by reportPackageNews
+DEPRECATED_PACKAGE_VERSION=""	# installed version removed from the apt repository, set by reportPackageNews
 PACKAGE_REVERT_VERSION=""	# version without the bug of a deprecated version if there is no newer one, set by reportPackageNews
 PACKAGE_REVERT_OPTION=""	# option of raspiBackupConfig which installs it, -R or -S
 PACKAGE_REVERT_MENU=""		# item of menu M3 of raspiBackupConfig which installs it, P2 or P4

@@ -1,8 +1,9 @@
 #!/bin/bash
 #
-# Unittest of reportPackageNews: updates and pre-releases reported from the apt repository, deprecated versions ignored.
+# Unittest of reportPackageNews: updates and pre-releases reported from the apt repository.
 # apt-cache, apt-mark and dpkg-query are replaced by stubs, so neither root nor a repository is needed.
-# Deprecated versions are marked in the repository with 'Deprecated: yes', see build/makePackage.sh.
+# A version with a severe bug is removed from the repository (build/publishRepo.sh --remove): the installed version is
+# deprecated if STABLE and PRE_RELEASE don't list it.
 #
 
 # the variables set here are used by the functions of raspiBackup
@@ -24,7 +25,6 @@ HELD=0
 STABLE=""			# versions in suite stable
 PRE_RELEASE=""				# versions in suite prerelease
 CANDIDATE=""		# version 'apt upgrade' installs
-DEPRECATED=""		# versions marked 'Deprecated: yes' in the repository
 MESSAGES=()			# messages written: <msgnumber> <args>
 
 dpkg-query() {
@@ -40,13 +40,6 @@ apt-cache() {
 		madison)
 			for v in $STABLE; do echo " $PACKAGE_NAME | $v | https://example.invalid/raspiBackup stable/main all Packages"; done
 			for v in $PRE_RELEASE; do echo " $PACKAGE_NAME | $v | https://example.invalid/raspiBackup prerelease/main all Packages"; done
-			;;
-		show)
-			for v in $STABLE $PRE_RELEASE; do
-				printf 'Package: %s\nVersion: %s\n' "$PACKAGE_NAME" "$v"
-				[[ " $DEPRECATED " == *" $v "* ]] && echo "Deprecated: yes"
-				echo ""
-			done
 			;;
 		policy)
 			echo "$PACKAGE_NAME:"
@@ -75,14 +68,26 @@ check() { # description expectedMessages... - runs reportPackageNews with a fres
 	fi
 }
 
+checkDeprecated() { # description expected - expected: the installed version if it's deprecated, empty if not
+	local actual=""
+	isVersionDeprecated "$INSTALLED" && actual="$INSTALLED"
+	if [[ "$actual" != "$2" ]]; then
+		echo "Error: $1"
+		echo "       expected deprecated: '$2'"
+		echo "       actual deprecated:   '$actual'"
+		error=1
+	fi
+}
+
 U=$MSG_NEW_VERSION_AVAILABLE
 I=$MSG_NEW_PACKAGE_VERSION_INSTALL
 B=$MSG_PRE_RELEASE_AVAILABLE
 
 # --- releases and hotfixes
 
-INSTALLED="0.7.5"; HELD=0; STABLE="0.7.4 0.7.5"; PRE_RELEASE=""; CANDIDATE="0.7.5"; DEPRECATED=""
+INSTALLED="0.7.5"; HELD=0; STABLE="0.7.4 0.7.5"; PRE_RELEASE=""; CANDIDATE="0.7.5"
 check "latest release installed"
+checkDeprecated "latest release isn't deprecated" ""
 
 STABLE="0.7.4 0.7.5 0.7.5-m1"; CANDIDATE="0.7.5-m1"
 check "hotfix" "$U 0.7.5-m1 0.7.5"
@@ -90,32 +95,33 @@ check "hotfix" "$U 0.7.5-m1 0.7.5"
 STABLE="0.7.4 0.7.5 0.7.5-m1 0.7.6"; CANDIDATE="0.7.6"
 check "release" "$U 0.7.6 0.7.5"
 
-DEPRECATED="0.7.6"
-check "deprecated release isn't reported, apt upgrade would install it" "$I 0.7.5-m1 0.7.5"
+STABLE="0.7.4 0.7.5 0.7.5-m1"; CANDIDATE="0.7.5-m1"
+check "removed release isn't reported, apt installs the hotfix" "$U 0.7.5-m1 0.7.5"
 
-DEPRECATED="0.7.5-m1 0.7.6"
-check "all newer versions deprecated"
+STABLE="0.7.4 0.7.5"; CANDIDATE="0.7.5"
+check "all newer versions removed"
 
-DEPRECATED=""; INSTALLED="0.7.4"; HELD=1; STABLE="0.7.4 0.7.5"; CANDIDATE="0.7.5"
+INSTALLED="0.7.4"; HELD=1; STABLE="0.7.4 0.7.5"; CANDIDATE="0.7.5"
 check "held release" "$I 0.7.5 0.7.4"
 HELD=0
 
 # --- individual fix
 
-INSTALLED="0.7.5-m1~u972.1"; STABLE="0.7.5"; PRE_RELEASE="0.7.6~beta1"; CANDIDATE="0.7.5-m1~u972.1"
+INSTALLED="0.7.5-m1+m972.1"; STABLE="0.7.5"; PRE_RELEASE="0.7.6~beta1"; CANDIDATE="0.7.5-m1+m972.1"
 check "individual fix newer than repository, beta announced" "$B 0.7.6~beta1"
+checkDeprecated "individual fix isn't in a suite, it isn't deprecated" ""
 
-STABLE="0.7.5 0.7.5-m1"; PRE_RELEASE=""; CANDIDATE="0.7.5-m1"
-check "individual fix replaced by hotfix" "$U 0.7.5-m1 0.7.5-m1~u972.1"
+STABLE="0.7.5 0.7.5-m1 0.7.5-m2"; PRE_RELEASE=""; CANDIDATE="0.7.5-m2"
+check "individual fix replaced by hotfix" "$U 0.7.5-m2 0.7.5-m1+m972.1"
 
 # --- betas
 
 INSTALLED="0.7.5"; STABLE="0.7.5"; PRE_RELEASE="0.7.6~beta1"; CANDIDATE="0.7.5"
 check "beta announced" "$B 0.7.6~beta1"
 
-DEPRECATED="0.7.6~beta1"
-check "deprecated beta isn't announced"
-DEPRECATED=""
+PRE_RELEASE=""
+check "removed beta isn't announced"
+PRE_RELEASE="0.7.6~beta1"
 
 STABLE="0.7.5 0.7.6"; PRE_RELEASE="0.7.6~beta1"; CANDIDATE="0.7.6"
 check "beta older than release isn't announced" "$U 0.7.6 0.7.5"
@@ -123,9 +129,10 @@ check "beta older than release isn't announced" "$U 0.7.6 0.7.5"
 INSTALLED="0.7.6~beta1"; STABLE="0.7.5"; PRE_RELEASE="0.7.6~beta1 0.7.6~beta2"; CANDIDATE="0.7.6~beta2"
 check "beta tester gets newer beta" "$U 0.7.6~beta2 0.7.6~beta1"
 
-DEPRECATED="0.7.6~beta2"
-check "beta tester: deprecated beta ignored"
-DEPRECATED=""
+PRE_RELEASE="0.7.6~beta1"; CANDIDATE="0.7.6~beta1"
+check "beta tester: removed beta ignored"
+checkDeprecated "beta in the repository isn't deprecated" ""
+PRE_RELEASE="0.7.6~beta1 0.7.6~beta2"
 
 INSTALLED="0.7.6~beta2"; STABLE="0.7.5 0.7.6"; CANDIDATE="0.7.6"
 check "beta tester gets release" "$U 0.7.6 0.7.6~beta2"
@@ -162,22 +169,28 @@ checkRevert() { # description expectedVersion expectedOption expectedMenu
 	fi
 }
 
-INSTALLED="0.7.6"; STABLE="0.7.4 0.7.5 0.7.6"; PRE_RELEASE=""; CANDIDATE="0.7.6"; DEPRECATED="0.7.6"
-check "deprecated release without newer version"
-checkRevert "deprecated release is reverted to the previous release" 0.7.5 -R P2
+INSTALLED="0.7.6"; STABLE="0.7.4 0.7.5"; PRE_RELEASE=""; CANDIDATE="0.7.6"
+check "removed release without newer version"
+checkDeprecated "removed release is deprecated" "0.7.6"
+checkRevert "removed release is reverted to the previous release" 0.7.5 -R P2
 
-INSTALLED="0.7.7~beta1"; STABLE="0.7.5 0.7.6"; PRE_RELEASE="0.7.7~beta1"; CANDIDATE="0.7.7~beta1"; DEPRECATED="0.7.7~beta1 0.7.6"
-check "deprecated beta without newer version"
-checkRevert "deprecated beta is reverted to the latest release which isn't deprecated" 0.7.5 -S P4
+INSTALLED="0.7.7~beta1"; STABLE="0.7.5"; PRE_RELEASE=""; CANDIDATE="0.7.7~beta1"
+check "removed beta without newer version"
+checkDeprecated "removed beta without a release is deprecated" "0.7.7~beta1"
+checkRevert "removed beta is reverted to the latest release in the repository" 0.7.5 -S P4
 
-INSTALLED="0.7.6"; STABLE="0.7.5 0.7.6 0.7.7"; PRE_RELEASE=""; CANDIDATE="0.7.7"; DEPRECATED="0.7.6"
-check "deprecated release with newer version is updated" "$U 0.7.7 0.7.6"
+INSTALLED="0.7.6"; STABLE="0.7.5 0.7.7"; PRE_RELEASE=""; CANDIDATE="0.7.7"
+check "removed release with newer version is updated" "$U 0.7.7 0.7.6"
+checkDeprecated "removed release with newer version is deprecated" "0.7.6"
 checkRevert "no revert if there is an update" "" "" ""
-DEPRECATED=""
+
+INSTALLED="0.7.6"; STABLE=""; PRE_RELEASE=""; CANDIDATE="0.7.6"
+check "package index lists no version"
+checkDeprecated "nothing is deprecated if the package index lists no version, e.g. it was never updated" ""
 
 # --- minor fixes (DEB_REVISION) of the installed version aren't reported
 
-INSTALLED="5.8.2"; STABLE="5.8.2 5.8.2-1"; PRE_RELEASE=""; CANDIDATE="5.8.2-1"; DEPRECATED=""
+INSTALLED="5.8.2"; STABLE="5.8.2 5.8.2-1"; PRE_RELEASE=""; CANDIDATE="5.8.2-1"
 check "minor fix not reported"
 
 INSTALLED="5.8.2-1"; STABLE="5.8.2 5.8.2-1 5.8.2-2"; CANDIDATE="5.8.2-2"
@@ -192,9 +205,8 @@ check "older release gets latest minor fix" "$U 5.8.2-1 5.8.1"
 INSTALLED="5.8.2-1"; STABLE="5.8.2 5.8.2-1 5.8.2-m1"; CANDIDATE="5.8.2-m1"
 check "hotfix after minor fix reported" "$U 5.8.2-m1 5.8.2-1"
 
-INSTALLED="5.8.2"; STABLE="5.8.2 5.8.2-1"; CANDIDATE="5.8.2-1"; DEPRECATED="5.8.2"
-check "minor fix reported if installed version deprecated" "$U 5.8.2-1 5.8.2"
-DEPRECATED=""
+INSTALLED="5.8.2"; STABLE="5.8.2-1"; CANDIDATE="5.8.2-1"
+check "minor fix reported if installed version was removed" "$U 5.8.2-1 5.8.2"
 
 INSTALLED="5.8.3~beta1"; STABLE="5.8.2"; PRE_RELEASE="5.8.3~beta1 5.8.3~beta1-1"; CANDIDATE="5.8.2"
 check "beta tester: minor fix of beta not reported"
@@ -249,6 +261,7 @@ INSTALLED="0.7.6~beta1"; PRE_RELEASE="0.7.6~beta1"
 checkRuns "release to beta tester" $(( UPDATE_REMINDER_MAX + 2 )) "$U 0.7.6 0.7.6~beta1"
 PRE_RELEASE=""
 checkRuns "release to user of a beta removed from the repository" $(( UPDATE_REMINDER_MAX + 2 )) "$U 0.7.6 0.7.6~beta1"
+checkDeprecated "beta removed after its release isn't deprecated" ""
 STABLE="0.7.5"; PRE_RELEASE="0.7.6~beta1 0.7.6~beta2"; CANDIDATE="0.7.6~beta2"
 checkRuns "newer beta to beta tester" "$UPDATE_REMINDER_MAX" "$U 0.7.6~beta2 0.7.6~beta1"
 INSTALLED="0.7.6~rc1"; PRE_RELEASE="0.7.6~rc1 0.7.6~rc2"; CANDIDATE="0.7.6~rc2"
@@ -278,22 +291,24 @@ if [[ "${MESSAGES[*]}" != "$B 0.7.7~beta2" ]]; then
 	error=1
 fi
 
-# --- isVersionDeprecated of the package: marked in the repository
+# --- isVersionDeprecated of the package: only the installed version, if it was removed from the repository
 
-INSTALLED="0.7.5"; STABLE="0.7.4 0.7.5"; PRE_RELEASE="0.7.6~beta1"; CANDIDATE="0.7.5"; DEPRECATED="0.7.4 0.7.6~beta1"; DEPRECATED_PROPERTY=""
-check "deprecated versions aren't reported"
-for v in 0.7.4 0.7.6~beta1; do
-	isVersionDeprecated "$v" || { echo "Error: package $v not deprecated"; error=1; }
-done
-for v in 0.7.5 0.7.6~beta2; do
+INSTALLED="0.7.5"; STABLE="0.7.4 0.7.6"; PRE_RELEASE=""; CANDIDATE="0.7.6"; DEPRECATED_PROPERTY=""; SKIP_DEPRECATED=""
+check "removed installed version: update reported" "$U 0.7.6 0.7.5"
+isVersionDeprecated "0.7.5" || { echo "Error: removed installed version 0.7.5 not deprecated"; error=1; }
+for v in 0.7.4 0.7.6 0.7.3; do	# listed, or not installed
 	isVersionDeprecated "$v" && { echo "Error: package $v deprecated"; error=1; }
 done
-DEPRECATED_PROPERTY="0.7.5"
+SKIP_DEPRECATED="0.7.5"
+isVersionDeprecated "0.7.5" && { echo "Error: SKIP_DEPRECATED ignored for the package"; error=1; }
+SKIP_DEPRECATED=""
+STABLE="0.7.4 0.7.5 0.7.6"; DEPRECATED_PROPERTY="0.7.5"
+check "listed installed version: update reported" "$U 0.7.6 0.7.5"
 isVersionDeprecated "0.7.5" && { echo "Error: package uses DEPRECATED of the properties"; error=1; }
 
 # --- isVersionDeprecated without the package: DEPRECATED of raspiBackup.properties, lists and both notations
 
-INSTALLED=""; DEPRECATED=""
+INSTALLED=""
 DEPRECATED_PROPERTY="0.7.4, 0.7.5-beta1 0.7.5-m1"; SKIP_DEPRECATED=""
 for v in 0.7.4 0.7.4.1 0.7.4-1 0.7.5-beta1 0.7.5~beta1 0.7.5-m1; do	# an entry includes the versions derived from it
 	isVersionDeprecated "$v" || { echo "Error: $v not deprecated"; error=1; }

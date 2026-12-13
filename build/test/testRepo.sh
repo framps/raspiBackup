@@ -39,7 +39,7 @@ Usage:
 
     $MYSELF [-d <dir>] init [<branch>]
     $MYSELF [-d <dir>] build [<version>] [<makePackage.sh options>]
-    $MYSELF [-d <dir>] deprecate "<versions>"
+    $MYSELF [-d <dir>] withdraw <version>...
     $MYSELF [-d <dir>] list
     $MYSELF [-d <dir>] serve [<port>] [<host>]
     $MYSELF [-d <dir>] remove
@@ -52,7 +52,9 @@ test system. The real repository build/repo isn't touched, nothing is published.
     build      builds <version> of the latest commit of the branch, signs it and adds it to the
                test repository, e.g. 0.9.1 or 0.9.2-beta1. A fix for one tester is built without
                <version>, with the VERSION of raspiBackup.sh: $MYSELF build --fix 1
-    deprecate  marks the versions as deprecated in the test repository ("" removes the marks)
+    withdraw   removes these Debian versions from the test repository like publishRepo.sh --remove,
+               e.g. 0.9.1 0.9.2~beta1. raspiBackup on the test system reports an installed version
+               which was removed as deprecated. Build it again to add it back.
     list       lists the versions and fixes in the test repository
     serve      serves the test repository on http://<host>:<port> (default <ip address>:$DEFAULT_PORT,
                the address of the interface of the default route)
@@ -120,7 +122,6 @@ cmd_init() { # [branch]
     cp "$GIT_TOP/build/settings.conf" "$TEST_DIR/build/settings.conf"
     set_conf BRANCH_TO_DEB "$branch"
     set_conf VERSION_RASPIBACKUP ""
-    set_conf DEPRECATED ""
 
     echo "Test build directory $TEST_DIR created, it builds branch $branch."
     echo "Next: $MYSELF build <version>, then $MYSELF serve"
@@ -142,12 +143,18 @@ cmd_build() { # [version] [makePackage.sh options]
     (cd "$TEST_DIR/build" && ./makePackage.sh "$@")
 }
 
-cmd_deprecate() { # versions
+cmd_withdraw() { # versions
     check_initialized
-    (( $# == 1 )) || error "Pass the versions as one argument, e.g. \"0.9.1 0.9.2\", \"\" removes the marks"
+    (( $# > 0 )) || error "Pass the Debian versions to remove, e.g. '$MYSELF withdraw 0.9.1 0.9.2~beta1'"
+    local version debs
+    for version in "$@"; do
+        debs="$(find "$TEST_DIR/build/repo/pool" -name "*_${version}_*.deb" 2>/dev/null)"
+        [[ -n "$debs" ]] || error "$version isn't in the test repository, see '$MYSELF list'"
+        xargs rm -f <<< "$debs"
+        echo "$version removed"
+    done
     update_worktree
-    set_conf DEPRECATED "$1"
-    (cd "$TEST_DIR/build" && ./scripts/buildRepo.sh)
+    (cd "$TEST_DIR/build" && ./scripts/buildRepo.sh --allow-empty)
 }
 
 cmd_list() {
@@ -159,9 +166,6 @@ cmd_list() {
         echo "Fixes:"
         find "$repo/fixes" -name '*.deb' -printf '    %P\n' | sort -V
     fi
-    local deprecated
-    deprecated="$(get_conf DEPRECATED)"
-    echo "Deprecated: ${deprecated:-none}"
 }
 
 cmd_serve() { # [port] [host]
@@ -217,7 +221,7 @@ shift
 case "$command" in
     init)      cmd_init "$@" ;;
     build)     cmd_build "$@" ;;
-    deprecate) cmd_deprecate "$@" ;;
+    withdraw)  cmd_withdraw "$@" ;;
     list)      cmd_list ;;
     serve)     cmd_serve "$@" ;;
     remove)    cmd_remove ;;

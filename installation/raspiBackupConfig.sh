@@ -290,7 +290,6 @@ NAVIGATION_SHOWN_FILE="$VAR_LIB_DIRECTORY/raspiBackupConfig.navigation" # the ke
 LEGACY_DIRECTORY="/var/backups/raspiBackup-legacy"	# installation without apt saved by preinst of the package on the migration
 REVERT_MIGRATION_SCRIPT="$LEGACY_DIRECTORY/revertMigration.sh"	# created by preinst, restores the installation without apt
 PACKAGE_INDEX_REFRESHED=0 # package index of the repository already updated by this invocation
-PACKAGE_VERSIONS_DEPRECATED="" # marked in the apt repository (field Deprecated), never offered, read by parsePackageVersions
 
 
 # borrowed from http://stackoverflow.com/questions/3685970/check-if-an-array-contains-a-value
@@ -1721,15 +1720,6 @@ MSG_FR[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: La version %1 de $RASPIBA
 MSG_ZH[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: $RASPIBACKUP_NAME 的版本 %1 不可用. 可用版本: %2"
 MSG_ES[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: La versión %1 de $RASPIBACKUP_NAME no está disponible. Versiones disponibles: %2"
 MSG_IT[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: La versione %1 di $RASPIBACKUP_NAME non è disponibile. Versioni disponibili: %2"
-
-MSG_PACKAGE_VERSION_DEPRECATED=$((SCNT++))
-MSG_EN[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: Version %1 of $RASPIBACKUP_NAME has a severe bug and isn't installed."
-MSG_DE[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: Version %1 von $RASPIBACKUP_NAME hat einen gravierenden Fehler und wird nicht installiert."
-MSG_FI[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: Kohteen $RASPIBACKUP_NAME versiossa %1 on vakava bugi, eikä sitä asenneta."
-MSG_FR[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: La version %1 de $RASPIBACKUP_NAME a un bogue grave et n'est pas installée."
-MSG_ZH[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: $RASPIBACKUP_NAME 的版本 %1 有严重错误, 不会被安装."
-MSG_ES[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: La versión %1 de $RASPIBACKUP_NAME tiene un error grave y no se instala."
-MSG_IT[$MSG_PACKAGE_VERSION_DEPRECATED]="${MSG_PRF}0068E: La versione %1 di $RASPIBACKUP_NAME ha un errore grave e non viene installata."
 
 MSG_PACKAGE_VERSION_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 is already installed."
@@ -3603,7 +3593,7 @@ function sortedVersions() { # versions read from stdin, newest first
 }
 
 function packageOtherVersions() { # versions which can be installed instead of the installed one, newest first, see parsePackageVersions
-	{ packageVersions "$REPO_SUITE"; packageVersions "$REPO_PRE_RELEASE_SUITE"; } | withoutDeprecatedVersions \
+	{ packageVersions "$REPO_SUITE"; packageVersions "$REPO_PRE_RELEASE_SUITE"; } \
 		| grep -vxF -- "$PACKAGE_VERSION_INSTALLED" | sortedVersions
 }
 
@@ -3637,11 +3627,6 @@ function package_version_option_execute() { # version - installs a version of th
 	fi
 	if ! { packageVersions "$REPO_SUITE"; packageVersions "$REPO_PRE_RELEASE_SUITE"; } | grep -qxF -- "$version"; then
 		writeToConsole $MSG_PACKAGE_VERSION_UNKNOWN "$1" "$(packageOtherVersions | paste -sd ' ')"
-		logExit
-		exit 1
-	fi
-	if isPackageVersionDeprecated "$version"; then
-		writeToConsole $MSG_PACKAGE_VERSION_DEPRECATED "$version"
 		logExit
 		exit 1
 	fi
@@ -3803,28 +3788,6 @@ function packageVersions() { # suite - versions of the package available in the 
 		| awk -F'|' -v suite="$1" '{ gsub(/ /, "", $2); split($3, a, " "); split(a[2], s, "/"); if (s[1] == suite && !seen[$2]++) print $2 }'
 }
 
-# Versions marked as deprecated in the signed apt repository: field 'Deprecated: yes' of the package index,
-# set by build/scripts/buildRepo.sh for DEPRECATED of build/settings.conf. They are never offered.
-function deprecatedPackageVersions() {
-	apt-cache show "$PACKAGE_NAME" 2>>"$LOG_FILE" \
-		| awk 'BEGIN { RS = "" } { v = ""; d = 0; n = split($0, line, "\n")
-			for (i = 1; i <= n; i++) { if (line[i] ~ /^Version: /) v = substr(line[i], 10); if (line[i] ~ /^Deprecated: *yes *$/) d = 1 }
-			if (d && v != "") print v }' | sort -u
-}
-
-function isPackageVersionDeprecated() { # version - true if marked as deprecated in the apt repository, read by parsePackageVersions
-	[[ -n "$1" ]] && grep -qxF -- "$1" <<< "$PACKAGE_VERSIONS_DEPRECATED"
-}
-
-function withoutDeprecatedVersions() { # versions read from stdin which aren't marked as deprecated in the apt repository
-	local v
-	while read -r v; do
-		[[ -z "$v" ]] && continue
-		isPackageVersionDeprecated "$v" && continue
-		echo "$v"
-	done
-}
-
 function highestVersion() { # [lowerThan] - highest version read from stdin, optionally only versions lower than lowerThan
 	local v max=""
 	while read -r v; do
@@ -3842,12 +3805,11 @@ function parsePackageVersions() { # sets the installed version and the versions 
 
 	PACKAGE_VERSION_INSTALLED="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
 	PACKAGE_VERSION_CANDIDATE="$(packageCandidate)"
-	PACKAGE_VERSIONS_DEPRECATED="$(deprecatedPackageVersions)"	# never offered
-	PACKAGE_VERSION_STABLE="$(packageVersions "$REPO_SUITE" | withoutDeprecatedVersions | highestVersion)"
-	PACKAGE_VERSION_PRE_RELEASE="$(packageVersions "$REPO_PRE_RELEASE_SUITE" | withoutDeprecatedVersions | highestVersion)"
+	PACKAGE_VERSION_STABLE="$(packageVersions "$REPO_SUITE" | highestVersion)"
+	PACKAGE_VERSION_PRE_RELEASE="$(packageVersions "$REPO_PRE_RELEASE_SUITE" | highestVersion)"
 	PACKAGE_VERSION_PREVIOUS=""
 	if ! isPreReleaseVersion "$PACKAGE_VERSION_INSTALLED"; then	# for a beta the previous release is the current release
-		PACKAGE_VERSION_PREVIOUS="$(packageVersions "$REPO_SUITE" | withoutDeprecatedVersions | highestVersion "$PACKAGE_VERSION_INSTALLED")"
+		PACKAGE_VERSION_PREVIOUS="$(packageVersions "$REPO_SUITE" | highestVersion "$PACKAGE_VERSION_INSTALLED")"
 	fi
 
 	# versions offered by the update menu P1-P4 and options -U, -R, -p and -S, empty if not available
@@ -3855,14 +3817,6 @@ function parsePackageVersions() { # sets the installed version and the versions 
 	PACKAGE_OFFER_UPDATE="" PACKAGE_OFFER_PRE_RELEASE="" PACKAGE_OFFER_REVERT_PRE_RELEASE=""
 	if [[ -n "$PACKAGE_VERSION_CANDIDATE" ]] && dpkg --compare-versions "$PACKAGE_VERSION_CANDIDATE" gt "$i"; then
 		PACKAGE_OFFER_UPDATE="$PACKAGE_VERSION_CANDIDATE"
-	fi
-	# apt would install a deprecated version: offer the newest one which isn't deprecated, for a beta also the betas
-	if isPackageVersionDeprecated "$PACKAGE_OFFER_UPDATE"; then
-		PACKAGE_OFFER_UPDATE="$( { packageVersions "$REPO_SUITE"; isPreReleaseVersion "$i" && packageVersions "$REPO_PRE_RELEASE_SUITE"; } \
-			| withoutDeprecatedVersions | highestVersion)"
-		if [[ -n "$PACKAGE_OFFER_UPDATE" ]] && ! dpkg --compare-versions "$PACKAGE_OFFER_UPDATE" gt "$i"; then
-			PACKAGE_OFFER_UPDATE=""
-		fi
 	fi
 	# a fix of a branch is installed from a file, so the candidate of apt can be a beta: offer the newest release
 	if isFixVersion "$i"; then
@@ -3872,7 +3826,7 @@ function parsePackageVersions() { # sets the installed version and the versions 
 		fi
 	fi
 	# P3 and -p offer the most current pre-release newer than the installed version and the latest release (rc > beta
-	# of the same version). Pre-releases older than the latest release, even a deprecated one, are outdated like
+	# of the same version). Pre-releases older than the latest release are outdated like
 	# in raspiBackup
 	local latestRelease
 	PACKAGE_PRE_RELEASE_NEWER_THAN="$i"	# the installed version or the latest release, reported by -p without a pre-release
@@ -3880,13 +3834,13 @@ function parsePackageVersions() { # sets the installed version and the versions 
 	if [[ -n "$latestRelease" ]] && dpkg --compare-versions "$latestRelease" gt "$i"; then
 		PACKAGE_PRE_RELEASE_NEWER_THAN="$latestRelease"
 	fi
-	PACKAGE_OFFER_PRE_RELEASE="$(packageVersions "$REPO_PRE_RELEASE_SUITE" | withoutDeprecatedVersions | newestPreReleases "$PACKAGE_PRE_RELEASE_NEWER_THAN" | head -n 1)"
+	PACKAGE_OFFER_PRE_RELEASE="$(packageVersions "$REPO_PRE_RELEASE_SUITE" | newestPreReleases "$PACKAGE_PRE_RELEASE_NEWER_THAN" | head -n 1)"
 	if isPreReleaseVersion "$i" && [[ -n "$PACKAGE_VERSION_STABLE" ]] && dpkg --compare-versions "$PACKAGE_VERSION_STABLE" lt "$i"; then
 		PACKAGE_OFFER_REVERT_PRE_RELEASE="$PACKAGE_VERSION_STABLE"
 	fi
 
 	logItem "installed: $PACKAGE_VERSION_INSTALLED candidate: $PACKAGE_VERSION_CANDIDATE stable: $PACKAGE_VERSION_STABLE previous: $PACKAGE_VERSION_PREVIOUS pre-release: $PACKAGE_VERSION_PRE_RELEASE"
-	logItem "offered update: $PACKAGE_OFFER_UPDATE pre-release: $PACKAGE_OFFER_PRE_RELEASE revert pre-release: $PACKAGE_OFFER_REVERT_PRE_RELEASE deprecated: ${PACKAGE_VERSIONS_DEPRECATED//$'\n'/ }"
+	logItem "offered update: $PACKAGE_OFFER_UPDATE pre-release: $PACKAGE_OFFER_PRE_RELEASE revert pre-release: $PACKAGE_OFFER_REVERT_PRE_RELEASE"
 
 	logExit
 
@@ -6430,7 +6384,7 @@ function package_menu_versions_execute() { # determines the versions the update 
 		PACKAGE_OTHER_VERSIONS="$(packageOtherVersions)"
 		local v
 		for v in PACKAGE_VERSION_INSTALLED PACKAGE_VERSION_CANDIDATE PACKAGE_VERSION_STABLE PACKAGE_VERSION_PRE_RELEASE PACKAGE_VERSION_PREVIOUS \
-			PACKAGE_VERSIONS_DEPRECATED PACKAGE_OFFER_UPDATE PACKAGE_OFFER_PRE_RELEASE PACKAGE_OFFER_REVERT_PRE_RELEASE PACKAGE_OTHER_VERSIONS; do
+			PACKAGE_OFFER_UPDATE PACKAGE_OFFER_PRE_RELEASE PACKAGE_OFFER_REVERT_PRE_RELEASE PACKAGE_OTHER_VERSIONS; do
 			printf '%s=%q\n' "$v" "${!v}"
 		done > "$PACKAGE_MENU_FILE"
 	fi
@@ -6598,17 +6552,6 @@ function package_upgrade_execute() { # updates the installed package to the late
 	fi
 
 	parsePackageVersions
-	if isPackageVersionDeprecated "$PACKAGE_VERSION_CANDIDATE"; then	# apt would install a deprecated version, install the offered one
-		if [[ -z "$PACKAGE_OFFER_UPDATE" ]]; then
-			writeToConsole $MSG_PACKAGE_UP_TO_DATE "$oldVersion"
-			logExit
-			return
-		fi
-		package_change_execute "$PACKAGE_OFFER_UPDATE" 0 $MSG_PACKAGE_HELD_UPDATE
-		writeToConsole $MSG_PACKAGE_UPGRADED "$oldVersion" "$PACKAGE_TARGET_VERSION"
-		logExit
-		return
-	fi
 
 	if isPackageHeld; then
 		candidate="$(packageCandidate)"

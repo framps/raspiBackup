@@ -81,7 +81,7 @@ if command -v dpkg > /dev/null; then
 	assertEquals "no pre-release newer than the release" "" "$(printf '%s\n' 0.7.6~beta1 0.7.6~rc1 | newestPreReleases 0.7.6)"
 
 	# stubs of the package database and the repository
-	INSTALLED=""; STABLE=""; PRE_RELEASE=""; CANDIDATE=""; DEPRECATED=""
+	INSTALLED=""; STABLE=""; PRE_RELEASE=""; CANDIDATE=""
 	dpkg-query() { echo -n "$INSTALLED"; }
 	apt-cache() {
 		local v
@@ -89,13 +89,6 @@ if command -v dpkg > /dev/null; then
 			madison)	# once per architecture like apt-cache, and padded
 				for v in $STABLE; do echo " $PACKAGE_NAME | $v | https://example.invalid/raspiBackup stable/main arm64 Packages"; echo " $PACKAGE_NAME | $v | https://example.invalid/raspiBackup stable/main armhf Packages"; done
 				for v in $PRE_RELEASE; do echo " $PACKAGE_NAME | $v | https://example.invalid/raspiBackup prerelease/main arm64 Packages"; done
-				;;
-			show)
-				for v in $STABLE $PRE_RELEASE; do
-					printf 'Package: %s\nVersion: %s\n' "$PACKAGE_NAME" "$v"
-					[[ " $DEPRECATED " == *" $v "* ]] && echo "Deprecated: yes"
-					echo ""
-				done
 				;;
 			policy) printf '%s:\n  Installed: %s\n  Candidate: %s\n' "$PACKAGE_NAME" "${INSTALLED:-(none)}" "${CANDIDATE:-(none)}" ;;
 		esac
@@ -127,6 +120,8 @@ if command -v dpkg > /dev/null; then
 	checkPackageVersions "beta installed, previous is the release" "0.7.6~beta1" "0.7.5-m1" "" "0.7.6~beta2"
 	INSTALLED="0.7.5-m1+m972.1"
 	checkPackageVersions "fix of a branch installed" "0.7.5-m1+m972.1" "0.7.5-m1" "0.7.5-m1" "0.7.6~beta2"
+	STABLE="0.7.4 0.7.5"; PRE_RELEASE=""; INSTALLED="0.7.5-m1"
+	checkPackageVersions "installed hotfix removed from the repository, previous release offered" "0.7.5-m1" "0.7.5" "0.7.5" ""
 	STABLE=""; PRE_RELEASE=""; INSTALLED=""
 	checkPackageVersions "nothing available" "" "" "" ""
 
@@ -137,15 +132,15 @@ if command -v dpkg > /dev/null; then
 	checkOffers "most current pre-release is the highest one" "0.7.5-m1" "0.7.7~beta1" ""
 	PRE_RELEASE="0.7.6~beta2 0.7.6~rc1 0.7.7~alpha1"
 	checkOffers "alpha isn't offered" "0.7.5-m1" "0.7.6~rc1" ""
-	PRE_RELEASE="0.7.6~beta1 0.7.6~rc1"; DEPRECATED="0.7.6~rc1"
-	checkOffers "deprecated pre-release isn't offered" "0.7.5-m1" "0.7.6~beta1" ""
-	DEPRECATED=""; STABLE="0.7.5 0.7.6"; CANDIDATE="0.7.6"
+	PRE_RELEASE="0.7.6~beta1"
+	checkOffers "pre-release removed from the repository isn't offered" "0.7.5-m1" "0.7.6~beta1" ""
+	PRE_RELEASE="0.7.6~beta1 0.7.6~rc1"; STABLE="0.7.5 0.7.6"; CANDIDATE="0.7.6"
 	checkOffers "pre-release older than the latest release isn't offered" "0.7.6" "" ""
-	STABLE="0.7.5 0.7.5-m1 0.7.6"; PRE_RELEASE=""; DEPRECATED="0.7.6"
-	checkOffers "deprecated candidate is replaced by the newest version which isn't deprecated" "0.7.5-m1" "" ""
-	DEPRECATED="0.7.5-m1 0.7.6"
-	checkOffers "no update if all newer versions are deprecated" "" "" ""
-	DEPRECATED=""; STABLE="0.7.5"; PRE_RELEASE="0.7.6~beta1 0.7.6~rc1"; INSTALLED="0.7.6~beta1"; CANDIDATE="0.7.6~rc1"
+	STABLE="0.7.5 0.7.5-m1"; PRE_RELEASE=""; CANDIDATE="0.7.5-m1"
+	checkOffers "release removed from the repository: the newest version in the repository is offered" "0.7.5-m1" "" ""
+	STABLE="0.7.5"; CANDIDATE="0.7.5"
+	checkOffers "no update if all newer versions are removed" "" "" ""
+	STABLE="0.7.5"; PRE_RELEASE="0.7.6~beta1 0.7.6~rc1"; INSTALLED="0.7.6~beta1"; CANDIDATE="0.7.6~rc1"
 	checkOffers "pre-release installed" "0.7.6~rc1" "0.7.6~rc1" "0.7.5"
 	INSTALLED="0.7.6~rc1"
 	checkOffers "most current pre-release installed" "" "" "0.7.5"
@@ -153,7 +148,7 @@ if command -v dpkg > /dev/null; then
 	checkOffers "pre-release replaced by the release" "0.7.6" "" ""
 	STABLE="0.7.5 0.7.5-m1 0.7.6"; PRE_RELEASE="0.7.7~beta1"; INSTALLED="0.7.5-m1+m972.1"; CANDIDATE="0.7.7~beta1"
 	checkOffers "fix of a branch is updated to the newest release, never to a pre-release" "0.7.6" "0.7.7~beta1" ""
-	STABLE=""; PRE_RELEASE=""; INSTALLED=""; CANDIDATE=""; DEPRECATED=""
+	STABLE=""; PRE_RELEASE=""; INSTALLED=""; CANDIDATE=""
 
 	unset -f dpkg-query apt-cache
 else

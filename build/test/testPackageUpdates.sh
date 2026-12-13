@@ -44,9 +44,9 @@ and raspiBackupConfig -U/-R/-p/-S/-F that
        -U installs the release with the fix, never a beta
     5. updates and downgrades skip or step over several versions, raspiBackupConfig -V
        installs a chosen version, a beta is reverted to an older hotfix
-    6. raspiBackup reports new versions, minor fixes (DEB_REVISION) and deprecated versions
-       according to DEPRECATED of settings.conf (field Deprecated in the signed package index),
-       raspiBackupConfig doesn't offer them
+    6. raspiBackup reports new versions and minor fixes (DEB_REVISION). An installed version
+       removed from the repository (publishRepo.sh --remove) is reported as deprecated,
+       raspiBackupConfig doesn't offer removed versions
     In sections 1, 2, 3 and 9 raspiBackup (at the start of a run) and raspiBackupConfig (update menu M3)
     have to report the new versions available.
     7. an installation without apt (raspiBackupInstallUI.sh, install.sh) is migrated to the
@@ -185,6 +185,8 @@ chmod 755 "$WORK"   # apt reads the file:// repository
 readonly BUILD="$WORK/src/build"
 readonly TEST_REPO_URL="file://$BUILD/repo"
 readonly DEBS="$WORK/debs"
+readonly WITHDRAWN="$WORK/withdrawn"    # packages removed from the repository by withdraw()
+readonly POOL="pool/main/r/raspibackup" # of the repository, see buildRepo.sh
 readonly LOG="$WORK/test.log"
 readonly EMPTY_DIR="$WORK/empty"
 mkdir -p "$DEBS" "$EMPTY_DIR"
@@ -513,15 +515,15 @@ assertInSuite() { # debianVersion suite|none
 
 # functions of the installed raspiBackup which report new versions and deprecated versions at the start of a run
 readonly NEWS_FUNCTIONS=(debianVersion isVersionInList isPackageInstalled isPackageHeld packageSuiteVersions highestVersion withoutDebianRevision
-    deprecatedPackageVersions isPackageVersionDeprecated withoutDeprecatedVersions versionsLowerThan updatePackageReminder reportPackageNews
+    withdrawnPackageVersion isPackageVersionDeprecated versionsLowerThan updatePackageReminder reportPackageNews
     isVersionDeprecated runningVersion reportDeprecatedVersion preReleaseKind isReportedPreRelease reportedPreReleases)
 
-news() { # deprecated [skipDeprecated] - messages of the installed raspiBackup about versions, one per line
-         # deprecated: DEPRECATED of settings.conf, has to be set with deprecate() before,
+news() { # removed [skipDeprecated] - messages of the installed raspiBackup about versions, one per line
+         # removed: versions removed from the repository, have to be removed with withdraw() before,
          # skipDeprecated: SKIP_DEPRECATED of the configuration
          # Messages are printed as name of the message constant without MSG_ followed by their parameters.
     local script="$WORK/news.sh" f
-    [[ "$1" == "$REPO_DEPRECATED" ]] || abort "news(): DEPRECATED='$1' isn't set with deprecate()"
+    [[ "$1" == "$REPO_WITHDRAWN" ]] || abort "news(): '$1' isn't removed with withdraw()"
     {
         echo 'logEntry() { :; }; logItem() { :; }; logExit() { :; }; getMessage() { :; }; exitError() { exit 2; }'
         grep -E '^MSG_[A-Z_]+=[0-9]+$' "$RASPIBACKUP" | grep -v '^MSG_LEVEL_'
@@ -549,15 +551,16 @@ EOF_NEWS
     bash "$script" "$1" "${2:-}" "$RASPIBACKUP" "${NEWS_RUNS:-1}" 2>> "$LOG" | grep -v '^VISIT_VERSION_HISTORY_PAGE' | uniq
 }
 
-assertNews() { # description expected deprecated [skipDeprecated] - expected: messages of news() separated by ';', empty: none
+assertNews() { # description expected removed [skipDeprecated] - expected: messages of news() separated by ';', empty: none
+              # removed: Debian versions removed from the repository, see withdraw()
     local description="$1" expected="$2" actual
-    deprecate "$3"      # the mark stays in the repository until the next deprecate()
+    withdraw "$3"       # they stay removed until the next withdraw()
     actual="$(news "${@:3}" | paste -sd ';')"
-    log "news (DEPRECATED='$3' SKIP_DEPRECATED='${4:-}'): $actual"
+    log "news (removed='$3' SKIP_DEPRECATED='${4:-}'): $actual"
     if [[ "$actual" == "$expected" ]]; then
         pass "$description${expected:+: $expected}"
     else
-        fail "$description (DEPRECATED='$3'${4:+ SKIP_DEPRECATED='$4'}): '${actual}' instead of '${expected}'"
+        fail "$description (removed='$3'${4:+ SKIP_DEPRECATED='$4'}): '${actual}' instead of '${expected}'"
     fi
 }
 
@@ -579,14 +582,25 @@ otherVersions() { # versions the update menu P6 of the installed raspiBackupConf
         packageOtherVersions' _ "$RASPIBACKUPCONFIG" 2>> "$LOG")
 }
 
-REPO_DEPRECATED=""    # DEPRECATED of settings.conf, kept by build() and buildFix(), stays in the repository like in production
+REPO_WITHDRAWN=""     # Debian versions removed from the repository by withdraw(), new builds don't add them again
 
-deprecate() { # versions - DEPRECATED of settings.conf: buildRepo.sh marks them in the package index, like the maintainer does
-    [[ "$1" == "$REPO_DEPRECATED" ]] && return 0
-    REPO_DEPRECATED="$1"
-    log "maintainer: DEPRECATED=\"$1\" in settings.conf, buildRepo.sh, publishRepo.sh"
-    { cat "$BUILD/settings.conf.test"; echo "DEPRECATED=\"$REPO_DEPRECATED\""; } > "$BUILD/settings.conf"
-    (cd "$BUILD" && run ./scripts/buildRepo.sh) || abort "buildRepo.sh failed for DEPRECATED=\"$1\""
+withdraw() { # debianVersions - removes exactly these versions from the repository like publishRepo.sh --remove does for a
+             # version with a severe bug, the ones removed before are added again. "" removes none
+    [[ "$1" == "$REPO_WITHDRAWN" ]] && return 0
+    local version deb
+    REPO_WITHDRAWN="$1"
+    log "maintainer: publishRepo.sh${1:+ --remove ${1// / --remove }} (versions removed before are published again)"
+    mkdir -p "$WITHDRAWN"
+    for deb in "$WITHDRAWN"/*.deb; do
+        [[ -e "$deb" ]] && { mv "$deb" "$BUILD/repo/$POOL/" || abort "can't publish $deb again"; }
+    done
+    for version in $1; do
+        deb="$BUILD/repo/$POOL/${PACKAGE_NAME}_${version}_all.deb"
+        [[ -f "$deb" ]] || abort "withdraw(): $version isn't in the repository"
+        mv "$deb" "$WITHDRAWN/" || abort "can't remove $deb"
+    done
+    cp "$BUILD/settings.conf.test" "$BUILD/settings.conf"
+    (cd "$BUILD" && run ./scripts/buildRepo.sh --allow-empty) || abort "buildRepo.sh failed after removing '$1'"
     aptUpdate
 }
 
@@ -635,7 +649,7 @@ build() { # version [--no-repo] [--revision <n>] - builds the package with makeP
         step "maintainer: build $debVersion ($where)"
     fi
 
-    { cat "$BUILD/settings.conf.test"; echo "VERSION_RASPIBACKUP=\"$version\""; echo "DEB_REVISION=\"$revision\""; echo "DEPRECATED=\"$REPO_DEPRECATED\""; } > "$BUILD/settings.conf"
+    { cat "$BUILD/settings.conf.test"; echo "VERSION_RASPIBACKUP=\"$version\""; echo "DEB_REVISION=\"$revision\""; } > "$BUILD/settings.conf"
     local -a options=("${buildOptions[@]}")
     (( LINTIAN )) || options+=(--no-check)
     (cd "$BUILD" && run ./makePackage.sh "${options[@]}") || abort "makePackage.sh failed for $version"
@@ -653,7 +667,7 @@ buildFix() { # version try - builds try <try> of the fix of a fix branch with ma
     local version="$1" try="$2" branch="m_${1##*-m_}"
     step "maintainer: build try $try of the fix of branch $branch for its tester (in no suite)"
 
-    { cat "$BUILD/settings.conf.test"; echo "VERSION_RASPIBACKUP=\"$version\""; echo 'DEB_REVISION=""'; echo "DEPRECATED=\"$REPO_DEPRECATED\""; } > "$BUILD/settings.conf"
+    { cat "$BUILD/settings.conf.test"; echo "VERSION_RASPIBACKUP=\"$version\""; echo 'DEB_REVISION=""'; } > "$BUILD/settings.conf"
     local -a options=(--fix "$try")
     (( LINTIAN )) || options+=(--no-check)
     (cd "$BUILD" && run ./makePackage.sh "${options[@]}") || abort "makePackage.sh --fix $try failed for $version"
@@ -792,7 +806,6 @@ V_REL8="0.9.8"
 V_FIX8="0.9.8-m1"
 V_BETA9_1="0.9.9-beta1";      D_BETA9_1="$(debianVersion "$V_BETA9_1")"
 V_BETA9_2="0.9.9-beta2";      D_BETA9_2="$(debianVersion "$V_BETA9_2")"
-V_REL9="0.9.9"                # not published, deprecates its betas
 V_LATEST="$V_FIX8"            # latest release in suite stable at the end, installed by the migration
 
 #######################################################################################################################
@@ -1038,10 +1051,11 @@ assertInstalled "$V_FIX5"
 # 6. deprecated versions
 #######################################################################################################################
 
-# DEPRECATED of settings.conf is marked in the package index by buildRepo.sh (field Deprecated), see news() and deprecate()
+# A version with a severe bug is removed from the repository (publishRepo.sh --remove). raspiBackup reports the installed
+# version as deprecated if the package index doesn't list it any more, see news() and withdraw()
 
 CURRENT_SECTION="deprecated"
-section "6. Deprecated versions" "raspiBackup reports new versions, betas and deprecated versions (DEPRECATED of settings.conf, marked in the package index) at the start of a run. Minor fixes are installed but not reported. raspiBackupConfig doesn't offer deprecated versions."
+section "6. Deprecated versions" "raspiBackup reports new versions and betas at the start of a run, and the installed version as deprecated if it was removed from the repository (publishRepo.sh --remove). Minor fixes are installed but not reported. raspiBackupConfig doesn't offer removed versions."
 
 publish "$V_REL6"
 aptUpgrade
@@ -1062,22 +1076,21 @@ else
     fail "raspiBackupConfig lists versions twice or not at all: '${versions//$'\n'/ }'"
 fi
 
-assertNews "deprecated version is reported, revert to the previous release" "SCRIPT_IS_DEPRECATED $V_REL6;DEPRECATED_REVERT $V_FIX5 -R P2" "$V_REL6"
+assertNews "removed installed version is deprecated, revert to the previous release" "SCRIPT_IS_DEPRECATED $V_REL6;DEPRECATED_REVERT $V_FIX5 -R P2" "$V_REL6"
 assertNews "SKIP_DEPRECATED suppresses the warning" "" "$V_REL6" "$V_REL6"
 
 publish "$V_REL6" --revision 1
 assertInSuite "$D_MINOR6" stable
 assertNews "minor fix isn't reported" "" ""
-assertNews "minor fix of a deprecated version is deprecated too" "SCRIPT_IS_DEPRECATED $V_REL6;DEPRECATED_REVERT $V_FIX5 -R P2" "$V_REL6"
-assertNews "deprecated version doesn't include a later version (${V_REL6}0)" "" "${V_REL6}0"
+assertNews "minor fix is reported to users of a removed version" "NEW_VERSION_AVAILABLE $D_MINOR6 $V_REL6;SCRIPT_IS_DEPRECATED $V_REL6" "$V_REL6"
+assertNews "a version is removed exactly, its minor fix isn't deprecated" "" "$D_MINOR6"
 aptUpgrade
 assertInstalled "$D_MINOR6"
-assertNews "installed minor fix of a deprecated version is deprecated" "SCRIPT_IS_DEPRECATED $D_MINOR6;DEPRECATED_REVERT $V_FIX5 -R P2" "$V_REL6"
-assertNews "deprecated minor fix is detected, revert to the release" "SCRIPT_IS_DEPRECATED $D_MINOR6;DEPRECATED_REVERT $V_REL6 -R P2" "$D_MINOR6"
+assertNews "removed minor fix is deprecated, revert to the release" "SCRIPT_IS_DEPRECATED $D_MINOR6;DEPRECATED_REVERT $V_REL6 -R P2" "$D_MINOR6"
 
 publish "$V_REL6" --revision 2
 assertNews "minor fix of the installed minor fix isn't reported" "" ""
-assertNews "minor fix is reported to users of a deprecated minor fix" \
+assertNews "minor fix is reported to users of a removed minor fix" \
     "NEW_VERSION_AVAILABLE $D_MINOR6_2 $D_MINOR6;SCRIPT_IS_DEPRECATED $D_MINOR6" "$D_MINOR6"
 NEWS_RUNS=4 assertNews "update is reported in the 4th run too while the installed version is deprecated" \
     "NEW_VERSION_AVAILABLE $D_MINOR6_2 $D_MINOR6;SCRIPT_IS_DEPRECATED $D_MINOR6" "$D_MINOR6"
@@ -1086,42 +1099,42 @@ publish "$V_REL7"
 publish "$V_REL8"
 assertNews "latest release is reported" "NEW_VERSION_AVAILABLE $V_REL8 $D_MINOR6" ""
 NEWS_RUNS=4 assertNews "release isn't reported in the 4th run (reminded 3 times)" "" ""
-assertNews "deprecated latest release: newest release which isn't deprecated is reported with raspiBackupConfig -U" \
-    "NEW_PACKAGE_VERSION_INSTALL $V_REL7 $D_MINOR6" "$V_REL8"
-assertNews "deprecated releases aren't reported (comma separated)" "" "$V_REL7,$V_REL8"
+assertNews "removed latest release isn't reported, apt installs the newest one in the repository" \
+    "NEW_VERSION_AVAILABLE $V_REL7 $D_MINOR6" "$V_REL8"
+assertNews "removed releases aren't reported" "" "$V_REL7 $V_REL8"
 
-deprecate "$V_REL8"
+withdraw "$V_REL8"
 step "user: apt-cache show $PACKAGE_NAME=$V_REL8"
-if apt-cache show "$PACKAGE_NAME=$V_REL8" 2>/dev/null | grep -qx "Deprecated: yes"; then
-    pass "$V_REL8 is marked as deprecated in the package index"
+if apt-cache show "$PACKAGE_NAME=$V_REL8" &>/dev/null; then
+    fail "$V_REL8 is still in the package index"
 else
-    fail "$V_REL8 isn't marked as deprecated in the package index"
+    pass "$V_REL8 isn't in the package index any more"
 fi
-if apt-cache show "$PACKAGE_NAME=$V_REL7" 2>/dev/null | grep -q "^Deprecated:"; then
-    fail "$V_REL7 is marked as deprecated in the package index"
+if apt-cache show "$PACKAGE_NAME=$V_REL7" &>/dev/null; then
+    pass "$V_REL7 is still in the package index"
 else
-    pass "$V_REL7 isn't marked as deprecated in the package index"
+    fail "$V_REL7 isn't in the package index"
 fi
 actual="$(offers)"
 log "raspiBackupConfig update menu: $actual"
 if [[ "$actual" == "P1 $V_REL7 P2 $V_REL6 "* ]]; then
-    pass "raspiBackupConfig offers the newest release which isn't deprecated: $actual"
+    pass "raspiBackupConfig offers the newest release in the repository: $actual"
 else
-    fail "raspiBackupConfig offers '$actual' instead of P1 $V_REL7 P2 $V_REL6 (deprecated $V_REL8)"
+    fail "raspiBackupConfig offers '$actual' instead of P1 $V_REL7 P2 $V_REL6 (removed $V_REL8)"
 fi
-assertRc 1 "a deprecated version isn't installed with -V" rbc -V "$V_REL8"
+assertRc 1 "a removed version isn't installed with -V" rbc -V "$V_REL8"
 assertInstalled "$D_MINOR6"
-assertRc 0 "update installs the newest release which isn't deprecated" rbc -U
+assertRc 0 "update installs the newest release in the repository" rbc -U
 assertInstalled "$V_REL7"
 assertRc 0 "downgrade to $D_MINOR6" apt-get install -y --allow-downgrades "$PACKAGE_NAME=$D_MINOR6"
 assertInstalled "$D_MINOR6"
-deprecate "$V_REL6"
+withdraw "$V_REL6"
 actual="$(offers)"
 log "raspiBackupConfig update menu: $actual"
 if [[ "$actual" == "P1 $V_REL8 P2 "* && "$actual" != *" P2 $V_REL6 "* ]]; then
-    pass "raspiBackupConfig doesn't offer the deprecated previous release $V_REL6: $actual"
+    pass "raspiBackupConfig doesn't offer the removed previous release $V_REL6: $actual"
 else
-    fail "raspiBackupConfig offers '$actual' (deprecated $V_REL6)"
+    fail "raspiBackupConfig offers '$actual' (removed $V_REL6)"
 fi
 run apt-mark hold "$PACKAGE_NAME"
 assertNews "held version: release is reported with raspiBackupConfig -U" "NEW_PACKAGE_VERSION_INSTALL $V_REL8 $D_MINOR6" ""
@@ -1129,31 +1142,30 @@ run apt-mark unhold "$PACKAGE_NAME"
 
 publish "$V_BETA9_1"
 assertNews "beta is reported" "NEW_VERSION_AVAILABLE $V_REL8 $D_MINOR6;PRE_RELEASE_AVAILABLE $D_BETA9_1" ""
-assertNews "betas of a deprecated release aren't reported" "NEW_VERSION_AVAILABLE $V_REL8 $D_MINOR6" "$V_REL9"
-assertNews "deprecated beta isn't reported" "NEW_VERSION_AVAILABLE $V_REL8 $D_MINOR6" "$V_BETA9_1"
+assertNews "removed beta isn't reported" "NEW_VERSION_AVAILABLE $V_REL8 $D_MINOR6" "$D_BETA9_1"
 
-deprecate ""          # the betas were deprecated by the checks above
+withdraw ""
 assertRc 0 "install beta" rbc -p
 assertInstalled "$D_BETA9_1"
 assertNews "no news for beta tester" "" ""
 publish "$V_BETA9_2"
 assertNews "newer beta is reported to beta tester" "NEW_VERSION_AVAILABLE $D_BETA9_2 $D_BETA9_1" ""
-assertNews "deprecated newer beta isn't reported to beta tester" "" "$V_BETA9_2"
-assertNews "deprecated release includes the installed and the newer beta, revert beta to release" "SCRIPT_IS_DEPRECATED $D_BETA9_1;DEPRECATED_REVERT $V_REL8 -S P4" "$V_REL9"
-assertNews "deprecated beta is reported (Debian version in DEPRECATED)" \
+assertNews "removed newer beta isn't reported to beta tester" "" "$D_BETA9_2"
+assertNews "removed installed and newer beta, revert beta to release" "SCRIPT_IS_DEPRECATED $D_BETA9_1;DEPRECATED_REVERT $V_REL8 -S P4" "$D_BETA9_1 $D_BETA9_2"
+assertNews "removed beta: the newer beta is reported at every run" \
     "NEW_VERSION_AVAILABLE $D_BETA9_2 $D_BETA9_1;SCRIPT_IS_DEPRECATED $D_BETA9_1" "$D_BETA9_1"
 
 assertRc 0 "revert beta to release" rbc -S
 assertInstalled "$V_REL8"
-assertNews "deprecated latest release" "PRE_RELEASE_AVAILABLE $D_BETA9_2;SCRIPT_IS_DEPRECATED $V_REL8;DEPRECATED_REVERT $V_REL7 -R P2" "$V_REL8"
+assertNews "removed latest release" "PRE_RELEASE_AVAILABLE $D_BETA9_2;SCRIPT_IS_DEPRECATED $V_REL8;DEPRECATED_REVERT $V_REL7 -R P2" "$V_REL8"
 publish "$V_FIX8"
-assertNews "hotfix of deprecated release isn't reported" \
-    "PRE_RELEASE_AVAILABLE $D_BETA9_2;SCRIPT_IS_DEPRECATED $V_REL8;DEPRECATED_REVERT $V_REL7 -R P2" "$V_REL8"
+assertNews "hotfix is reported at every run to users of a removed release" \
+    "NEW_VERSION_AVAILABLE $V_FIX8 $V_REL8;PRE_RELEASE_AVAILABLE $D_BETA9_2;SCRIPT_IS_DEPRECATED $V_REL8" "$V_REL8"
 assertNews "hotfix is reported" "NEW_VERSION_AVAILABLE $V_FIX8 $V_REL8;PRE_RELEASE_AVAILABLE $D_BETA9_2" ""
 aptUpgrade
 assertInstalled "$V_LATEST"
-assertNews "installed hotfix of deprecated release is deprecated" \
-    "PRE_RELEASE_AVAILABLE $D_BETA9_2;SCRIPT_IS_DEPRECATED $V_FIX8;DEPRECATED_REVERT $V_REL7 -R P2" "$V_REL8"
+assertNews "removed hotfix is deprecated, revert to the release" \
+    "PRE_RELEASE_AVAILABLE $D_BETA9_2;SCRIPT_IS_DEPRECATED $V_FIX8;DEPRECATED_REVERT $V_REL8 -R P2" "$V_FIX8"
 assertNews "no news" "PRE_RELEASE_AVAILABLE $D_BETA9_2" ""
 
 #######################################################################################################################

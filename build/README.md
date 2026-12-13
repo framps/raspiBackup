@@ -324,7 +324,7 @@ Created when it's needed first, deleted by `apt-get purge` and `raspiBackupConfi
 |------|---------|----------|
 | `restore.reminder` | `<yyyymm> <count>`: month the reminder period started, number of reminders so far | reminder to test a restore every `RESTORE_REMINDER_INTERVAL` months (default 6), `RESTORE_REMINDER_REPEAT` times (default 3). Only if `RESTORE_REMINDER_INTERVAL` > 0 |
 | `report.counter` | number of reminders left | reminder about backups with the names used before release 0.7, `OLD_REMINDER_REPEAT` times (default 5) |
-| `package.reminder` | `<version> <count>`: last reported update, number of reports | an update is reported at most 3 times, every time while the installed version is deprecated. A newer version restarts the count. Package only |
+| `package.reminder` | `<version> <count>`: last reported update, number of reports | an update is reported at most 3 times, every time while the installed version is deprecated (removed from the repository). A newer version restarts the count. Package only |
 | `prerelease.reminder` | `<version> <count>`: last beta reported to users of a release, number of reports | a beta is reported at most 3 times. A newer beta restarts the count. Package only |
 | `package.index` | only its time stamp | `apt-get update` of the raspiBackup repository at most once a day. Package only |
 | `raspiBackupConfig.navigation` | empty, written by `raspiBackupConfig` | the keys of the menus are displayed on the first invocation of `raspiBackupConfig` only. The package creates the configuration on installation, so a missing configuration doesn't show the first invocation |
@@ -430,11 +430,11 @@ The package adds new options of the configuration template to the configuration,
 are kept. The previous configuration is saved as `raspiBackup.conf~` and `raspiBackup.conf.v<version>`.
 When raspiBackup reports a new version at the start of a run, update it with `apt upgrade`. A held package isn't updated, release it first with `apt-mark unhold raspibackup`.
 
-If raspiBackup reports that a version has a severe bug, install a version without this mark.
-apt doesn't know the mark and might install it with `apt upgrade`:
+If raspiBackup reports that the installed version has a severe bug, it was removed from the
+repository. Install any version the repository lists, `apt upgrade` never installs a removed one:
 
 ```
-apt-cache show raspibackup | grep -E '^(Version|Deprecated):'     # Deprecated: yes = severe bug
+apt-cache madison raspibackup              # versions in the repository
 apt install raspibackup=<version>
 ```
 
@@ -534,7 +534,7 @@ See the table above, [Pre-releases](#14-pre-releases) and [Revert to a previous 
 Every option removes a hold first (`apt-mark unhold raspibackup`), `-R` and `P2` set it again
 (`apt-mark hold raspibackup`). `-V <version>` and `P6` install any version of the repository, e.g.
 `raspiBackupConfig -V 0.7.4` or `-V 0.7.5-beta1`, and hold it unless it's the latest release or the
-latest beta and newer than the release. A version with a severe bug (`DEPRECATED`) or one which isn't in the repository is refused.
+latest beta and newer than the release. A version which isn't in the repository, e.g. one removed because of a severe bug, is refused.
 
 #### Tester fix (`-F m_972`)
 
@@ -746,16 +746,17 @@ index of the last refresh.
 | pre-release (beta, rc) | newer release | yes, every run until it's installed, also if the pre-release was removed from the repository | `RBK0080I` |
 | beta or rc | newer beta or rc, no newer release | yes, if it's the newest pre-release, at most 3 times | `RBK0080I` |
 | pre-release | pre-release which isn't the newest one | no, `apt-get upgrade` installs the newest one | - |
-| deprecated version | newer version | yes, every run, not only 3 times | `RBK0135W` 3 times, then `RBK0080I` or `RBK0366I` |
+| deprecated version (removed from the repository) | newer version | yes, every run, not only 3 times | `RBK0135W` 3 times, then `RBK0080I` or `RBK0366I` |
 | deprecated version | no newer version without the bug | the revert, every run | `RBK0135W` 3 times, then `RBK0368I`, revert with `-R` (M3 P2), from a pre-release with `-S` (M3 P4) |
-| any | deprecated version | never | - |
+| any | version removed from the repository | never, apt doesn't know it any more | - |
+| beta or rc removed from the repository | newer release | the release, every run; the pre-release isn't deprecated, it's outdated | `RBK0080I` |
 | any | tester fix | never, tester fixes are in no suite | - |
 | development version or regression test without the package | - | no | - |
 
 The counters of the 3 reports are kept in `/var/lib/raspiBackup`: `package.reminder` for updates,
 `prerelease.reminder` for betas offered to users of a release, so both can be reported in the same run. `RBK0080I` means
 `apt-get upgrade` installs the new version too. `RBK0366I` means it doesn't, because the package is
-held or because apt's candidate is another version, e.g. a deprecated one.
+held or because apt's candidate is another version.
 
 ---
 
@@ -784,7 +785,6 @@ Check these settings:
 | `VERSION_RASPIBACKUP` | version inserted into `raspiBackup` and used for the package, empty = `VERSION` of `raspiBackup.sh` |
 | `DEB_REVISION` | Debian revision appended to the package version for a minor fix, e.g. `1` -> `0.7.5-1`, empty = none |
 | `FIXES` | fix branches in the package, e.g. `m_972 m_965`, empty = branches `m_<issue>` merged since the last tag, see [Fix branches in the package](#24-fix-branches-in-the-package) |
-| `DEPRECATED` | published versions with a severe bug, e.g. `0.7.5 0.7.6~beta1`, see [Deprecate a version](#27-deprecate-a-version) |
 
 GitHub Pages is already enabled (repository settings -> Pages -> Deploy from a branch ->
 `gh-pages`, `/ (root)`). Nothing else has to be done on GitHub.
@@ -877,7 +877,7 @@ Notes:
   the newest one. `P3` of `raspiBackupConfig` offers the most current pre-release newer than the
   installed version and the latest release, like `-p` and `raspiBackupInstall.sh --prerelease`,
   `P6` and `-V` any version.
-  Deprecated versions are marked in the repository as well, see
+  A version with a severe bug is removed from the repository, its users get a warning, see
   [Deprecate a version](#27-deprecate-a-version). A package installation doesn't download
   `raspiBackup.properties` any more, only installations without apt still read it.
 - All published versions stay in the repository (unless removed with `--remove`, see [Revert a faulty release](#28-revert-a-faulty-release)),
@@ -909,10 +909,9 @@ They sort in this order, so every version is replaced by the next public one:
   `raspiBackupConfig` show the version of the package, e.g. `0.7.5-1`. Empty it again for the next release. New installations get the fix, existing
   installations get it with `apt upgrade`, but raspiBackup doesn't tell users of the same version
   about it (`0.7.5` -> `0.7.5-1`). Users of an older version are told about the latest one
-  (`0.7.4` -> `0.7.5-1`). To have a minor fix reported to users of an earlier minor fix, add that
-  one to `DEPRECATED` in `settings.conf`: `0.7.5-1` reports `0.7.5-2` to users of `0.7.5-1`.
-  Users of `0.7.5` can't be told about a minor fix, because `DEPRECATED="0.7.5"` deprecates the
-  minor fixes as well. Publish a hotfix (`0.7.5-m1`) instead.
+  (`0.7.4` -> `0.7.5-1`). If the version before the minor fix has a severe bug, remove it from
+  the repository (see [Deprecate a version](#27-deprecate-a-version)): `--remove 0.7.5` reports
+  `0.7.5-1` to the users of `0.7.5` at every run, together with the warning.
 
 - Use `~` only for versions which have to sort **before** the version in front of it:
   pre-releases (`~beta`, `~rc`).
@@ -1106,45 +1105,40 @@ git fetch origin gh-pages && git ls-tree -r --name-only FETCH_HEAD pool   # publ
 
 ### 2.7 Deprecate a version
 
-A published version with a severe bug is marked as deprecated in the signed package index.
-apt itself has no such mark: the usual way is to publish a fixed version, which `apt upgrade`
-installs and raspiBackup reports. The mark in addition reaches the users who don't update or keep
-a version (`-R`, `apt-mark hold`), and keeps the version from being offered again.
+A published version with a severe bug is removed from the repository. Publish the fixed version
+first, then remove the faulty one:
 
 ```
-# 1. List the version in settings.conf, versions separated by blanks or commas
-DEPRECATED="0.7.5"
-
-# 2. Check and publish, publishRepo.sh recreates and signs the package index (buildRepo.sh).
-#    No package has to be built.
-build/publishRepo.sh --dry-run      # lists the versions with 'deprecated'
-build/publishRepo.sh
+build/publishRepo.sh --dry-run --remove 0.7.5      # check, --remove-pattern removes several versions
+build/publishRepo.sh --remove 0.7.5
 ```
 
-- `buildRepo.sh` adds the field `Deprecated: yes` to these versions in the package index
-  (`apt-cache show raspibackup=0.7.5`). The packages stay in the pool: apt has to know a version,
-  so its users get the warning.
-- An entry includes all versions derived from it: `0.7.5` deprecates `0.7.5-1`, `0.7.5-m1`,
-  `0.7.5~beta1`, `0.7.5~rc1`, ..., but not `0.7.50`. Debian versions and `VERSION` of raspiBackup
-  (`0.7.6-beta1`) are both accepted. `buildRepo.sh` warns about an entry which matches no version.
-- raspiBackup warns users of a deprecated version at the start of every run (RBK0135W, three times)
-  and sends the eMail even with `MAIL_ON_ERROR_ONLY`. Telegram, Pushover and Slack get 💀 in their
-  notification if they are configured to send messages. It never reports a deprecated version as
-  update or beta. `SKIP_DEPRECATED` in the configuration
-  of raspiBackup suppresses the warning for a version.
+- The removal is exact: `--remove 0.7.5` removes neither `0.7.5-1` nor `0.7.5-m1`. Remove every
+  faulty version: `--remove 0.7.5 --remove-pattern '0.7.5-*'` also removes its minor fixes and
+  hotfixes, but not `0.7.50`. Check it with `--dry-run`.
+- apt never installs a removed version again, `apt upgrade` installs the newest version of the
+  repository. `raspiBackupConfig` doesn't offer it (menu `P1`-`P6`, `-U`, `-R`, `-p`, `-S`, `-V`).
+- raspiBackup reports the installed version as deprecated if the package index doesn't list it any
+  more: at the start of every run (RBK0135W, three times), and it sends the eMail even with
+  `MAIL_ON_ERROR_ONLY`. Telegram, Pushover and Slack get 💀 in their notification if they are
+  configured to send messages. `SKIP_DEPRECATED` in the configuration of raspiBackup suppresses the
+  warning for a version.
 - raspiBackup also tells users of a deprecated version how to get rid of it. If there is a newer
-  version which isn't deprecated, it reports it with `raspiBackupConfig -U` (menu `M3`, `P1`) after
-  every run, not only three times like other updates. Otherwise it offers to revert (RBK0368I) to
-  the version `raspiBackupConfig` installs: the previous release with `-R` (menu `P2`), for a
-  pre-release the release with `-S` (menu `P4`). Without such a version there is only the warning.
-- `raspiBackupConfig` never offers a deprecated version (menu `P1`-`P4`, `-U`, `-R`, `-p`, `-S`).
-  If `apt upgrade` would install a deprecated version, `-U` installs the newest one which isn't
-  deprecated. raspiBackup tells the user to update with `raspiBackupConfig -U` or menu `M3` (`P1`).
-  A plain `apt upgrade` still installs it, so publish a fixed version soon.
-- raspiBackup reads the mark from the local package index, which `apt-daily` and raspiBackup
-  itself (once a day) update. A changed mark reaches the users within a day.
-- Fixes of a branch for one tester (`-F`) aren't in the package index and are never deprecated.
-- Installations without apt still read `DEPRECATED` of `raspiBackup.properties` on `master`.
+  version, it reports it after every run, not only three times like other updates. Otherwise it
+  offers to revert (RBK0368I) to the version `raspiBackupConfig` installs: the previous release
+  with `-R` (menu `P2`), for a pre-release the release with `-S` (menu `P4`). Without such a
+  version there is only the warning.
+- raspiBackup reads the local package index, which `apt-daily` and raspiBackup itself (once a day)
+  update. A removal reaches the users within a day, if they run raspiBackup.
+- So remove only versions with a severe bug, never good versions to clean up. Exceptions, never
+  deprecated:
+  - a pre-release older than a release: its users get the release reported at every run anyway, so
+    old betas and rcs can be removed after the release,
+  - a fix of a branch for one tester (`-F`), it's in no suite,
+  - any version if the package index lists no version at all, e.g. it was never updated.
+- Only versions with this check report a removed version, i.e. all package versions. Installations
+  without apt still read `DEPRECATED` of `raspiBackup.properties`, see
+  [Installations without apt](#29-installations-without-apt).
 
 ### 2.8 Revert a faulty release
 
@@ -1155,8 +1149,9 @@ Users with the faulty version only get rid of it with a new, **higher** version:
   number, e.g. the code of `0.7.4` as `0.7.5-m1`, and publish it. Users get the good code
   back with their next `apt-get upgrade`.
 
-Deleting the faulty package from the repository doesn't help those users: apt never downgrades
-installed packages by itself. It only stops new installations and upgrades to that version:
+Deleting the faulty package from the repository doesn't replace it on their systems, apt never
+downgrades installed packages by itself. It stops new installations and upgrades to that version,
+and raspiBackup warns its users at every run (see [Deprecate a version](#27-deprecate-a-version)):
 
 ```
 build/publishRepo.sh --remove 0.7.5             # or --remove 0.7.5-beta1, can be repeated
@@ -1389,7 +1384,7 @@ build/test/testBuildVersions.sh               # -v shows the output of makePacka
 
 #### Test by hand with a test repository
 
-New versions, betas, deprecations and fixes can be tried on a real system before they are published,
+New versions, betas, removed versions and fixes can be tried on a real system before they are published,
 e.g. how `raspiBackupConfig` offers them and what raspiBackup reports at the start of a run. The test
 repository is built like the real one, signed with `GPG_KEYID`, and served from the build machine.
 `raspiBackupConfig`, `raspiBackup` and apt take the repository URL from
@@ -1409,7 +1404,7 @@ cd build/test
 ./testRepo.sh init m_972                  # once: test build directory for branch m_972, settings.conf from build/settings.conf
 ./testRepo.sh build 0.9.1                 # build the latest commit of m_972 as 0.9.1 into the test repository
 ./testRepo.sh build 0.9.2-beta1           # more versions, a beta goes into the suite prerelease
-./testRepo.sh deprecate "0.9.1"           # deprecate versions, "" removes the marks
+./testRepo.sh withdraw 0.9.1              # remove versions (Debian versions), raspiBackup reports them as deprecated
 ./testRepo.sh build --fix 1               # fix for one tester, VERSION of raspiBackup.sh, e.g. 0.9.2-m_972
 ./testRepo.sh list                        # versions and fixes in the test repository
 ./testRepo.sh serve                       # serve it on http://buildhost:8000 until Ctrl-C, prints the commands below
@@ -1427,7 +1422,7 @@ sudo raspiBackupConfig                                                        # 
 sudo raspiBackupConfig -F m_972                                               # fix of a branch
 sudo raspiBackup ...                                                          # reports news at the start of the run
 
-sudo useTestRepo refresh                                                      # after a new build or deprecation
+sudo useTestRepo refresh                                                      # after a new build or removal
 sudo useTestRepo status                                                       # repository used and versions
 sudo useTestRepo off                                                          # back to the real repository, removes useTestRepo
 ```

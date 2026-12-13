@@ -61,7 +61,10 @@ Options:
     --no-push            create the commit but don't push it
     --remove <version>   unpublish this version, can be used multiple times
                          e.g. --remove 5.8.2-beta or --remove 5.8.2~beta
-                         Systems which installed it keep it. Publish a higher version to replace it.
+                         Systems which installed it keep it, raspiBackup warns them at the start of
+                         every run that the version has a severe bug (RBK0135W). So remove only versions
+                         with a severe bug and publish a higher version to replace it. A pre-release older
+                         than a release can be removed without the warning, its users get the release.
                          Fixes for one tester (e.g. 5.8-12+m972.1) are in no suite, use --remove-fix.
     --remove-pattern <pattern>
                          unpublish all versions matching the pattern, can be used multiple times.
@@ -237,7 +240,6 @@ dry_run() {
         [[ "$version" == *~* ]] && suite="${REPO_PRE_RELEASE_SUITE:-prerelease}"
         note=""
         grep -qxF -- "$name" <<< "$(printf '%s\n' "${published_names[@]}")" || note="(new)"
-        is_deprecated "$version" "${DEPRECATED:-}" && note="${note:+$note }deprecated"
         printf '%-24s %-10s %s\n' "$version" "$suite" "$note"
     done < <(find "$DRY_RUN_DIR" -name '*.deb' -printf '%f\n' | sed -E 's/^[^_]*_([^_]*)_.*/\1/' | sort -u | sort_debian_versions)
     if (( ${#removed_versions[@]} > 0 )) ; then
