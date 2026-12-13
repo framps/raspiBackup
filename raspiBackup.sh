@@ -5934,7 +5934,7 @@ function cleanupBackupDirectory() {
 	if [[ -d "$BACKUP_TEMP_ROOT_DIR" ]]; then
 		if [[ -n $(ls "$BACKUP_TEMP_ROOT_DIR") ]]; then
 			writeToConsole $MSG_LEVEL_MINIMAL $MSG_REMOVING_BACKUP_NO_FILE "$BACKUP_TEMP_ROOT_DIR"
-			rm -rfd $BACKUP_TEMP_ROOT_DIR &>> "$LOG_FILE"# delete temp backupdir with all incomplete contents
+			rm -rfd $BACKUP_TEMP_ROOT_DIR &>> "$LOG_FILE" # delete temp backupdir with all incomplete contents
 			local rmrc=$?
 			if (( $rmrc != 0 )); then
 				writeToConsole $MSG_LEVEL_MINIMAL $MSG_REMOVING_BACKUP_FAILED "$BACKUP_TEMP_ROOT_DIR" "$rmrc"
