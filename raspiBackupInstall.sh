@@ -68,6 +68,22 @@ declare -A MESSAGES=(
     [ES:confirm]="Instalando %s %s. ¿Está seguro?"
     [IT:confirm]="Installazione di %s %s. Si è sicuri?"
 
+    [EN:already_installed]="%s %s is already installed."
+    [DE:already_installed]="%s %s ist bereits installiert."
+    [FI:already_installed]="%s %s on jo asennettu."
+    [FR:already_installed]="%s %s est déjà installé."
+    [ZH:already_installed]="%s %s 已经安装."
+    [ES:already_installed]="%s %s ya está instalado."
+    [IT:already_installed]="%s %s è già installato."
+
+    [EN:not_in_repository]="%s %s is installed but isn't in the repository. It's replaced by %s."
+    [DE:not_in_repository]="%s %s ist installiert, aber nicht im Repository. Es wird durch %s ersetzt."
+    [FI:not_in_repository]="%s %s on asennettu, mutta sitä ei ole pakettivarastossa. Se korvataan versiolla %s."
+    [FR:not_in_repository]="%s %s est installé mais n'est pas dans le dépôt. Il est remplacé par %s."
+    [ZH:not_in_repository]="%s %s 已安装, 但不在软件仓库中. 将由 %s 替换."
+    [ES:not_in_repository]="%s %s está instalado pero no está en el repositorio. Se sustituye por %s."
+    [IT:not_in_repository]="%s %s è installato ma non è nel repository. Viene sostituito da %s."
+
     [EN:cancelled]="Installation of %s %s cancelled by user."
     [DE:cancelled]="Installation von %s %s vom Benutzer abgebrochen."
     [FI:cancelled]="Käyttäjä peruutti kohteen %s %s asennuksen."
@@ -479,6 +495,29 @@ release_hold() {
     apt_run apt-mark unhold "${PACKAGE_NAME}" || return 42
 }
 
+repository_versions() {
+    # "<suite> <version>" of every version of the package in the repository, the installed one only if it's listed there
+    apt-cache madison "${PACKAGE_NAME}" \
+        | awk -F' [|] ' '{ gsub(/ /, "", $2); split($3, u, " "); split(u[2], s, "/"); if (s[1] != "") print s[1], $2 }' | sort -u
+}
+
+installed_version() {
+    # version of the installed package, empty if it isn't installed (also if only its configuration files are left)
+    dpkg-query -W -f '${Status} ${Version}\n' "${PACKAGE_NAME}" 2>/dev/null | awk '$3 == "installed" { print $4 }'
+}
+
+latest_release() {
+    # the highest version of the release suite
+    local suite v max=""
+    while read -r suite v ; do
+        [[ "${suite}" == "${REPO_SUITE}" ]] || continue
+        if [[ -z "${max}" ]] || dpkg --compare-versions "${v}" gt "${max}" ; then
+            max="${v}"
+        fi
+    done < <(repository_versions)
+    echo "${max}"
+}
+
 latest_pre_release() {
     # The most current pre-release, like raspiBackupConfig -p: the highest version of the pre-release suite newer than
     # the latest release. Of the same version a release candidate comes before a beta
@@ -502,7 +541,8 @@ latest_pre_release() {
 }
 
 install_from_repository() {
-    local version pre_release
+    local version pre_release installed
+    local -a apt_options=()
     version="$(apt-cache policy "${PACKAGE_NAME}" | awk '$1 == "Candidate:" { print $2 }')"
     if (( PRE_RELEASE )) ; then
         pre_release="$(latest_pre_release)"
@@ -513,6 +553,26 @@ install_from_repository() {
             echo "--- No pre-release newer than the current version available, installing the current version"
         fi
     fi
+
+    # apt never downgrades by itself: the candidate is the installed version if it's higher than every version of the
+    # repository, e.g. because it was removed from the repository or is a fix for one tester, which is in no suite
+    installed="$(installed_version)"
+    if [[ -n "${installed}" && "${version}" == "${installed}" ]] ; then
+        if awk -v v="${installed}" '$2 == v { found = 1 } END { exit !found }' < <(repository_versions) ; then
+            echo ""
+            echo "--- $(msg already_installed "${RASPIBACKUP}" "${installed}")"
+            ALREADY_INSTALLED=1
+            return 0
+        fi
+        version="$(latest_release)"
+        (( PRE_RELEASE )) && [[ -n "${pre_release}" ]] && version="${pre_release}"
+        if [[ -n "${version}" ]] ; then
+            echo ""
+            echo "!!! $(msg not_in_repository "${RASPIBACKUP}" "${installed}" "${version}")"
+            apt_options+=(--allow-downgrades)
+        fi
+    fi
+
     if [[ -z "${version}" || "${version}" == "(none)" ]] ; then
         echo "??? Package ${PACKAGE_NAME} not found in repository ${REPO_URL}"
         return 42
@@ -530,11 +590,11 @@ install_from_repository() {
     echo "--- Installing ${RASPIBACKUP} package and all dependencies"
     if (( VERBOSE )) ; then
         echo "    > using command:"
-        echo "    >     sudo apt-get install -y ${PACKAGE_NAME}=${version}"
+        echo "    >     sudo apt-get install -y ${apt_options[*]:+${apt_options[*]} }${PACKAGE_NAME}=${version}"
     fi
     # dependencies come from the system repositories which might be outdated
     apt_run apt-get update > /dev/null || true
-    apt_run apt-get install -y "${PACKAGE_NAME}=${version}" || return 42
+    apt_run apt-get install -y "${apt_options[@]}" "${PACKAGE_NAME}=${version}" || return 42
 }
 
 verify_local_package() {
@@ -612,7 +672,7 @@ report_legacy_installation() {
 }
 
 finish() {
-    echo "--- $(msg installed "${RASPIBACKUP}" "$(dpkg-query -W -f '${Version}' "${PACKAGE_NAME}")")"
+    (( ALREADY_INSTALLED )) || echo "--- $(msg installed "${RASPIBACKUP}" "$(dpkg-query -W -f '${Version}' "${PACKAGE_NAME}")")"
 
     # Due to systemd components in the installed debian package there is the following warning shown by apt-get:
     #
@@ -630,6 +690,7 @@ finish() {
 VERBOSE=0
 ASSUME_YES=0
 PRE_RELEASE=0
+ALREADY_INSTALLED=0     # install_from_repository found the version to install installed already
 while (( $# > 0 )) ; do
     case "$1" in
            -h|--help) usage
