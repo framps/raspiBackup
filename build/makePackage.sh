@@ -53,11 +53,6 @@ Options:
                    then exit. Nothing is built, signed or added to the repository.
     --no-check     don't check anything with `lintian`
     --no-repo      don't add the package to the apt repository
-    --allow-fix-branch
-                   add a build of a fix branch (VERSION="0.7.5-m_972") to the suite stable anyway,
-                   e.g. to test the real apt deployment. apt installs it and raspiBackup announces it
-                   to everybody using the suite, and it sorts above all hotfixes of its release
-                   (0.7.5-m-972 > 0.7.5-m1). Remove it with publishRepo.sh --remove afterwards
     --fix <try>    build try <try> (1, 2, ...) of the fix of the current fix branch, see above
     -h | --help    display this short help
 
@@ -230,7 +225,6 @@ fi
 
 
 UPDATE_REPO=1
-ALLOW_FIX_BRANCH=0
 DRY_RUN=0
 FIX_TRY=""
 while (( $# > 0 )); do
@@ -245,9 +239,6 @@ while (( $# > 0 )); do
                     shift
                     ;;
         --no-repo) UPDATE_REPO=0
-                   shift
-                   ;;
-        --allow-fix-branch) ALLOW_FIX_BRANCH=1
                    shift
                    ;;
         --fix) if [[ ! "${2:-}" =~ ^[1-9][0-9]*$ ]]; then
@@ -427,14 +418,9 @@ if (( DRY_RUN )); then
     # problems a real run wouldn't notice
     problems=0
     if (( UPDATE_REPO )) && is_fix_branch_build "$VERSION"; then
-        if (( ALLOW_FIX_BRANCH )); then
-            echo "Note: $VERSION is a build of a fix branch, added to suite $suite on request (--allow-fix-branch)."
-            echo "      Remove it with publishRepo.sh --remove $VERSION after the test."
-        else
-            echo "Warning: $VERSION is a build of a fix branch. It's for one tester only, but would go into"
-            echo "         suite $suite and be installed and announced to everybody. Use --no-repo or --allow-fix-branch."
-            problems=1
-        fi
+        echo "Warning: $VERSION is a build of a fix branch. It's for one tester only, but would go into"
+        echo "         suite $suite and be installed and announced to everybody. Use --no-repo."
+        problems=1
     fi
     if (( UPDATE_REPO )) && [[ -d "$REPO/pool" ]]; then
         if [[ -n "$(find "$REPO/pool" -name "${PACKAGE_NAME}_${VERSION}_*.deb")" ]]; then
@@ -464,10 +450,9 @@ if (( DRY_RUN )); then
 fi
 
 # a suite reaches all its users, buildRepo.sh refuses a build of a fix branch anyway, but only after building and signing
-if (( UPDATE_REPO && ! ALLOW_FIX_BRANCH )) && is_fix_branch_build "$VERSION"; then
+if (( UPDATE_REPO )) && is_fix_branch_build "$VERSION"; then
     echo "Error: $VERSION is a build of fix branch (VERSION=\"$VERSION_RASPIBACKUP\") and would be installed and announced" >&2
     echo "       to everybody. Build a fix for the tester with --fix <try>, or use --no-repo." >&2
-    echo "       --allow-fix-branch adds it anyway, e.g. to test the real apt deployment." >&2
     exit 1
 fi
 
@@ -688,9 +673,7 @@ show "The final package in $DEB_TGT"
 ls -l "$DEB_TGT"
 
 if (( UPDATE_REPO )) ; then
-    repo_options=()
-    (( ALLOW_FIX_BRANCH )) && repo_options+=(--allow-fix-branch)
-    ./scripts/buildRepo.sh "${repo_options[@]}" "$DEB_TGT/${PACKAGE_NAME}${VERSION_FILES}.deb"
+    ./scripts/buildRepo.sh "$DEB_TGT/${PACKAGE_NAME}${VERSION_FILES}.deb"
 fi
 
 if [[ -n "$fix_branch" ]] ; then
