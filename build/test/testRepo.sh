@@ -177,7 +177,7 @@ cmd_serve() { # [port] [host]
 
     # offered for download to the test system, with the URL of this repository
     sed "s|@TEST_REPO_URL@|$url|" "$GIT_TOP/build/test/useTestRepo.sh" > "$repo/useTestRepo.sh"
-    cp "$GIT_TOP/raspiBackupInstall.sh" "$repo/raspiBackupInstall.sh"
+    cp "$GIT_TOP/installation/raspiBackupInstall.sh" "$repo/raspiBackupInstall.sh"
 
     cat <<EOF_SERVE
 

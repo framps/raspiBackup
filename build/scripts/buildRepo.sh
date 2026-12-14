@@ -68,6 +68,9 @@ Options:
     -h | --help      display this short help
     --allow-empty    create the index files also without any package in the pool,
                      e.g. after publishRepo.sh --remove removed the last version
+    --allow-fix-branch
+                     add builds of a fix branch (e.g. 0.7.5-m-972) to the suite stable anyway,
+                     see makePackage.sh --allow-fix-branch
 
 EOF_USAGE
 }
@@ -145,12 +148,16 @@ REPO_COMPONENT="${REPO_COMPONENT:-main}"
 REPO_ARCHITECTURES="${REPO_ARCHITECTURES:-armhf arm64 amd64 i386}"
 
 ALLOW_EMPTY=0
+ALLOW_FIX_BRANCH=0
 while (( $# > 0 )); do
     case "$1" in
         -h|--help) usage
                    exit
                    ;;
         --allow-empty) ALLOW_EMPTY=1
+                   shift
+                   ;;
+        --allow-fix-branch) ALLOW_FIX_BRANCH=1
                    shift
                    ;;
         *) break
@@ -182,9 +189,10 @@ for deb in "$@"; do
         echo "Error: $version is a fix for one tester and doesn't belong into a suite. Build it with makePackage.sh --fix."
         exit 1
     fi
-    if is_fix_branch_build "$version" ; then
+    if is_fix_branch_build "$version" && (( ! ALLOW_FIX_BRANCH )) ; then
         echo "Error: $version is a build of a fix branch (VERSION=\"...-m_<n>\"). Build a fix for the tester"
         echo "       with makePackage.sh --fix <try>, or set a release or hotfix version for everybody."
+        echo "       --allow-fix-branch adds it anyway, e.g. to test the real apt deployment."
         exit 1
     fi
     pooled="$REPO/$POOL/${name}_${version}_${arch}.deb"

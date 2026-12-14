@@ -49,6 +49,8 @@ Options:
                           Their output is displayed completely, like with --verbose
     --no-check            makePackage.sh: don't check the package with lintian
     --fix <try>           makePackage.sh: build try <try> of the fix of the current fix branch
+    --allow-fix-branch    makePackage.sh: publish a build of a fix branch (VERSION="0.7.5-m_972") in the
+                          suite stable anyway, e.g. to test the real apt deployment
     --no-push             publishRepo.sh: create the commit of the Pages branch but don't push it
     -h | --help           display this short help
 
@@ -115,6 +117,7 @@ while (( $# > 0 )); do
         -v|--verbose) VERBOSE=1; shift ;;
         --dry-run) DRY_RUN=1; BUILD_OPTIONS+=(--dry-run); PUBLISH_OPTIONS+=(--dry-run); shift ;;
         --no-check) BUILD_OPTIONS+=(--no-check); shift ;;
+        --allow-fix-branch) BUILD_OPTIONS+=(--allow-fix-branch); shift ;;
         --fix) FIX_TRY="${2:?missing try of --fix}"; BUILD_OPTIONS+=(--fix "$FIX_TRY"); shift 2 ;;
         --no-push) PUSH=0; PUBLISH_OPTIONS+=(--no-push); shift ;;
         -*) echo "Unknown option $1"; usage; exit 1 ;;

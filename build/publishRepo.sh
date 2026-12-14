@@ -184,12 +184,12 @@ resolve_remove_patterns() {
 installer_check() { # tells where raspiBackupInstall.sh comes from, false if the branch doesn't have it
     local commit
     if [[ -z "$INSTALLER_BRANCH" ]] || ! commit="$(git rev-parse -q --verify "$INSTALLER_BRANCH^{commit}" 2>/dev/null)" \
-        || ! git cat-file -e "$commit:$INSTALLER" 2>/dev/null ; then
-        echo "Error: No committed $INSTALLER in branch '${INSTALLER_BRANCH:-none, detached HEAD}'. Set BRANCH_TO_DEB in 'settings.conf'."
+        || ! git cat-file -e "$commit:$INSTALLER_SOURCE" 2>/dev/null ; then
+        echo "Error: No committed $INSTALLER_SOURCE in branch '${INSTALLER_BRANCH:-none, detached HEAD}'. Set BRANCH_TO_DEB in 'settings.conf'."
         return 1
     fi
     echo "$INSTALLER from branch $INSTALLER_BRANCH, commit $(cut -c1-12 <<< "$commit")"
-    if ! git diff --quiet "$commit" -- "../$INSTALLER" ; then
+    if ! git diff --quiet "$commit" -- "../$INSTALLER_SOURCE" ; then
         echo "Warning: The local $INSTALLER differs from branch $INSTALLER_BRANCH. Only the committed one is published."
     fi
 }
@@ -353,7 +353,8 @@ trap 'err $?' ERR
 
 # raspiBackupInstall.sh is published from the branch the packages are built from (BRANCH_TO_DEB, empty = current branch),
 # committed code only like makePackage.sh: every new user runs it, so an uncommitted change must never be published
-INSTALLER="raspiBackupInstall.sh"
+INSTALLER="raspiBackupInstall.sh"                       # published in the root of the Pages branch
+INSTALLER_SOURCE="installation/$INSTALLER"              # in the git repository
 INSTALLER_BRANCH="${BRANCH_TO_DEB:-$(git branch --show-current)}"
 
 if (( DRY_RUN )) ; then
@@ -465,7 +466,7 @@ show "Create commit for $PAGES_BRANCH"
 git -C "$PAGES" rm -r -q --ignore-unmatch .
 git -C "$PAGES" clean -fdxq
 cp -a "$REPO/." "$PAGES/"
-git show "$INSTALLER_BRANCH:$INSTALLER" > "$PAGES/$INSTALLER"
+git show "$INSTALLER_BRANCH:$INSTALLER_SOURCE" > "$PAGES/$INSTALLER"
 chmod 755 "$PAGES/$INSTALLER"
 # serve all files as they are
 touch "$PAGES/.nojekyll"

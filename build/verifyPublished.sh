@@ -108,7 +108,8 @@ if [[ -f ./settings.conf ]] ; then
 fi
 
 PACKAGE_NAME="${PACKAGE_NAME:-raspibackup}"
-INSTALLER="raspiBackupInstall.sh"
+INSTALLER="raspiBackupInstall.sh"                       # published in the root of the Pages branch
+INSTALLER_SOURCE="installation/$INSTALLER"              # in the git repository
 URL="https://framps.github.io/raspiBackup"
 FPR="${GPG_KEYID:-}"
 CHECK_DEBS=1
@@ -335,7 +336,7 @@ if fetch "$INSTALLER" ; then
     fi
     branch="${BRANCH_TO_DEB:-$(git branch --show-current)}"
     blob="$(git hash-object "$TMP/$INSTALLER")"
-    if [[ -n "$branch" && "$(git rev-parse -q --verify "$branch:$INSTALLER" 2>/dev/null)" == "$blob" ]] ; then
+    if [[ -n "$branch" && "$(git rev-parse -q --verify "$branch:$INSTALLER_SOURCE" 2>/dev/null)" == "$blob" ]] ; then
         ok "$INSTALLER is the committed one of branch $branch"
     elif git cat-file -e "$blob" 2>/dev/null ; then
         warn "$INSTALLER is a committed version but not the current one of branch ${branch:-none}"

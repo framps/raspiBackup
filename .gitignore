@@ -8,9 +8,10 @@
 *.img
 email.conf
 test/qemu
+packageTest-results
+__pycache__
 kernel
 linux*
 images
-build
 CLAUDE.md
 

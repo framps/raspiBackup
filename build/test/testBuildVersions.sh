@@ -254,6 +254,8 @@ conf;                                                   script_version 5.8-m_972
 expect_build B1 "VERSION 5.8-m_972" 5.8-m-972 5.8-m_972 "suite stable" "^Warning: 5.8-m-972 is a build of a fix branch"
 conf;                                                                                 makepackage --no-repo
 expect_build B2 "VERSION 5.8-m_972 --no-repo" 5.8-m-972 5.8-m_972 "not added"
+conf;                                                                                 makepackage --allow-fix-branch
+expect_build B3 "VERSION 5.8-m_972 --allow-fix-branch" 5.8-m-972 5.8-m_972 "suite stable" "^Note: 5.8-m-972 is a build of a fix branch, added to suite stable on request"
 
 FIX_REPO="in no suite, \./repo/fixes"
 echo ""

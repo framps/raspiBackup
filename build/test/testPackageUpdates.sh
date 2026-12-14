@@ -734,7 +734,7 @@ installer() { # options - raspiBackupInstall.sh using the test repository and ke
     [[ "${1:-}" == --prerelease ]] && purpose="install the most current pre-release"
     [[ "${1:-}" == *.deb ]] && purpose="install the downloaded ${1##*/}"
     step "user: raspiBackupInstall.sh${*:+ $*} ($purpose)"
-    (cd "$WORK" && run env REPO_URL="$TEST_REPO_URL" REPO_OWNER_GPG_FINGERPRINT="$GPG_FPR" bash "$WORK/src/raspiBackupInstall.sh" -y "$@")
+    (cd "$WORK" && run env REPO_URL="$TEST_REPO_URL" REPO_OWNER_GPG_FINGERPRINT="$GPG_FPR" bash "$WORK/src/installation/raspiBackupInstall.sh" -y "$@")
 }
 
 #######################################################################################################################

@@ -858,6 +858,16 @@ A fix branch build like `5.8.1-m-972` is dangerous in suite `stable`: apt reads 
 installed it never get a hotfix of `5.8.1`. So `makePackage.sh` and `buildRepo.sh` refuse to add it to a
 suite. Build a fix for the tester with `--fix <try>`, see [Fix of a branch for one tester](#26-fix-of-a-branch-for-one-tester).
 
+To test the real apt deployment with the code of a fix branch anyway, `--allow-fix-branch` adds it to
+the suite `stable` (`makePackage.sh`, `release.sh`). Everybody using the suite gets it, so remove it
+after the test (`publishRepo.sh --remove 5.8.1-m-972`). Its users then get the warning of a deprecated
+version, see [Deprecate a version](#27-deprecate-a-version):
+
+```
+build/release.sh --dry-run --allow-fix-branch
+build/release.sh --allow-fix-branch
+```
+
 Notes:
 
 - **Always use a new, higher version number.** apt only installs a package with a higher
@@ -1097,7 +1107,7 @@ contains the fix.
 Useful commands:
 
 ```
-build/makePackage.sh --help                       # options: --dry-run, --fix <try>, --no-check (no lintian), --no-repo
+build/makePackage.sh --help                       # options: --dry-run, --fix <try>, --no-check (no lintian), --no-repo, --allow-fix-branch
 build/publishRepo.sh --help                 # options: --dry-run, --list, --no-push, --remove <version>, --remove-pattern <pattern>, --remove-fix <branch>
 build/scripts/buildRepo.sh                  # re-create and re-sign the repository index only
 git fetch origin gh-pages && git ls-tree -r --name-only FETCH_HEAD pool   # published versions
@@ -1507,7 +1517,7 @@ only installations without apt still read.
 │               ├── lib                                                                    $DIR_LIB        <--|
 │               └── share                                                                  $DIR_SHARE      <--|
 │                                                                                                             |
-├── raspiBackupInstall.sh   # public installation script, adds the apt repository and installs from it        |
+├── ../installation/raspiBackupInstall.sh  # public installation script, publishRepo.sh publishes it            |
 ├── repo                    # signed apt repository (not committed), published by publishRepo.sh  $REPO         |
 │   ├── dists/stable/{InRelease,Release,Release.gpg,main/binary-*/Packages*}                                    |
 │   ├── pool/main/r/raspibackup/raspibackup_<version>_all.deb                                                   |
