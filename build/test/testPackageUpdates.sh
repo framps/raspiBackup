@@ -1084,6 +1084,7 @@ assertInSuite "$D_MINOR6" stable
 assertNews "minor fix isn't reported" "" ""
 assertNews "minor fix is reported to users of a removed version" "NEW_VERSION_AVAILABLE $D_MINOR6 $V_REL6;SCRIPT_IS_DEPRECATED $V_REL6" "$V_REL6"
 assertNews "a version is removed exactly, its minor fix isn't deprecated" "" "$D_MINOR6"
+withdraw ""           # apt upgrade installs the minor fix
 aptUpgrade
 assertInstalled "$D_MINOR6"
 assertNews "removed minor fix is deprecated, revert to the release" "SCRIPT_IS_DEPRECATED $D_MINOR6;DEPRECATED_REVERT $V_REL6 -R P2" "$D_MINOR6"
@@ -1104,13 +1105,14 @@ assertNews "removed latest release isn't reported, apt installs the newest one i
 assertNews "removed releases aren't reported" "" "$V_REL7 $V_REL8"
 
 withdraw "$V_REL8"
-step "user: apt-cache show $PACKAGE_NAME=$V_REL8"
-if apt-cache show "$PACKAGE_NAME=$V_REL8" &>/dev/null; then
+step "user: apt-cache madison $PACKAGE_NAME"
+indexed="$(apt-cache madison "$PACKAGE_NAME" 2>/dev/null | awk -F'|' '{ gsub(/ /, "", $2); print $2 }')"
+if grep -qxF -- "$V_REL8" <<< "$indexed"; then
     fail "$V_REL8 is still in the package index"
 else
     pass "$V_REL8 isn't in the package index any more"
 fi
-if apt-cache show "$PACKAGE_NAME=$V_REL7" &>/dev/null; then
+if grep -qxF -- "$V_REL7" <<< "$indexed"; then
     pass "$V_REL7 is still in the package index"
 else
     fail "$V_REL7 isn't in the package index"
