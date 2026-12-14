@@ -13,7 +13,7 @@
 #	  ES - majegarza (review) - https://github.com/majegarza
 #
 # ES and IT messages were translated by Claude (Anthropic)
-# FI and FR messages were partly translated by Claude (Anthropic)
+# FI, FR and ZH messages were partly translated by Claude (Anthropic)
 #
 #######################################################################################################################
 #
@@ -49,7 +49,10 @@ declare -r PS4='|${LINENO}> \011${FUNCNAME[0]:+${FUNCNAME[0]}(): }'
 
 MYSELF="$(basename "$(test -L "$0" && readlink "$0" || echo "$0")")"					# use linked script name if the link is used
 MYNAME=${MYSELF%.*}
-VERSION="0.5.1"			 	# -beta, -hotfix or -dev suffixes possible
+VERSION="0.7.4-m_972"		# the version of raspiBackup, build/makePackage.sh and publish.sh insert VERSION of raspiBackup.sh
+
+[[ "${BASH_SOURCE[0]}" -ef "$0" ]]
+INCLUDE_ONLY=$?				# 1: sourced by a test, only variables and functions are defined
 
 if (( BASH_VERSINFO[0] < 4 || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 3 ) )); then
 	echo "bash version 0.4.3 or beyond is required by $MYSELF" # nameref feature, declare -n var=$v
@@ -58,7 +61,6 @@ fi
 
 if [[ -n $URLTARGET ]]; then
 	echo "===> URLTARGET: $URLTARGET"
-	URLTARGET="/$URLTARGET"
 	sleep 1s
 fi
 
@@ -76,16 +78,22 @@ declare -A REQUIRED_COMMANDS=( \
 		["blkid"]="util-linux" \
 		["sfdisk"]="fdisk" \
 		["curl"]="curl" \
+		["gpg"]="gnupg" \
 		)
 
 requiredCmds=()
 for cmd in "${!REQUIRED_COMMANDS[@]}"; do
-	if ! hash $cmd 2>/dev/null; then
-		requiredCmds+=($cmd)
+	if ! hash "$cmd" 2>/dev/null; then
+		requiredCmds+=("$cmd")
 	fi
 done
 
-if (( ${#requiredCmds[@]} > 0 )); then
+requiredPackages=()		# packages of the missing commands, each only once, e.g. dosfstools for fsck.vfat and dosfslabel
+for cmd in "${requiredCmds[@]}"; do
+	[[ " ${requiredPackages[*]} " == *" ${REQUIRED_COMMANDS[$cmd]} "* ]] || requiredPackages+=("${REQUIRED_COMMANDS[$cmd]}")
+done
+
+if (( ${#requiredCmds[@]} > 0 && ! INCLUDE_ONLY )); then
 	for cmd in "${requiredCmds[@]}"; do
 			echo "$MYSELF depends on $cmd which is available in ${REQUIRED_COMMANDS[$cmd]}"
 	done
@@ -100,35 +108,29 @@ if (( ${#requiredCmds[@]} > 0 )); then
 		exit 1
 	fi
 
-	apt -y install "${requiredCmds[@]}"
-	if (( $? )); then
+	# waits for the dpkg lock held by another apt, e.g. apt-daily, the functions with waitForAptLocks aren't defined yet
+	if ! apt-get -o DPkg::Lock::Timeout=300 -y install "${requiredPackages[@]}"; then
 		echo "Installation of missing package(s) failed. Please install them manually and then invoke ./$MYSELF again."
 		exit 1
 	fi
 fi
 
-# Note: No debug stmts possible
-# Set the download URLs to either github or any other download location
-function updateDownloadURLs() { # url
-	DOWNLOAD_URL_PREFIX="${1%/}"
-	PROPERTY_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/raspiBackup.properties"
-	BETA_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/beta/raspiBackup.sh"
-	INSTALLER_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/raspiBackupInstallUI.sh"
-}
+GITHUB_URL="https://github.com"
+# same as raspiBackup.sh: test data of URLTARGET is on the website, don't pollute github with it
+if [[ -n $URLTARGET ]]; then
+	readonly MYHOMEURL="https://www.linux-tips-and-tricks.de/raspiBackup"
+else
+	readonly MYHOMEURL="https://raw.githubusercontent.com/framps/raspiBackup/master/published"
+fi
 
-DOWNLOAD_URL_SUFFIX="framps/raspiBackup/master/published"
-GITHUB_DOWNLOAD_URL="https://raw.githubusercontent.com"
-DOWNLOAD_URL_PREFIX="$GITHUB_DOWNLOAD_URL/$DOWNLOAD_URL_SUFFIX"
 
-updateDownloadURLs "$DOWNLOAD_URL_PREFIX"
-
-MYDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-
-GIT_DATE="2026-12-13 20:34:01 +0100"
+# shellcheck disable=SC2154 # 2026-12-14 22:33:55 +0100 is substituted by publish.sh and build/makePackage.sh
+GIT_DATE="2026-12-14 22:33:55 +0100"
 GIT_DATE_ONLY=${GIT_DATE/: /}
 GIT_DATE_ONLY=$(cut -f 2 -d ' ' <<<$GIT_DATE)
 GIT_TIME_ONLY=$(cut -f 3 -d ' ' <<<$GIT_DATE)
-GIT_COMMIT="2b02fdc"
+# shellcheck disable=SC2154 # 738e137 is substituted by publish.sh and build/makePackage.sh
+GIT_COMMIT="738e137"
 GIT_COMMIT_ONLY=$(cut -f 2 -d ' ' <<<$GIT_COMMIT | sed 's/\$//')
 
 GIT_CODEVERSION="$MYSELF $VERSION, $GIT_DATE_ONLY/$GIT_TIME_ONLY - $GIT_COMMIT_ONLY"
@@ -137,21 +139,15 @@ FILE_TO_INSTALL="raspiBackup.sh"
 
 RASPIBACKUP_NAME=${FILE_TO_INSTALL%.*}
 
-CURRENT_DIR=$(pwd)
 NL=$'\n'
 IGNORE_START_STOP_CHAR=":"
 declare -A CONFIG_DOWNLOAD_FILE=(['DE']="raspiBackup_de.conf" ['EN']="raspiBackup_en.conf")
 CONFIG_FILE="raspiBackup.conf"
-SAMPLEEXTENSION_TAR_FILE="raspiBackupSampleExtensions.tgz"
 DEFAULT_IFS="$IFS"
 MASQUERADE_STRING="@@@@"
 
 [[ -n $URLTARGET ]] && URLTARGET="/$URLTARGET"
 
-PROPERTY_FILE_NAME="$MYNAME.properties"
-LATEST_TEMP_PROPERTY_FILE="/tmp/$PROPERTY_FILE_NAME"
-LOCAL_PROPERTY_FILE="$CURRENT_DIR/.$PROPERTY_FILE_NAME"
-STABLE_CODE_URL="$FILE_TO_INSTALL"
 INCLUDE_SERVICES_REGEX_FILE="/usr/local/etc/raspiBackup.iservices"
 EXCLUDE_SERVICES_REGEX_FILE="/usr/local/etc/raspiBackup.eservices"
 
@@ -254,7 +250,8 @@ EOF
 fi
 
 DOWNLOAD_TIMEOUT=60 # seconds
-DOWNLOAD_RETRIES=3
+APT_LOCK_TIMEOUT=300 # seconds apt-get and apt-mark wait for the locks of apt and dpkg held by another process, e.g. apt-daily
+APT_LOCK_RETRY=15 # seconds between the checks of the locks, the user is told about each one. Short, the menu continues at most this long after apt is free
 
 BIN_DIR="/usr/local/bin"
 ETC_DIR="/usr/local/etc"
@@ -275,9 +272,25 @@ SYSTEMD_TIMER_ABS_FILE="$SYSTEMD_DIR/$SYSTEMD_TIMER_FILE_NAME"
 
 INSTALLER_ABS_PATH="$BIN_DIR"
 INSTALLER_ABS_FILE="$INSTALLER_ABS_PATH/$MYSELF"
-VAR_LIB_DIRECTORY="/var/lib/$RASPIBACKUP_NAME"
 
-PROPERTY_REGEX='.*="([^"]*)"'
+PACKAGE_NAME="raspibackup"								# Debian package, apt installs, updates and uninstalls the code
+PACKAGE_TEMPLATES_DIR="/usr/local/share/$PACKAGE_NAME"	# config templates provided by the package
+
+# apt repository, has to match raspiBackupInstall.sh
+REPO_OWNER_GPG_FINGERPRINT="23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24"	# only a repository signed with this key is accepted
+REPO_URL="https://framps.github.io/raspiBackup"
+REPO_SUITE="stable"
+REPO_PRE_RELEASE_SUITE="prerelease"
+REPO_COMPONENT="main"
+REPO_KEYRING="/usr/share/keyrings/${PACKAGE_NAME}-archive-keyring.gpg"
+REPO_SOURCES="/etc/apt/sources.list.d/${PACKAGE_NAME}.sources"
+REPO_FIXES_DIR="fixes"	# fixes of branches for one tester, next to the repository but in no suite, see makePackage.sh --fix
+VAR_LIB_DIRECTORY="/var/lib/$RASPIBACKUP_NAME"
+NAVIGATION_SHOWN_FILE="$VAR_LIB_DIRECTORY/raspiBackupConfig.navigation" # the keys of the menus were displayed on the first invocation
+LEGACY_DIRECTORY="/var/backups/raspiBackup-legacy"	# installation without apt saved by preinst of the package on the migration
+REVERT_MIGRATION_SCRIPT="$LEGACY_DIRECTORY/revertMigration.sh"	# created by preinst, restores the installation without apt
+PACKAGE_INDEX_REFRESHED=0 # package index of the repository already updated by this invocation
+
 
 # borrowed from http://stackoverflow.com/questions/3685970/check-if-an-array-contains-a-value
 
@@ -311,7 +324,6 @@ CONFIG_MSG_LEVEL="0"
 CONFIG_CLONE_DEVICE=""
 CONFIG_CLONE_PARTUUID=""
 CONFIG_BACKUPTYPE="rsync"
-CONFIG_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX"
 CONFIG_KEEPBACKUPS="3"
 DEFAULT_CONFIG_SMART_RECYCLE="0"
 CONFIG_SMART_RECYCLE="$DEFAULT_CONFIG_SMART_RECYCLE"
@@ -341,7 +353,7 @@ ROWS_MSGBOX=20
 ROWS_ABOUT=20
 ROWS_MENU=20
 WINDOW_COLS=60
-WINDOW_COLS_WIDE=$(( WINDOW_COLS * 2 )) # limited to the terminal width by calc_wt_size
+WINDOW_COLS_WIDE=$((WINDOW_COLS * 2))	# windows with a lot of text, calc_wt_size limits it to the terminal
 
 #
 # Messages
@@ -354,6 +366,7 @@ WINDOW_COLS_WIDE=$(( WINDOW_COLS * 2 )) # limited to the terminal width by calc_
 MSG_PRF="RBI"
 
 SCNT=0
+# index 0, keep it first: getMessageText falls back to it for an undefined message constant (empty index)
 MSG_UNDEFINED=$((SCNT++))
 MSG_EN[$MSG_UNDEFINED]="${MSG_PRF}0000E: Undefined messageid."
 MSG_DE[$MSG_UNDEFINED]="${MSG_PRF}0000E: Unbekannte Meldungsid."
@@ -399,15 +412,6 @@ MSG_ZH[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: 安装 %1 失败. 检查 %2."
 MSG_ES[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: La instalación de %1 ha fallado. Revise %2."
 MSG_IT[$MSG_INSTALLATION_FAILED]="${MSG_PRF}0004E: Installazione di %1 non riuscita. Controllare %2."
 
-MSG_SAVING_FILE=$((SCNT++))
-MSG_EN[$MSG_SAVING_FILE]="${MSG_PRF}0005I: Existing file %1 saved as %2."
-MSG_DE[$MSG_SAVING_FILE]="${MSG_PRF}0005I: Existierende Datei %1 wurde als %2 gesichert."
-MSG_FI[$MSG_SAVING_FILE]="${MSG_PRF}0005I: Olemassa oleva tiedosto %1 tallennettiin nimellä %2."
-MSG_FR[$MSG_SAVING_FILE]="${MSG_PRF}0005I: Fichier existant %1 enregistré en tant que %2."
-MSG_ZH[$MSG_SAVING_FILE]="${MSG_PRF}0005I: 已有文件 %1 已另存为 %2."
-MSG_ES[$MSG_SAVING_FILE]="${MSG_PRF}0005I: El archivo existente %1 se ha guardado como %2."
-MSG_IT[$MSG_SAVING_FILE]="${MSG_PRF}0005I: Il file esistente %1 è stato salvato come %2."
-
 MSG_CHMOD_FAILED=$((SCNT++))
 MSG_EN[$MSG_CHMOD_FAILED]="${MSG_PRF}0006E: chmod of %1 failed."
 MSG_DE[$MSG_CHMOD_FAILED]="${MSG_PRF}0006E: chmod von %1 nicht möglich."
@@ -445,13 +449,13 @@ MSG_ES[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: La instalación de %1 ha fi
 MSG_IT[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: Installazione di %1 completata con successo."
 
 MSG_UPDATING_CONFIG=$((SCNT++))
-MSG_EN[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Updating configuration in %1."
-MSG_DE[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Konfigurationsdatei %1 wird angepasst."
-MSG_FI[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Päivitetään asetukset tiedostossa %1."
-MSG_FR[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Mise à jour de la configuration dans %1."
-MSG_ZH[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: 正在更新 %1 中的配置."
-MSG_ES[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Actualizando la configuración en %1."
-MSG_IT[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Aggiornamento della configurazione in %1."
+MSG_EN[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Updating configuration in %1..."
+MSG_DE[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Konfigurationsdatei %1 wird angepasst..."
+MSG_FI[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Päivitetään asetukset tiedostossa %1..."
+MSG_FR[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Mise à jour de la configuration dans %1..."
+MSG_ZH[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: 正在更新 %1 中的配置..."
+MSG_ES[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Actualizando la configuración en %1..."
+MSG_IT[$MSG_UPDATING_CONFIG]="${MSG_PRF}0010I: Aggiornamento della configurazione in %1..."
 
 MSG_DELETE_FILE=$((SCNT++))
 MSG_EN[$MSG_DELETE_FILE]="${MSG_PRF}0011I: Deleting %1..."
@@ -480,15 +484,6 @@ MSG_ZH[$MSG_UNINSTALL_FAILED]="${MSG_PRF}0013E: 删除 %1 失败."
 MSG_ES[$MSG_UNINSTALL_FAILED]="${MSG_PRF}0013E: El borrado de %1 ha fallado."
 MSG_IT[$MSG_UNINSTALL_FAILED]="${MSG_PRF}0013E: Eliminazione di %1 non riuscita."
 
-MSG_DOWNLOADING_BETA=$((SCNT++))
-MSG_EN[$MSG_DOWNLOADING_BETA]="${MSG_PRF}0014I: Downloading %1 beta..."
-MSG_DE[$MSG_DOWNLOADING_BETA]="${MSG_PRF}0014I: %1 beta wird aus dem Netz geladen..."
-MSG_FI[$MSG_DOWNLOADING_BETA]="${MSG_PRF}0014I: Ladataan kohteen %1 beta-versiota..."
-MSG_FR[$MSG_DOWNLOADING_BETA]="${MSG_PRF}0014I: Téléchargement de %1 bêta..."
-MSG_ZH[$MSG_DOWNLOADING_BETA]="${MSG_PRF}0014I: 下载 %1 beta版本..."
-MSG_ES[$MSG_DOWNLOADING_BETA]="${MSG_PRF}0014I: Descargando la versión beta de %1..."
-MSG_IT[$MSG_DOWNLOADING_BETA]="${MSG_PRF}0014I: Download di %1 beta..."
-
 MSG_CODE_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_CODE_INSTALLED]="${MSG_PRF}0015I: Created %1."
 MSG_DE[$MSG_CODE_INSTALLED]="${MSG_PRF}0015I: %1 wurde erstellt."
@@ -507,41 +502,16 @@ MSG_ZH[$MSG_NOT_INSTALLED]="${MSG_PRF}0016I: %1 未安装."
 MSG_ES[$MSG_NOT_INSTALLED]="${MSG_PRF}0016I: %1 no está instalado."
 MSG_IT[$MSG_NOT_INSTALLED]="${MSG_PRF}0016I: %1 non installato."
 
-MSG_CHOWN_FAILED=$((SCNT++))
-MSG_EN[$MSG_CHOWN_FAILED]="${MSG_PRF}0017E: chown of %1 failed."
-MSG_DE[$MSG_CHOWN_FAILED]="${MSG_PRF}0017E: chown von %1 nicht möglich."
-MSG_FI[$MSG_CHOWN_FAILED]="${MSG_PRF}0017E: chown %1 epäonnistui."
-MSG_FR[$MSG_CHOWN_FAILED]="${MSG_PRF}0017E: Impossible d'exécuter chown %1."
-MSG_ZH[$MSG_CHOWN_FAILED]="${MSG_PRF}0017E: chown %1 失败."
-MSG_ES[$MSG_CHOWN_FAILED]="${MSG_PRF}0017E: chown de %1 ha fallado."
-MSG_IT[$MSG_CHOWN_FAILED]="${MSG_PRF}0017E: chown di %1 non riuscito."
 
-MSG_SAMPLEEXTENSION_INSTALL_FAILED=$((SCNT++))
-MSG_EN[$MSG_SAMPLEEXTENSION_INSTALL_FAILED]="${MSG_PRF}0018E: Sample extension installation failed. %1"
-MSG_DE[$MSG_SAMPLEEXTENSION_INSTALL_FAILED]="${MSG_PRF}0018E: Beispielserweiterungsinstallation fehlgeschlagen. %1"
-MSG_FI[$MSG_SAMPLEEXTENSION_INSTALL_FAILED]="${MSG_PRF}0018E: Näytelisäosien asennus epäonnistui. %1"
-MSG_FR[$MSG_SAMPLEEXTENSION_INSTALL_FAILED]="${MSG_PRF}0018E: L'installation de l'exemple d'extension a échoué. %1"
-MSG_ZH[$MSG_SAMPLEEXTENSION_INSTALL_FAILED]="${MSG_PRF}0018E: 示例扩展安装失败. %1"
-MSG_ES[$MSG_SAMPLEEXTENSION_INSTALL_FAILED]="${MSG_PRF}0018E: La instalación de las extensiones de ejemplo ha fallado. %1"
-MSG_IT[$MSG_SAMPLEEXTENSION_INSTALL_FAILED]="${MSG_PRF}0018E: Installazione delle estensioni di esempio non riuscita. %1"
-
-MSG_SAMPLEEXTENSION_INSTALL_SUCCESS=$((SCNT++))
-MSG_EN[$MSG_SAMPLEEXTENSION_INSTALL_SUCCESS]="${MSG_PRF}0019I: Sample extensions successfully installed and enabled."
-MSG_DE[$MSG_SAMPLEEXTENSION_INSTALL_SUCCESS]="${MSG_PRF}0019I: Beispielserweiterungen erfolgreich installiert und eingeschaltet."
-MSG_FI[$MSG_SAMPLEEXTENSION_INSTALL_SUCCESS]="${MSG_PRF}0019I: Näytelisäosat asennettu ja otettu käyttöön onnistuneesti."
-MSG_FR[$MSG_SAMPLEEXTENSION_INSTALL_SUCCESS]="${MSG_PRF}0019I: Les exemples d'extensions ont été installés et activés avec succès."
-MSG_ZH[$MSG_SAMPLEEXTENSION_INSTALL_SUCCESS]="${MSG_PRF}0019I: 示例扩展安装成功并已启用."
-MSG_ES[$MSG_SAMPLEEXTENSION_INSTALL_SUCCESS]="${MSG_PRF}0019I: Las extensiones de ejemplo se han instalado y activado correctamente."
-MSG_IT[$MSG_SAMPLEEXTENSION_INSTALL_SUCCESS]="${MSG_PRF}0019I: Estensioni di esempio installate e attivate con successo."
 
 MSG_INSTALLING_CRON_TEMPLATE=$((SCNT++))
-MSG_EN[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Creating cron file %1."
-MSG_DE[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Crondatei %1 wird erstellt."
-MSG_FI[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Luodaan cron-tiedosto %1."
-MSG_FR[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Création du fichier cron %1."
-MSG_ZH[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: 创建cron文件 %1."
-MSG_ES[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Creando el archivo cron %1."
-MSG_IT[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Creazione del file cron %1."
+MSG_EN[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Creating cron file %1..."
+MSG_DE[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Crondatei %1 wird erstellt..."
+MSG_FI[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Luodaan cron-tiedosto %1..."
+MSG_FR[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Création du fichier cron %1..."
+MSG_ZH[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: 创建cron文件 %1..."
+MSG_ES[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Creando el archivo cron %1..."
+MSG_IT[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Creazione del file cron %1..."
 
 MSG_NO_INTERNET_CONNECTION_FOUND=$((SCNT++))
 MSG_EN[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Unable to connect to $MYHOMEDOMAIN. wget RC: %1"
@@ -553,13 +523,13 @@ MSG_ES[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: No se puede conectar
 MSG_IT[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossibile connettersi a $MYHOMEDOMAIN. wget RC: %1"
 
 MSG_CHECK_INTERNET_CONNECTION=$((SCNT++))
-MSG_EN[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Checking internet connection."
-MSG_DE[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Teste Internetverbindung."
-MSG_FI[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Tarkistetaan verkkoyhteyttä."
-MSG_FR[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Vérification de la connexion Internet."
-MSG_ZH[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: 检查网络连接."
-MSG_ES[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Comprobando la conexión a internet."
-MSG_IT[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Verifica della connessione a internet."
+MSG_EN[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Checking internet connection..."
+MSG_DE[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Teste Internetverbindung..."
+MSG_FI[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Tarkistetaan verkkoyhteyttä..."
+MSG_FR[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Vérification de la connexion Internet..."
+MSG_ZH[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: 检查网络连接..."
+MSG_ES[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Comprobando la conexión a internet..."
+MSG_IT[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Verifica della connessione a internet..."
 
 MSG_SAMPLEEXTENSION_UNINSTALL_FAILED=$((SCNT++))
 MSG_EN[$MSG_SAMPLEEXTENSION_UNINSTALL_FAILED]="${MSG_PRF}0023E: Sample extension uninstall failed. %1"
@@ -580,22 +550,22 @@ MSG_ES[$MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS]="${MSG_PRF}0024I: Las extensiones
 MSG_IT[$MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS]="${MSG_PRF}0024I: Estensioni di esempio eliminate con successo."
 
 MSG_UNINSTALLING_CRON_TEMPLATE=$((SCNT++))
-MSG_EN[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Deleting cron file %1."
-MSG_DE[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Crondatei %1 wird gelöscht."
-MSG_FI[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Poistetaan cron-tiedosto %1."
-MSG_FR[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Suppression du fichier cron %1."
-MSG_ZH[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: 删除cron文件 %1."
-MSG_ES[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Borrando el archivo cron %1."
-MSG_IT[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Eliminazione del file cron %1."
+MSG_EN[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Deleting cron file %1..."
+MSG_DE[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Crondatei %1 wird gelöscht..."
+MSG_FI[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Poistetaan cron-tiedosto %1..."
+MSG_FR[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Suppression du fichier cron %1..."
+MSG_ZH[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: 删除cron文件 %1..."
+MSG_ES[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Borrando el archivo cron %1..."
+MSG_IT[$MSG_UNINSTALLING_CRON_TEMPLATE]="${MSG_PRF}0025I: Eliminazione del file cron %1..."
 
 MSG_UPDATING_CRON=$((SCNT++))
-MSG_EN[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Updating cron configuration in %1."
-MSG_DE[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Cron Konfigurationsdatei %1 wird angepasst."
-MSG_FI[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Päivitetään cron-asetukset kohteessa %1."
-MSG_FR[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Mise à jour de la configuration cron dans %1."
-MSG_ZH[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: 正在更新 %1 中的cron配置."
-MSG_ES[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Actualizando la configuración de cron en %1."
-MSG_IT[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Aggiornamento della configurazione cron in %1."
+MSG_EN[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Updating cron configuration in %1..."
+MSG_DE[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Cron Konfigurationsdatei %1 wird angepasst..."
+MSG_FI[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Päivitetään cron-asetukset kohteessa %1..."
+MSG_FR[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Mise à jour de la configuration cron dans %1..."
+MSG_ZH[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: 正在更新 %1 中的cron配置..."
+MSG_ES[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Actualizando la configuración de cron en %1..."
+MSG_IT[$MSG_UPDATING_CRON]="${MSG_PRF}0026I: Aggiornamento della configurazione cron in %1..."
 
 MSG_MISSING_DIRECTORY=$((SCNT++))
 MSG_EN[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Missing required directory %1."
@@ -606,41 +576,32 @@ MSG_ZH[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: 缺少必要的目录 %1."
 MSG_ES[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Falta el directorio necesario %1."
 MSG_IT[$MSG_MISSING_DIRECTORY]="${MSG_PRF}0027E: Manca la directory richiesta %1."
 
-MSG_CODE_UPDATED=$((SCNT++))
-MSG_EN[$MSG_CODE_UPDATED]="${MSG_PRF}0028I: Updated %1 with latest available release."
-MSG_DE[$MSG_CODE_UPDATED]="${MSG_PRF}0028I: %1 wurde mit dem letzten verfügbaren Release aktualisiert."
-MSG_FI[$MSG_CODE_UPDATED]="${MSG_PRF}0028I: %1 päivitetty viimeisimpään julkaisuun."
-MSG_FR[$MSG_CODE_UPDATED]="${MSG_PRF}0028I: %1 a été mis à jour avec la dernière version disponible."
-MSG_ZH[$MSG_CODE_UPDATED]="${MSG_PRF}0028I: 已将 %1 更新到最新可用版本."
-MSG_ES[$MSG_CODE_UPDATED]="${MSG_PRF}0028I: %1 actualizado a la última versión disponible."
-MSG_IT[$MSG_CODE_UPDATED]="${MSG_PRF}0028I: %1 aggiornato all'ultima versione disponibile."
-
 MSG_INSTALLING_SYSTEMD_TEMPLATE=$((SCNT++))
-MSG_EN[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Creating systemd file %1."
-MSG_DE[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Systemddatei %1 wird erstellt."
-MSG_FI[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Luodaan systemd-tiedosto %1."
-MSG_FR[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Création du fichier systemd %1."
-MSG_ZH[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: 创建systemd文件 %1."
-MSG_ES[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Creando el archivo systemd %1."
-MSG_IT[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Creazione del file systemd %1."
+MSG_EN[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Creating systemd file %1..."
+MSG_DE[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Systemddatei %1 wird erstellt..."
+MSG_FI[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Luodaan systemd-tiedosto %1..."
+MSG_FR[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Création du fichier systemd %1..."
+MSG_ZH[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: 创建systemd文件 %1..."
+MSG_ES[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Creando el archivo systemd %1..."
+MSG_IT[$MSG_INSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0029I: Creazione del file systemd %1..."
 
 MSG_UNINSTALLING_SYSTEMD_TEMPLATE=$((SCNT++))
-MSG_EN[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Deleting systemd file %1."
-MSG_DE[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Systemddatei %1 wird gelöscht."
-MSG_FI[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Poistetaan systemd-tiedosto %1."
-MSG_FR[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Suppression du fichier systemd %1."
-MSG_ZH[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: 删除systemd文件 %1."
-MSG_ES[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Borrando el archivo systemd %1."
-MSG_IT[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Eliminazione del file systemd %1."
+MSG_EN[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Deleting systemd file %1..."
+MSG_DE[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Systemddatei %1 wird gelöscht..."
+MSG_FI[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Poistetaan systemd-tiedosto %1..."
+MSG_FR[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Suppression du fichier systemd %1..."
+MSG_ZH[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: 删除systemd文件 %1..."
+MSG_ES[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Borrando el archivo systemd %1..."
+MSG_IT[$MSG_UNINSTALLING_SYSTEMD_TEMPLATE]="${MSG_PRF}0030I: Eliminazione del file systemd %1..."
 
 MSG_UPDATING_SYSTEMD=$((SCNT++))
-MSG_EN[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Updating systemd configuration in %1."
-MSG_DE[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Systemd Konfigurationsdatei %1 wird angepasst."
-MSG_FI[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Päivitetään systemd-asetukset kohteessa %1."
-MSG_FR[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Mise à jour de la configuration systemd dans %1."
-MSG_ZH[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: 正在更新 %1 中的systemd配置."
-MSG_ES[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Actualizando la configuración de systemd en %1."
-MSG_IT[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Aggiornamento della configurazione systemd in %1."
+MSG_EN[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Updating systemd configuration in %1..."
+MSG_DE[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Systemd Konfigurationsdatei %1 wird angepasst..."
+MSG_FI[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Päivitetään systemd-asetukset kohteessa %1..."
+MSG_FR[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Mise à jour de la configuration systemd dans %1..."
+MSG_ZH[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: 正在更新 %1 中的systemd配置..."
+MSG_ES[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Actualizando la configuración de systemd en %1..."
+MSG_IT[$MSG_UPDATING_SYSTEMD]="${MSG_PRF}0031I: Aggiornamento della configurazione systemd in %1..."
 
 MSG_SYSTEMD_ENABLED=$((SCNT++))
 MSG_EN[$MSG_SYSTEMD_ENABLED]="${MSG_PRF}0032I: Systemd enabled."
@@ -733,13 +694,13 @@ MSG_ES[$MSG_QUESTION_UPDATE_CONFIG]="¿Desea guardar ahora la configuración act
 MSG_IT[$MSG_QUESTION_UPDATE_CONFIG]="Salvare ora la configurazione aggiornata di $RASPIBACKUP_NAME?"
 
 MSG_QUESTION_IGNORE_MISSING_STARTSTOP=$((SCNT++))
-MSG_EN[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="There are no services stopped before starting the backup.${NL}WARNING${NL}Inconsistent backups may be created with $RASPIBACKUP_NAME.${NL}Are you sure?"
-MSG_DE[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Es werden keine Services vor dem Start des Backups gestoppt.${NL}WARNUNG${NL}Dadurch können inkonsistente Backups mit $RASPIBACKUP_NAME entstehen.${NL}Ist das beabsichtigt?"
-MSG_FI[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Palveluita ei ole valittu pysäytettäväksi ennen varmuuskopiointia.${NL}VAROITUS${NL}Tämä voi johtaa $RASPIBACKUP_NAME-varmuuskopioiden epäyhtenäisyyteen.${NL}Oletko varma?"
-MSG_FR[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Aucun service ne sera arrêté avant le démarrage de la sauvegarde.${NL}ATTENTION${NL}Cela peut entraîner des sauvegardes incohérentes avec $RASPIBACKUP_NAME.${NL}Êtes-vous sûr ?"
-MSG_ZH[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="备份开始前没有停止任何服务.${NL}警告${NL}$RASPIBACKUP_NAME 可能会创建不一致的备份.${NL}确定吗?"
-MSG_ES[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="No se detiene ningún servicio antes de iniciar la copia de seguridad.${NL}ATENCIÓN${NL}$RASPIBACKUP_NAME puede crear copias de seguridad inconsistentes.${NL}¿Está seguro?"
-MSG_IT[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Non viene arrestato nessun servizio prima di avviare il backup.${NL}ATTENZIONE${NL}$RASPIBACKUP_NAME potrebbe creare backup incoerenti.${NL}Si è sicuri?"
+MSG_EN[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="No services are stopped before the backup is started.${NL}${NL}Inconsistent backups may be created.${NL}${NL}Are you sure?"
+MSG_DE[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Es werden keine Services vor dem Start des Backups gestoppt.${NL}${NL}Dadurch können inkonsistente Backups entstehen.${NL}${NL}Ist das beabsichtigt?"
+MSG_FI[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Palveluita ei ole valittu pysäytettäväksi ennen varmuuskopiointia.${NL}${NL}Tämä voi johtaa varmuuskopioiden epäyhtenäisyyteen.${NL}${NL}Oletko varma?"
+MSG_FR[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Aucun service ne sera arrêté avant le démarrage de la sauvegarde.${NL}${NL}Les sauvegardes peuvent être incohérentes.${NL}${NL}Êtes-vous sûr ?"
+MSG_ZH[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="备份前没有停止任何服务.${NL}${NL}可能会创建不一致的备份.${NL}${NL}是否继续?"
+MSG_ES[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="No se detiene ningún servicio antes de iniciar la copia de seguridad.${NL}${NL}Se pueden crear copias de seguridad inconsistentes.${NL}${NL}¿Está seguro?"
+MSG_IT[$MSG_QUESTION_IGNORE_MISSING_STARTSTOP]="Non viene arrestato nessun servizio prima di avviare il backup.${NL}${NL}Possono essere creati backup incoerenti.${NL}${NL}Si è sicuri?"
 
 MSG_QUESTION_UPDATE_CRON=$((SCNT++))
 MSG_EN[$MSG_QUESTION_UPDATE_CRON]="Do you want to save the updated cron settings for $RASPIBACKUP_NAME now?"
@@ -831,32 +792,7 @@ MSG_ZH[$MSG_CRON_NOT_INSTALLED]="未找到cron配置."
 MSG_ES[$MSG_CRON_NOT_INSTALLED]="No se ha encontrado ninguna configuración de cron."
 MSG_IT[$MSG_CRON_NOT_INSTALLED]="Nessuna configurazione cron trovata."
 
-MSG_NO_UPDATE_AVAILABLE=$((SCNT++))
-MSG_EN[$MSG_NO_UPDATE_AVAILABLE]="(No update available)"
-MSG_DE[$MSG_NO_UPDATE_AVAILABLE]="(Kein Update verfügbar)"
-MSG_FI[$MSG_NO_UPDATE_AVAILABLE]="(Päivitystä ei ole saatavilla)"
-MSG_FR[$MSG_NO_UPDATE_AVAILABLE]="(Pas de mise à jour disponible)"
-MSG_ZH[$MSG_NO_UPDATE_AVAILABLE]="(没有可用更新)"
-MSG_ES[$MSG_NO_UPDATE_AVAILABLE]="(No hay ninguna actualización disponible)"
-MSG_IT[$MSG_NO_UPDATE_AVAILABLE]="(Nessun aggiornamento disponibile)"
 
-MSG_NO_EXTENSIONS_FOUND=$((SCNT++))
-MSG_EN[$MSG_NO_EXTENSIONS_FOUND]="No extensions installed."
-MSG_DE[$MSG_NO_EXTENSIONS_FOUND]="Keine Erweiterungen installiert."
-MSG_FI[$MSG_NO_EXTENSIONS_FOUND]="Lisäosia ei ole asennettu."
-MSG_FR[$MSG_NO_EXTENSIONS_FOUND]="Aucune extension installée."
-MSG_ZH[$MSG_NO_EXTENSIONS_FOUND]="尚未安装扩展."
-MSG_ES[$MSG_NO_EXTENSIONS_FOUND]="No hay extensiones instaladas."
-MSG_IT[$MSG_NO_EXTENSIONS_FOUND]="Nessuna estensione installata."
-
-MSG_EXTENSIONS_ALREADY_INSTALLED=$((SCNT++))
-MSG_EN[$MSG_EXTENSIONS_ALREADY_INSTALLED]="Extensions already installed."
-MSG_DE[$MSG_EXTENSIONS_ALREADY_INSTALLED]="Erweiterungen sind bereits installiert."
-MSG_FI[$MSG_EXTENSIONS_ALREADY_INSTALLED]="Lisäosat ovat jo asennettuna."
-MSG_FR[$MSG_EXTENSIONS_ALREADY_INSTALLED]="Les extensions sont déjà installées."
-MSG_ZH[$MSG_EXTENSIONS_ALREADY_INSTALLED]="扩展已安装."
-MSG_ES[$MSG_EXTENSIONS_ALREADY_INSTALLED]="Las extensiones ya están instaladas."
-MSG_IT[$MSG_EXTENSIONS_ALREADY_INSTALLED]="Estensioni già installate."
 
 MSG_SCRIPT_ALREADY_INSTALLED=$((SCNT++))
 MSG_EN[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME already installed.${NL}Do you want to reinstall $RASPIBACKUP_NAME ?"
@@ -866,15 +802,6 @@ MSG_FR[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME est déjà installé.${
 MSG_ZH[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME 已安装.${NL}是否重新安装$RASPIBACKUP_NAME ?"
 MSG_ES[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME ya está instalado.${NL}¿Desea reinstalar $RASPIBACKUP_NAME ?"
 MSG_IT[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME è già installato.${NL}Reinstallare $RASPIBACKUP_NAME ?"
-
-MSG_DOWNLOADING_PROPERTYFILE=$((SCNT++))
-MSG_EN[$MSG_DOWNLOADING_PROPERTYFILE]="Downloading version information."
-MSG_DE[$MSG_DOWNLOADING_PROPERTYFILE]="Versionsinformationen werden runtergeladen."
-MSG_FI[$MSG_DOWNLOADING_PROPERTYFILE]="Ladataan version tietoja."
-MSG_FR[$MSG_DOWNLOADING_PROPERTYFILE]="Téléchargement des informations de version."
-MSG_ZH[$MSG_DOWNLOADING_PROPERTYFILE]="下载版本信息."
-MSG_ES[$MSG_DOWNLOADING_PROPERTYFILE]="Descargando la información de versión."
-MSG_IT[$MSG_DOWNLOADING_PROPERTYFILE]="Download delle informazioni sulla versione."
 
 MSG_INVALID_KEEP=$((SCNT++))
 MSG_EN[$MSG_INVALID_KEEP]="Invalid number %1 entered. Number has to be between 1 and 52."
@@ -948,50 +875,27 @@ MSG_ZH[$MSG_SYSTEMD_CONFIG_ERROR]="systemd配置失败, RC %1."
 MSG_ES[$MSG_SYSTEMD_CONFIG_ERROR]="La configuración de systemd ha fallado con RC %1."
 MSG_IT[$MSG_SYSTEMD_CONFIG_ERROR]="Configurazione systemd non riuscita con RC %1."
 
-DESCRIPTION_INSTALLATION=$((SCNT++))
-MSG_EN[$DESCRIPTION_INSTALLATION]="${NL}$RASPIBACKUP_NAME allows to plug in custom extensions which are called before and after the backup process. \
-There exist sample extensions which report the memory usage, CPU temperature and disk usage of the backup partition. \
-For details see${NL}https://framps.github.io/raspiBackupDoc/hooks-for-own-scripts."
-MSG_DE[$DESCRIPTION_INSTALLATION]="${NL}$RASPIBACKUP_NAME erlaubt selbstgeschriebene Erweiterungen vor und nach dem Backupprozess aufzurufen. \
-Es gibt Beispielerweiterungen die die Speicherauslastung, die CPU Temperatur sowie die Speicherplatzbenutzung der Backuppartition anzeigen. \
-Für weitere Details siehe${NL}https://framps.github.io/raspiBackupDoc/hooks-for-own-scripts."
-MSG_FI[$DESCRIPTION_INSTALLATION]="${NL}$RASPIBACKUP_NAME tukee lisäosia, joiden toimintoja voidaan suorittaa ennen ja jälkeen varmuuskopioinnin. \
-Mukana tulevat näytelisäosat esittävät prosessorin lämpötilan sekä tietoja muistin ja varmuuskopiointilevyn käytöstä. \
-${NL}Lue lisätietoja osoitteesta https://framps.github.io/raspiBackupDoc/hooks-for-own-scripts."
-MSG_FR[$DESCRIPTION_INSTALLATION]="${NL}$RASPIBACKUP_NAME vous permet d'appeler des extensions auto-écrites avant et après le processus de sauvegarde. \
-Il existe des exemples d'extensions qui montrent l'utilisation de la mémoire, la température du processeur et l'utilisation de l'espace de stockage de la partition de sauvegarde. \
-${NL}Pour plus de détails voir https://framps.github.io/raspiBackupDoc/hooks-for-own-scripts."
-MSG_ZH[$DESCRIPTION_INSTALLATION]="${NL}$RASPIBACKUP_NAME 允许插入自定义扩展, 这些扩展会在备份过程之前和之后被调用. \
-已有示例扩展可报告内存使用情况、CPU温度以及备份分区的磁盘使用情况. \
-${NL}详情请见 https://framps.github.io/raspiBackupDoc/hooks-for-own-scripts."
-MSG_ES[$DESCRIPTION_INSTALLATION]="${NL}$RASPIBACKUP_NAME permite añadir extensiones propias que se ejecutan antes y después del proceso de copia de seguridad. \
-Existen extensiones de ejemplo que informan del uso de memoria, la temperatura de la CPU y el uso de disco de la partición de copia de seguridad. \
-Para más detalles consulte${NL}https://framps.github.io/raspiBackupDoc/hooks-for-own-scripts."
-MSG_IT[$DESCRIPTION_INSTALLATION]="${NL}$RASPIBACKUP_NAME permette di integrare estensioni personalizzate che vengono richiamate prima e dopo il processo di backup. \
-Esistono estensioni di esempio che riportano l'utilizzo della memoria, la temperatura della CPU e l'utilizzo del disco della partizione di backup. \
-Per i dettagli vedere${NL}https://framps.github.io/raspiBackupDoc/hooks-for-own-scripts."
-
 DESCRIPTION_COMPRESS=$((SCNT++))
 MSG_EN[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME can compress dd and tar backups to reduce the size of the backup but this will increase backup time. \
-dd uses gzip and tar can use zstd, gzip, zip2, lzip, lzma, lzop or xz. \
+dd uses gzip and tar can use zstd, gzip, bzip2, lzip, lzma, lzop, lz4 or xz. \
 ${NL}Note: There exists a configuration option DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS to add additional invocation options."
 MSG_DE[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME kann dd und tar Backups verkleinern um die Backupgröße zu reduzieren aber dadurch steigt die Backupzeit. \
-dd nutzt gzip und tar kann zstd, gzip, zip2, lzip, lzma, lzop oder nutzen. \
+dd nutzt gzip und tar kann zstd, gzip, bzip2, lzip, lzma, lzop, lz4 oder xz nutzen. \
 ${NL}Hinweis: Es gibt eine Konfigurationsoption DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS mit der weitere Aufrufoptionen mitgegeben werden können."
-MSG_FI[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME voi pakata dd- ja tar-varmuuskopiot pienentääkseen varmuuskopion kokoa, mutta tämä pidentää varmuuskopiointiaikaa. \
-dd käyttää gzipiä ja tar voi käyttää zstd:tä, gzipiä, zip2:ta, lzipiä, lzmaa, lzopia tai xz:aa. \
-${NL}Huom: Asetuksella DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS voi lisätä muita käynnistysvalintoja."
+MSG_FI[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME voi pakata dd- ja tar-varmuuskopiot pienentääkseen niiden kokoa, mutta tämä pidentää varmuuskopiointiaikaa. \
+dd käyttää gzip-pakkausta ja tar voi käyttää zstd-, gzip-, bzip2-, lzip-, lzma-, lzop-, lz4- tai xz-pakkausta. \
+${NL}Huom: Asetuksella DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS voi antaa lisää kutsuparametreja."
 MSG_FR[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME peut compresser les sauvegardes dd et tar pour réduire leur taille, mais cela augmente la durée de la sauvegarde. \
-dd utilise gzip et tar peut utiliser zstd, gzip, zip2, lzip, lzma, lzop ou xz. \
-${NL}Remarque : l'option de configuration DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS permet d'ajouter des options d'appel supplémentaires."
-MSG_ZH[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME 可以压缩dd和tar备份以减小备份大小，但会增加备份时间. \
-dd使用gzip，tar可以使用zstd, gzip, zip2, lzip, lzma, lzop或xz. \
-${NL}提示: 配置选项DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS可用于添加额外的调用参数."
+dd utilise gzip et tar peut utiliser zstd, gzip, bzip2, lzip, lzma, lzop, lz4 ou xz. \
+${NL}Remarque: L'option de configuration DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS permet d'ajouter des options d'appel supplémentaires."
+MSG_ZH[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME 可以压缩dd和tar备份以减小备份大小, 但会增加备份时间. \
+dd使用gzip, tar可以使用zstd、gzip、bzip2、lzip、lzma、lzop、lz4或xz. \
+${NL}注意: 可以通过配置选项DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS添加额外的调用参数."
 MSG_ES[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME puede comprimir las copias de seguridad dd y tar para reducir su tamaño, pero esto aumenta la duración de la copia de seguridad. \
-dd usa gzip y tar puede usar zstd, gzip, zip2, lzip, lzma, lzop o xz. \
+dd usa gzip y tar puede usar zstd, gzip, bzip2, lzip, lzma, lzop, lz4 o xz. \
 ${NL}Nota: Existe la opción de configuración DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS para añadir opciones de llamada adicionales."
 MSG_IT[$DESCRIPTION_COMPRESS]="${NL}$RASPIBACKUP_NAME può comprimere i backup dd e tar per ridurne la dimensione, ma questo aumenta la durata del backup. \
-dd usa gzip e tar può usare zstd, gzip, zip2, lzip, lzma, lzop o xz. \
+dd usa gzip e tar può usare zstd, gzip, bzip2, lzip, lzma, lzop, lz4 o xz. \
 ${NL}Nota: Esiste l'opzione di configurazione DEFAULT_TAR_COMPRESSION_TOOL_OPTIONS per aggiungere ulteriori opzioni di invocazione."
 
 DESCRIPTION_CRON=$((SCNT++))
@@ -1376,6 +1280,15 @@ MSG_ZH[$TITLE_INFORMATION]="信息"
 MSG_ES[$TITLE_INFORMATION]="Información"
 MSG_IT[$TITLE_INFORMATION]="Informazioni"
 
+TITLE_NAVIGATION=$((SCNT++))
+MSG_EN[$TITLE_NAVIGATION]="Navigation"
+MSG_DE[$TITLE_NAVIGATION]="Navigation"
+MSG_FI[$TITLE_NAVIGATION]="Navigointi"
+MSG_FR[$TITLE_NAVIGATION]="Navigation"
+MSG_ZH[$TITLE_NAVIGATION]="导航"
+MSG_ES[$TITLE_NAVIGATION]="Navegación"
+MSG_IT[$TITLE_NAVIGATION]="Navigazione"
+
 TITLE_VALIDATIONERROR=$((SCNT++))
 MSG_EN[$TITLE_VALIDATIONERROR]="Invalid input"
 MSG_DE[$TITLE_VALIDATIONERROR]="Ungültige Eingabe"
@@ -1542,85 +1455,66 @@ MSG_ZH[$MSG_LOCAL_BACKUPPATH]="备份文件将被存储在SD卡"
 MSG_ES[$MSG_LOCAL_BACKUPPATH]="La copia de seguridad se guardaría en la tarjeta SD"
 MSG_IT[$MSG_LOCAL_BACKUPPATH]="Il backup verrebbe memorizzato sulla scheda SD"
 
-MSG_NAVIGATION=$((SCNT++))
-MSG_EN[$MSG_NAVIGATION]="Cursor keys: Move cursor to next menu item, list item or button${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom${NL}\
-${NL}\
-Pfeiltasten: Bewege Schreibmarke zum nächsten Menueintrag, Listeneintrag oder Auswahlknopf${NL}\
-Leertaste: Selektiere/Deselektieren Einträge in einer Auswahliste${NL}\
-Tab Taste: Springe zu dem nächsten Auswahlknopf"
-MSG_DE[$MSG_NAVIGATION]="Pfeiltasten: Bewege Schreibmarke zum nächsten Menueintrag, Listeneintrag oder Auswahlknopf${NL}\
-Leertaste: Selektiere/Deselektieren Einträge in einer Auswahliste${NL}\
-Tab Taste: Springe zu den unteren Auswahlknöpfen${NL}\
-${NL}\
-Cursor keys: Move cursor to next menu or list item${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to next button"
-MSG_FI[$MSG_NAVIGATION]="Nuolinäppäimet: Siirrä kursori seuraavaan valikon tai listan kohteeseen${NL}\
-Välilyönti: Valitse/poista valinta${NL}\
-Sarkain: Kohdista alarivin painikkeisiin${NL}\
-${NL}\
-Cursor keys: Move cursor to next menu or list item${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom"
-MSG_FR[$MSG_NAVIGATION]="Touches fléchées : déplacent le curseur vers l'élément suivant du menu, de la liste ou vers le bouton${NL}\
+MSG_NAVIGATION_INSTALLED=$((SCNT++))	# first line of the navigation page, in the system language too
+MSG_EN[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 is installed. The following menus configure it for your needs."
+MSG_DE[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 ist installiert. Die folgenden Menüs konfigurieren es für deine Bedürfnisse."
+MSG_FI[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 on asennettu. Seuraavissa valikoissa määrität sen tarpeisiisi."
+MSG_FR[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 est installé. Les menus suivants le configurent selon vos besoins."
+MSG_ZH[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 已安装. 接下来的菜单可以按您的需求进行配置."
+MSG_ES[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 está instalado. Los siguientes menús lo configuran según sus necesidades."
+MSG_IT[$MSG_NAVIGATION_INSTALLED]="$RASPIBACKUP_NAME %1 è installato. I menu seguenti lo configurano secondo le proprie esigenze."
+
+MSG_NAVIGATION=$((SCNT++))	# displayed in the system language only, it's displayed before the language is configured
+MSG_EN[$MSG_NAVIGATION]="Mouse: Don't use it, the menus are operated with the keyboard only${NL}\
+Cursor keys: Move the cursor to the next menu item, list item or button${NL}\
+Space key: Select or unselect an item in a selection list${NL}\
+Tab key: Jump to the buttons at the bottom"
+MSG_DE[$MSG_NAVIGATION]="Maus: Nicht benutzen, die Menüs werden nur mit der Tastatur bedient${NL}\
+Pfeiltasten: Bewege die Schreibmarke zum nächsten Menüeintrag, Listeneintrag oder Auswahlknopf${NL}\
+Leertaste: Wähle einen Eintrag in einer Auswahlliste aus oder ab${NL}\
+Tabulatortaste: Springe zu den Auswahlknöpfen unten"
+MSG_FI[$MSG_NAVIGATION]="Hiiri: Älä käytä, valikoita käytetään vain näppäimistöllä${NL}\
+Nuolinäppäimet: Siirrä kursori seuraavaan valikon kohtaan, listan kohtaan tai painikkeeseen${NL}\
+Välilyönti: Valitse kohde valintalistassa tai poista valinta${NL}\
+Sarkain: Siirry alareunan painikkeisiin"
+MSG_FR[$MSG_NAVIGATION]="Souris : ne pas l'utiliser, les menus se commandent uniquement au clavier${NL}\
+Touches fléchées : déplacent le curseur vers l'élément suivant du menu, de la liste ou vers le bouton${NL}\
 Barre d'espace : sélectionner/désélectionner des éléments dans une liste${NL}\
-Touche de tabulation : accéder aux boutons du bas${NL}\
-${NL}\
-Cursor keys: Move cursor to next menu item, list item or button${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom"
-MSG_ZH[$MSG_NAVIGATION]="箭头方向键:上下移动菜单选项、列表选项或者按钮${NL}\
-空格键: 选中或取消勾选${NL}\
-Tab: 跳至菜单底部按钮${NL}\
-${NL}\
-Cursor keys: Move cursor to next menu or list item${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom"
-MSG_ES[$MSG_NAVIGATION]="Teclas de cursor: Mueven el cursor al siguiente elemento del menú, de la lista o al siguiente botón${NL}\
+Touche de tabulation : accéder aux boutons du bas"
+MSG_ZH[$MSG_NAVIGATION]="鼠标: 请勿使用，菜单只能通过键盘操作${NL}\
+箭头方向键: 移动到下一个菜单选项、列表选项或按钮${NL}\
+空格键: 在选择列表中选中或取消选中${NL}\
+Tab键: 跳至底部按钮"
+MSG_ES[$MSG_NAVIGATION]="Ratón: No lo uses, los menús se manejan solo con el teclado${NL}\
+Teclas de cursor: Mueven el cursor al siguiente elemento del menú, de la lista o al siguiente botón${NL}\
 Barra espaciadora: Selecciona/deselecciona elementos de una lista de selección${NL}\
-Tecla Tab: Salta a los botones inferiores${NL}\
-${NL}\
-Cursor keys: Move cursor to next menu item, list item or button${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom"
-MSG_IT[$MSG_NAVIGATION]="Tasti cursore: Spostano il cursore alla voce di menu, alla voce di elenco o al pulsante successivo${NL}\
+Tecla Tab: Salta a los botones inferiores"
+MSG_IT[$MSG_NAVIGATION]="Mouse: Non usarlo, i menu si usano solo con la tastiera${NL}\
+Tasti cursore: Spostano il cursore alla voce di menu, alla voce di elenco o al pulsante successivo${NL}\
 Barra spaziatrice: Seleziona/deseleziona le voci in un elenco di selezione${NL}\
-Tasto Tab: Salta ai pulsanti in basso${NL}\
-${NL}\
-Cursor keys: Move cursor to next menu item, list item or button${NL}\
-Space key: Select/unselect items in a selection list${NL}\
-Tab key: Jump to buttons at the bottom"
+Tasto Tab: Salta ai pulsanti in basso"
 
 
 MSG_ABOUT=$((SCNT++))
-MSG_EN[$MSG_ABOUT]="$GIT_CODEVERSION${NL}\
-%1${NL}${NL}\
+MSG_EN[$MSG_ABOUT]="%1${NL}${NL}\
 This tool provides a straight-forward way of doing installation,${NL} updating and configuration of $RASPIBACKUP_NAME.${NL}${NL}\
 Visit https://framps.github.io/raspiBackupDoc/introduction${NL}for details about $RASPIBACKUP_NAME."
-MSG_DE[$MSG_ABOUT]="$GIT_CODEVERSION${NL}\
-%1${NL}${NL}\
+MSG_DE[$MSG_ABOUT]="%1${NL}${NL}\
 Dieses Tool ermöglicht es möglichst einfach $RASPIBACKUP_NAME zu installieren,${NL} zu updaten und die Konfiguration anzupassen.${NL}${NL}\
 Besuche https://framps.github.io/raspiBackupDoc/introduction${NL}um Weiteres zu $RASPIBACKUP_NAME zu erfahren."
-MSG_FI[$MSG_ABOUT]="$GIT_CODEVERSION${NL}\
-%1${NL}${NL}\
+MSG_FI[$MSG_ABOUT]="%1${NL}${NL}\
 Tämä työkalu tarjoaa $RASPIBACKUP_NAME:n suoraviivaisen asennuksen,${NL} päivittämisen ja asetusten määrittämisen.${NL}${NL}\
 Löydät lisätietoa $RASPIBACKUP_NAME:sta osoitteesta${NL}https://framps.github.io/raspiBackupDoc/introduction"
-MSG_FR[$MSG_ABOUT]="$GIT_CODEVERSION${NL}\
-%1${NL}${NL}\
+MSG_FR[$MSG_ABOUT]="%1${NL}${NL}\
 Cet outil facilite au maximum l'installation,${NL} la mise à jour et la configuration de $RASPIBACKUP_NAME.${NL}${NL}\
 Visitez https://framps.github.io/raspiBackupDoc/introduction${NL}pour plus de détails sur $RASPIBACKUP_NAME."
-MSG_ZH[$MSG_ABOUT]="$GIT_CODEVERSION${NL}\
-%1${NL}${NL}\
+MSG_ZH[$MSG_ABOUT]="%1${NL}${NL}\
 此工具提供了一种简单直接的方式来安装,${NL}更新和配置 $RASPIBACKUP_NAME.${NL}${NL}\
 获取 $RASPIBACKUP_NAME 详情请访问${NL}https://framps.github.io/raspiBackupDoc/introduction"
-MSG_ES[$MSG_ABOUT]="$GIT_CODEVERSION${NL}\
-%1${NL}${NL}\
+MSG_ES[$MSG_ABOUT]="%1${NL}${NL}\
 Esta herramienta ofrece una forma sencilla de instalar,${NL} actualizar y configurar $RASPIBACKUP_NAME.${NL}${NL}\
 Visite https://framps.github.io/raspiBackupDoc/introduction${NL}para más detalles sobre $RASPIBACKUP_NAME."
-MSG_IT[$MSG_ABOUT]="$GIT_CODEVERSION${NL}\
-%1${NL}${NL}\
+MSG_IT[$MSG_ABOUT]="%1${NL}${NL}\
 Questo strumento offre un modo semplice per installare,${NL} aggiornare e configurare $RASPIBACKUP_NAME.${NL}${NL}\
 Visitare https://framps.github.io/raspiBackupDoc/introduction${NL}per i dettagli su $RASPIBACKUP_NAME."
 
@@ -1636,15 +1530,15 @@ Next steps:${NL}
 6) Enable regular backup with the installer${NL}\
 7) Visit https://framps.github.io/raspiBackupDoc/introduction for a lot more information about $RASPIBACKUP_NAME"
 MSG_DE[$MSG_FIRST_STEPS]="Herzlichen Glückwunsch! $RASPIBACKUP_NAME wurde erfolgreich installiert.${NL}${NL}\
-Nächsten Schritte:${NL}
+Nächste Schritte:${NL}
 1) Starte $RASPIBACKUP_NAME in der Befehlszeile und erzeuge ein Backup${NL}\
-2) Starte $RASPIBACKUP_NAME um das erzeugte Backup auf einer andere SD Karte wiederherzustellen.${NL}\
+2) Stelle das Backup mit $RASPIBACKUP_NAME auf einer anderen SD Karte wieder her${NL}\
 3) Verifiziere dass das System ohne Probleme läuft.${NL}\
 4) Lies die FAQ Seite https://framps.github.io/raspiBackupDoc/faq${NL}\
-5) Besuche die Optionsseite und konfiguriere $RASPIBACKUP_NAME genau nach Deinen Vorstellungen${NL}\
+5) Besuche die Optionsseite und passe $RASPIBACKUP_NAME genau an${NL}\
    https://framps.github.io/raspiBackupDoc/backup${NL}\
 6) Schalte den regelmäßigen Backup mit dem Installer ein${NL}\
-7) Besuche https://framps.github.io/raspiBackupDoc/introduction um noch wesentlich detailiertere Informationen zu $RASPIBACKUP_NAME zu erhalten"
+7) Mehr Infos: https://framps.github.io/raspiBackupDoc/introduction"
 MSG_FI[$MSG_FIRST_STEPS]="Onnittelut! $RASPIBACKUP_NAME on asennettu onnistuneesti.${NL}${NL}\
 Seuraavat vaiheet:${NL}
 1) Käynnistä $RASPIBACKUP_NAME komentoriviltä ja luo varmuuskopio${NL}\
@@ -1759,6 +1653,457 @@ MSG_SENSITIVE_SEPARATOR=$((SCNT++))
 MSG_EN[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
 MSG_ES[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
 MSG_IT[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
+MSG_DE[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
+MSG_FI[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
+MSG_FR[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
+MSG_ZH[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
+
+MSG_PACKAGE_UPDATE=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME is installed as Debian package. Update it with menu M3 or with 'sudo raspiBackupConfig -U'."
+MSG_DE[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME ist als Debian Paket installiert. Aktualisiere es mit Menü M3 oder mit 'sudo raspiBackupConfig -U'."
+MSG_FI[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME on asennettu Debian-pakettina. Päivitä se valikosta M3 tai komennolla 'sudo raspiBackupConfig -U'."
+MSG_FR[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME est installé en tant que paquet Debian. Mettez-le à jour avec le menu M3 ou avec 'sudo raspiBackupConfig -U'."
+MSG_ZH[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME 已作为Debian软件包安装. 请使用菜单 M3 或 'sudo raspiBackupConfig -U' 进行更新."
+MSG_ES[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME está instalado como paquete Debian. Actualícelo con el menú M3 o con 'sudo raspiBackupConfig -U'."
+MSG_IT[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME è installato come pacchetto Debian. Aggiornarlo con il menu M3 o con 'sudo raspiBackupConfig -U'."
+
+MSG_REPOSITORY_ADD_FAILED=$((SCNT++))
+MSG_EN[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: Adding apt repository %1 failed. Key not found or invalid."
+MSG_DE[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: Hinzufügen des apt Repositories %1 fehlgeschlagen. Schlüssel nicht gefunden oder ungültig."
+MSG_FI[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: apt-pakettivaraston %1 lisääminen epäonnistui. Avainta ei löytynyt tai se on virheellinen."
+MSG_FR[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: L'ajout du dépôt apt %1 a échoué. Clé introuvable ou invalide."
+MSG_ZH[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: 添加apt软件源 %1 失败. 密钥未找到或无效."
+MSG_ES[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: Error al añadir el repositorio apt %1. Clave no encontrada o no válida."
+MSG_IT[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: Aggiunta del repository apt %1 non riuscita. Chiave non trovata o non valida."
+
+MSG_PACKAGE_INSTALL_FAILED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: Installation of package %1 with apt-get failed."
+MSG_DE[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: Installation des Pakets %1 mit apt-get fehlgeschlagen."
+MSG_FI[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: Paketin %1 asennus apt-get-komennolla epäonnistui."
+MSG_FR[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: L'installation du paquet %1 avec apt-get a échoué."
+MSG_ZH[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: 使用apt-get安装软件包 %1 失败."
+MSG_ES[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: Error en la instalación del paquete %1 con apt-get."
+MSG_IT[$MSG_PACKAGE_INSTALL_FAILED]="${MSG_PRF}0035E: Installazione del pacchetto %1 con apt-get non riuscita."
+
+MSG_PACKAGE_UNINSTALL_FAILED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: Uninstall of package %1 with apt-get failed."
+MSG_DE[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: Deinstallation des Pakets %1 mit apt-get fehlgeschlagen."
+MSG_FI[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: Paketin %1 poisto apt-get-komennolla epäonnistui."
+MSG_FR[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: La désinstallation du paquet %1 avec apt-get a échoué."
+MSG_ZH[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: 使用apt-get卸载软件包 %1 失败."
+MSG_ES[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: Error en la desinstalación del paquete %1 con apt-get."
+MSG_IT[$MSG_PACKAGE_UNINSTALL_FAILED]="${MSG_PRF}0036E: Disinstallazione del pacchetto %1 con apt-get non riuscita."
+
+MSG_PACKAGE_INDEX_UPDATE_FAILED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: Update of the package index with apt-get update failed."
+MSG_DE[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: Aktualisierung des Paketindex mit apt-get update fehlgeschlagen."
+MSG_FI[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: Pakettihakemiston päivitys komennolla apt-get update epäonnistui."
+MSG_FR[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: La mise à jour de l'index des paquets avec apt-get update a échoué."
+MSG_ZH[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: 使用apt-get update更新软件包索引失败."
+MSG_ES[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: Error al actualizar el índice de paquetes con apt-get update."
+MSG_IT[$MSG_PACKAGE_INDEX_UPDATE_FAILED]="${MSG_PRF}0037E: Aggiornamento dell'indice dei pacchetti con apt-get update non riuscito."
+
+MSG_PACKAGE_INDEX_UPDATING=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Updating the package index..."
+MSG_DE[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Der Paketindex wird aktualisiert..."
+MSG_FI[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Päivitetään pakettihakemistoa..."
+MSG_FR[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Mise à jour de l'index des paquets..."
+MSG_ZH[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: 正在更新软件包索引..."
+MSG_ES[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Actualizando el índice de paquetes..."
+MSG_IT[$MSG_PACKAGE_INDEX_UPDATING]="${MSG_PRF}0065I: Aggiornamento dell'indice dei pacchetti..."
+
+MSG_PACKAGE_VERSION_UNKNOWN=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: Version %1 of $RASPIBACKUP_NAME isn't available. Available versions: %2"
+MSG_DE[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: Version %1 von $RASPIBACKUP_NAME ist nicht verfügbar. Verfügbare Versionen: %2"
+MSG_FI[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: Kohteen $RASPIBACKUP_NAME versiota %1 ei ole saatavilla. Saatavilla olevat versiot: %2"
+MSG_FR[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: La version %1 de $RASPIBACKUP_NAME n'est pas disponible. Versions disponibles : %2"
+MSG_ZH[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: $RASPIBACKUP_NAME 的版本 %1 不可用. 可用版本: %2"
+MSG_ES[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: La versión %1 de $RASPIBACKUP_NAME no está disponible. Versiones disponibles: %2"
+MSG_IT[$MSG_PACKAGE_VERSION_UNKNOWN]="${MSG_PRF}0067E: La versione %1 di $RASPIBACKUP_NAME non è disponibile. Versioni disponibili: %2"
+
+MSG_PACKAGE_VERSION_INSTALLED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 is already installed."
+MSG_DE[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 ist bereits installiert."
+MSG_FI[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 on jo asennettu."
+MSG_FR[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 est déjà installé."
+MSG_ZH[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 已经安装."
+MSG_ES[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 ya está instalado."
+MSG_IT[$MSG_PACKAGE_VERSION_INSTALLED]="${MSG_PRF}0069I: $RASPIBACKUP_NAME %1 è già installato."
+
+MSG_PACKAGE_VERSION_KEPT=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 was installed and is kept at this version. Use the update menu or option -U of $MYSELF to update it."
+MSG_DE[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 wurde installiert und bleibt auf dieser Version. Aktualisiere es mit dem Update Menü oder der Option -U von $MYSELF."
+MSG_FI[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 asennettiin ja pidetään tässä versiossa. Päivitä se päivitysvalikolla tai komennon $MYSELF valinnalla -U."
+MSG_FR[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 a été installé et reste à cette version. Mettez-le à jour avec le menu de mise à jour ou l'option -U de $MYSELF."
+MSG_ZH[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 已安装并保持在此版本. 使用更新菜单或 $MYSELF 的选项 -U 进行更新."
+MSG_ES[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 se ha instalado y se mantiene en esta versión. Actualícelo con el menú de actualización o la opción -U de $MYSELF."
+MSG_IT[$MSG_PACKAGE_VERSION_KEPT]="${MSG_PRF}0070W: $RASPIBACKUP_NAME %1 è stato installato e viene mantenuto a questa versione. Aggiornarlo con il menu di aggiornamento o l'opzione -U di $MYSELF."
+
+MSG_PACKAGE_HOLD_FAILED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold of package %1 failed."
+MSG_DE[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold des Pakets %1 fehlgeschlagen."
+MSG_FI[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: Paketin %1 apt-mark hold epäonnistui."
+MSG_FR[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold du paquet %1 a échoué."
+MSG_ZH[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: 软件包 %1 的apt-mark hold失败."
+MSG_ES[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: Error en apt-mark hold del paquete %1."
+MSG_IT[$MSG_PACKAGE_HOLD_FAILED]="${MSG_PRF}0038E: apt-mark hold del pacchetto %1 non riuscito."
+
+# messages of the maintainer scripts of the package, see option --package-message
+MSG_PACKAGE_INSTALLED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME installed. Configure it with 'sudo raspiBackupConfig'"
+MSG_DE[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME ist installiert. Konfiguriere es mit 'sudo raspiBackupConfig'"
+MSG_FI[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME on asennettu. Määritä se komennolla 'sudo raspiBackupConfig'"
+MSG_FR[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME est installé. Configurez-le avec 'sudo raspiBackupConfig'"
+MSG_ZH[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME 已安装. 请使用 'sudo raspiBackupConfig' 进行配置"
+MSG_ES[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME está instalado. Configúrelo con 'sudo raspiBackupConfig'"
+MSG_IT[$MSG_PACKAGE_INSTALLED]="${MSG_PRF}0071I: $RASPIBACKUP_NAME è installato. Configurarlo con 'sudo raspiBackupConfig'"
+
+MSG_PACKAGE_UPDATED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME updated. Change the configuration with 'sudo raspiBackupConfig'"
+MSG_DE[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME ist aktualisiert. Ändere die Konfiguration mit 'sudo raspiBackupConfig'"
+MSG_FI[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME on päivitetty. Muuta asetuksia komennolla 'sudo raspiBackupConfig'"
+MSG_FR[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME est mis à jour. Modifiez la configuration avec 'sudo raspiBackupConfig'"
+MSG_ZH[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME 已更新. 请使用 'sudo raspiBackupConfig' 修改配置"
+MSG_ES[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME está actualizado. Cambie la configuración con 'sudo raspiBackupConfig'"
+MSG_IT[$MSG_PACKAGE_UPDATED]="${MSG_PRF}0072I: $RASPIBACKUP_NAME è aggiornato. Modificare la configurazione con 'sudo raspiBackupConfig'"
+
+MSG_PACKAGE_MIGRATED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installed without apt was migrated to the Debian package. Revert the migration with 'sudo raspiBackupConfig -M' or menu M3 (P5)"
+MSG_DE[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: Das ohne apt installierte $RASPIBACKUP_NAME wurde auf das Debian-Paket migriert. Mache die Migration mit 'sudo raspiBackupConfig -M' oder Menü M3 (P5) rückgängig"
+MSG_FI[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: Ilman apt:ia asennettu $RASPIBACKUP_NAME siirrettiin Debian-pakettiin. Peru siirto komennolla 'sudo raspiBackupConfig -M' tai valikosta M3 (P5)"
+MSG_FR[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installé sans apt a été migré vers le paquet Debian. Annulez la migration avec 'sudo raspiBackupConfig -M' ou le menu M3 (P5)"
+MSG_ZH[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: 未通过 apt 安装的 $RASPIBACKUP_NAME 已迁移到 Debian 软件包. 可以使用 'sudo raspiBackupConfig -M' 或菜单 M3 (P5) 撤销迁移"
+MSG_ES[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME instalado sin apt se ha migrado al paquete Debian. Deshaga la migración con 'sudo raspiBackupConfig -M' o el menú M3 (P5)"
+MSG_IT[$MSG_PACKAGE_MIGRATED]="${MSG_PRF}0073I: $RASPIBACKUP_NAME installato senza apt è stato migrato al pacchetto Debian. Annullare la migrazione con 'sudo raspiBackupConfig -M' o il menu M3 (P5)"
+
+MSG_MIGRATION_NOT_REVERTIBLE=$((SCNT++))
+MSG_EN[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME wasn't migrated from an installation without apt to the Debian package $PACKAGE_NAME. There is no migration to revert."
+MSG_DE[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME wurde nicht von einer Installation ohne apt auf das Debian-Paket $PACKAGE_NAME migriert. Es gibt keine Migration, die rückgängig gemacht werden kann."
+MSG_FI[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME ei ole siirretty ilman apt:ia tehdystä asennuksesta Debian-pakettiin $PACKAGE_NAME. Peruttavaa siirtoa ei ole."
+MSG_FR[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME n'a pas été migré d'une installation sans apt vers le paquet Debian $PACKAGE_NAME. Il n'y a aucune migration à annuler."
+MSG_ZH[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME 并非从未通过 apt 的安装迁移到 Debian 软件包 $PACKAGE_NAME. 没有可撤销的迁移."
+MSG_ES[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME no se migró de una instalación sin apt al paquete Debian $PACKAGE_NAME. No hay ninguna migración que deshacer."
+MSG_IT[$MSG_MIGRATION_NOT_REVERTIBLE]="${MSG_PRF}0074E: $RASPIBACKUP_NAME non è stato migrato da un'installazione senza apt al pacchetto Debian $PACKAGE_NAME. Non c'è nessuna migrazione da annullare."
+
+MSG_MIGRATION_REVERT_FAILED=$((SCNT++))
+MSG_EN[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: The revert of the migration failed with rc %1. See the messages above."
+MSG_DE[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: Die Migration konnte nicht rückgängig gemacht werden (rc %1). Siehe die Meldungen oben."
+MSG_FI[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: Siirron peruminen epäonnistui (rc %1). Katso yllä olevat viestit."
+MSG_FR[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: L'annulation de la migration a échoué (rc %1). Voir les messages ci-dessus."
+MSG_ZH[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: 撤销迁移失败 (rc %1). 请查看上面的信息."
+MSG_ES[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: No se pudo deshacer la migración (rc %1). Consulte los mensajes anteriores."
+MSG_IT[$MSG_MIGRATION_REVERT_FAILED]="${MSG_PRF}0075E: L'annullamento della migrazione non è riuscito (rc %1). Vedere i messaggi sopra."
+
+MSG_MIGRATION_REVERT_CONFIRM=$((SCNT++))	# question, the answer is added
+MSG_EN[$MSG_MIGRATION_REVERT_CONFIRM]="Revert the migration? The Debian package $PACKAGE_NAME %1 and its apt repository are removed and $RASPIBACKUP_NAME %2 installed without apt is restored with its configuration, extensions and timer. raspiBackupConfig is removed too, raspiBackupInstallUI configures $RASPIBACKUP_NAME again."
+MSG_DE[$MSG_MIGRATION_REVERT_CONFIRM]="Soll die Migration rückgängig gemacht werden? Das Debian-Paket $PACKAGE_NAME %1 und sein apt Repository werden entfernt und das ohne apt installierte $RASPIBACKUP_NAME %2 wird mit seiner Konfiguration, seinen Erweiterungen und seinem Timer wiederhergestellt. raspiBackupConfig wird auch entfernt, raspiBackupInstallUI konfiguriert $RASPIBACKUP_NAME dann wieder."
+MSG_FI[$MSG_MIGRATION_REVERT_CONFIRM]="Perutaanko siirto? Debian-paketti $PACKAGE_NAME %1 ja sen apt-varasto poistetaan ja ilman apt:ia asennettu $RASPIBACKUP_NAME %2 palautetaan asetuksineen, laajennuksineen ja ajastimineen. Myös raspiBackupConfig poistetaan, raspiBackupInstallUI määrittää $RASPIBACKUP_NAME:n jälleen."
+MSG_FR[$MSG_MIGRATION_REVERT_CONFIRM]="Annuler la migration ? Le paquet Debian $PACKAGE_NAME %1 et son dépôt apt sont supprimés et $RASPIBACKUP_NAME %2 installé sans apt est restauré avec sa configuration, ses extensions et son minuteur. raspiBackupConfig est également supprimé, raspiBackupInstallUI configure à nouveau $RASPIBACKUP_NAME."
+MSG_ZH[$MSG_MIGRATION_REVERT_CONFIRM]="撤销迁移? 将删除 Debian 软件包 $PACKAGE_NAME %1 及其 apt 软件源, 并恢复未通过 apt 安装的 $RASPIBACKUP_NAME %2 及其配置、扩展和定时器. raspiBackupConfig 也会被删除, 之后由 raspiBackupInstallUI 配置 $RASPIBACKUP_NAME."
+MSG_ES[$MSG_MIGRATION_REVERT_CONFIRM]="¿Deshacer la migración? Se eliminan el paquete Debian $PACKAGE_NAME %1 y su repositorio apt y se restaura $RASPIBACKUP_NAME %2 instalado sin apt con su configuración, extensiones y temporizador. raspiBackupConfig también se elimina, raspiBackupInstallUI vuelve a configurar $RASPIBACKUP_NAME."
+MSG_IT[$MSG_MIGRATION_REVERT_CONFIRM]="Annullare la migrazione? Il pacchetto Debian $PACKAGE_NAME %1 e il suo repository apt vengono rimossi e $RASPIBACKUP_NAME %2 installato senza apt viene ripristinato con la sua configurazione, le estensioni e il timer. Anche raspiBackupConfig viene rimosso, raspiBackupInstallUI configura di nuovo $RASPIBACKUP_NAME."
+
+MSG_PACKAGE_ALREADY_INSTALLED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 is already installed. Use option -U to update it."
+MSG_DE[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 ist bereits installiert. Benutze Option -U um es zu aktualisieren."
+MSG_FI[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 on jo asennettu. Päivitä se valitsimella -U."
+MSG_FR[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 est déjà installé. Utilisez l'option -U pour le mettre à jour."
+MSG_ZH[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 已安装. 请使用选项 -U 进行更新."
+MSG_ES[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 ya está instalado. Use la opción -U para actualizarlo."
+MSG_IT[$MSG_PACKAGE_ALREADY_INSTALLED]="${MSG_PRF}0039I: $RASPIBACKUP_NAME %1 è già installato. Usare l'opzione -U per aggiornarlo."
+
+MSG_PACKAGE_UPGRADED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME updated from %1 to %2."
+MSG_DE[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME von %1 auf %2 aktualisiert."
+MSG_FI[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME päivitetty versiosta %1 versioon %2."
+MSG_FR[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME mis à jour de %1 vers %2."
+MSG_ZH[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME 已从 %1 更新到 %2."
+MSG_ES[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME actualizado de %1 a %2."
+MSG_IT[$MSG_PACKAGE_UPGRADED]="${MSG_PRF}0040I: $RASPIBACKUP_NAME aggiornato da %1 a %2."
+
+MSG_PACKAGE_UP_TO_DATE=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 is already the latest version."
+MSG_DE[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 ist bereits die neueste Version."
+MSG_FI[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 on jo uusin versio."
+MSG_FR[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 est déjà la version la plus récente."
+MSG_ZH[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 已是最新版本."
+MSG_ES[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 ya es la versión más reciente."
+MSG_IT[$MSG_PACKAGE_UP_TO_DATE]="${MSG_PRF}0041I: $RASPIBACKUP_NAME %1 è già la versione più recente."
+
+MSG_PACKAGE_HELD=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME was reverted to %1 and is kept at this version. Use the update menu or option -U of $MYSELF to update it."
+MSG_DE[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME wurde auf %1 zurückgesetzt und bleibt auf dieser Version. Benutze das Update Menü oder die Option -U von $MYSELF um es zu aktualisieren."
+MSG_FI[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME palautettiin versioon %1 ja pidetään tässä versiossa. Päivitä se $MYSELF:n versiovalikosta tai valitsimella -U."
+MSG_FR[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME a été ramené à %1 et reste à cette version. Utilisez le menu de version ou l'option -U de $MYSELF pour le mettre à jour."
+MSG_ZH[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME 已回退到 %1 并保持在此版本. 请使用 $MYSELF 的版本菜单或选项 -U 进行更新."
+MSG_ES[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME ha vuelto a %1 y se mantiene en esta versión. Use el menú de actualización o la opción -U de $MYSELF para actualizarlo."
+MSG_IT[$MSG_PACKAGE_HELD]="${MSG_PRF}0042W: $RASPIBACKUP_NAME è stato riportato a %1 e viene mantenuto a questa versione. Usare il menu di aggiornamento o l'opzione -U di $MYSELF per aggiornarlo."
+
+MSG_PACKAGE_NOT_AVAILABLE=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_NOT_AVAILABLE]="(Not available)"
+MSG_DE[$MSG_PACKAGE_NOT_AVAILABLE]="(Nicht verfügbar)"
+MSG_FI[$MSG_PACKAGE_NOT_AVAILABLE]="(Ei saatavilla)"
+MSG_FR[$MSG_PACKAGE_NOT_AVAILABLE]="(Non disponible)"
+MSG_ZH[$MSG_PACKAGE_NOT_AVAILABLE]="(不可用)"
+MSG_ES[$MSG_PACKAGE_NOT_AVAILABLE]="(No disponible)"
+MSG_IT[$MSG_PACKAGE_NOT_AVAILABLE]="(Non disponibile)"
+
+MSG_PACKAGE_CONFIRM_VERSION=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_CONFIRM_VERSION]="Replace $RASPIBACKUP_NAME %1 with %2?"
+MSG_DE[$MSG_PACKAGE_CONFIRM_VERSION]="Soll $RASPIBACKUP_NAME %1 durch %2 ersetzt werden?"
+MSG_FI[$MSG_PACKAGE_CONFIRM_VERSION]="Korvataanko $RASPIBACKUP_NAME %1 versiolla %2?"
+MSG_FR[$MSG_PACKAGE_CONFIRM_VERSION]="Remplacer $RASPIBACKUP_NAME %1 par %2 ?"
+MSG_ZH[$MSG_PACKAGE_CONFIRM_VERSION]="是否将 $RASPIBACKUP_NAME %1 替换为 %2?"
+MSG_ES[$MSG_PACKAGE_CONFIRM_VERSION]="¿Reemplazar $RASPIBACKUP_NAME %1 por %2?"
+MSG_IT[$MSG_PACKAGE_CONFIRM_VERSION]="Sostituire $RASPIBACKUP_NAME %1 con %2?"
+
+MSG_PACKAGE_CONFIRM_PREVIOUS=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_CONFIRM_PREVIOUS]="Revert $RASPIBACKUP_NAME %1 to %2?${NL}${NL}Select 'Yes' to revert."
+MSG_DE[$MSG_PACKAGE_CONFIRM_PREVIOUS]="Soll $RASPIBACKUP_NAME %1 auf %2 zurückgesetzt werden?${NL}${NL}Wähle 'Ja' zum Zurücksetzen."
+MSG_FI[$MSG_PACKAGE_CONFIRM_PREVIOUS]="Palautetaanko $RASPIBACKUP_NAME %1 versioon %2?${NL}${NL}Valitse 'Kyllä' palauttaaksesi."
+MSG_FR[$MSG_PACKAGE_CONFIRM_PREVIOUS]="Ramener $RASPIBACKUP_NAME %1 à %2 ?${NL}${NL}Sélectionnez 'Oui' pour revenir en arrière."
+MSG_ZH[$MSG_PACKAGE_CONFIRM_PREVIOUS]="是否将 $RASPIBACKUP_NAME %1 回退到 %2?${NL}${NL}选择 'Yes' 进行回退."
+MSG_ES[$MSG_PACKAGE_CONFIRM_PREVIOUS]="¿Volver de $RASPIBACKUP_NAME %1 a %2?${NL}${NL}Seleccione 'Sí' para volver."
+MSG_IT[$MSG_PACKAGE_CONFIRM_PREVIOUS]="Riportare $RASPIBACKUP_NAME %1 a %2?${NL}${NL}Selezionare 'Sì' per tornare indietro."
+
+MSG_CONFIG_MERGED=$((SCNT++))
+MSG_EN[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: Configuration %1 updated from version %2 to %3. Previous configuration saved in %4."
+MSG_DE[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: Konfiguration %1 von Version %2 auf %3 aktualisiert. Vorherige Konfiguration in %4 gesichert."
+MSG_FI[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: Asetukset %1 päivitetty versiosta %2 versioon %3. Edelliset asetukset tallennettu kohteeseen %4."
+MSG_FR[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: Configuration %1 mise à jour de la version %2 vers %3. Configuration précédente sauvegardée dans %4."
+MSG_ZH[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: 配置 %1 已从版本 %2 更新到 %3. 先前的配置已保存到 %4."
+MSG_ES[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: Configuración %1 actualizada de la versión %2 a la %3. Configuración anterior guardada en %4."
+MSG_IT[$MSG_CONFIG_MERGED]="${MSG_PRF}0043I: Configurazione %1 aggiornata dalla versione %2 alla %3. Configurazione precedente salvata in %4."
+
+MSG_CONFIG_OPTION_ADDED=$((SCNT++))
+MSG_EN[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: New option %1 added to the configuration."
+MSG_DE[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: Neue Option %1 zur Konfiguration hinzugefügt."
+MSG_FI[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: Uusi valinta %1 lisätty asetuksiin."
+MSG_FR[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: Nouvelle option %1 ajoutée à la configuration."
+MSG_ZH[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: 新选项 %1 已添加到配置中."
+MSG_ES[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: Nueva opción %1 añadida a la configuración."
+MSG_IT[$MSG_CONFIG_OPTION_ADDED]="${MSG_PRF}0044I: Nuova opzione %1 aggiunta alla configurazione."
+
+MSG_CONFIG_OPTION_DELETED=$((SCNT++))
+MSG_EN[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: Option %1 is obsolete and was commented out in the configuration."
+MSG_DE[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: Option %1 ist veraltet und wurde in der Konfiguration auskommentiert."
+MSG_FI[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: Valinta %1 on vanhentunut ja se kommentoitiin pois asetuksista."
+MSG_FR[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: L'option %1 est obsolète et a été mise en commentaire dans la configuration."
+MSG_ZH[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: 选项 %1 已过时, 已在配置中注释掉."
+MSG_ES[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: La opción %1 está obsoleta y se ha comentado en la configuración."
+MSG_IT[$MSG_CONFIG_OPTION_DELETED]="${MSG_PRF}0045I: L'opzione %1 è obsoleta ed è stata commentata nella configurazione."
+
+MSG_CONFIG_MERGE_FAILED=$((SCNT++))
+MSG_EN[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: Configuration %1 could not be updated with %2."
+MSG_DE[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: Konfiguration %1 konnte nicht mit %2 aktualisiert werden."
+MSG_FI[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: Asetuksia %1 ei voitu päivittää tiedostolla %2."
+MSG_FR[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: La configuration %1 n'a pas pu être mise à jour avec %2."
+MSG_ZH[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: 无法使用 %2 更新配置 %1."
+MSG_ES[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: No se pudo actualizar la configuración %1 con %2."
+MSG_IT[$MSG_CONFIG_MERGE_FAILED]="${MSG_PRF}0046E: Impossibile aggiornare la configurazione %1 con %2."
+
+MSG_CONFIG_MERGE_PENDING=$((SCNT++))
+MSG_EN[$MSG_CONFIG_MERGE_PENDING]="${MSG_PRF}0047I: Configuration %1 has version %2 but the installed configuration template has version %3.${NL}${NL}\
+Update the configuration now? New options are added, obsolete options are commented out and existing values are kept."
+MSG_DE[$MSG_CONFIG_MERGE_PENDING]="${MSG_PRF}0047I: Konfiguration %1 hat Version %2, die installierte Konfigurationsvorlage aber Version %3.${NL}${NL}\
+Soll die Konfiguration jetzt aktualisiert werden? Neue Optionen werden hinzugefügt, veraltete Optionen auskommentiert und bestehende Werte bleiben erhalten."
+MSG_FI[$MSG_CONFIG_MERGE_PENDING]="${MSG_PRF}0047I: Asetusten %1 versio on %2, mutta asennetun asetuspohjan versio on %3.${NL}${NL}\
+Päivitetäänkö asetukset nyt? Uudet valinnat lisätään, vanhentuneet valinnat kommentoidaan pois ja nykyiset arvot säilytetään."
+MSG_FR[$MSG_CONFIG_MERGE_PENDING]="${MSG_PRF}0047I: La configuration %1 est en version %2 mais le modèle de configuration installé est en version %3.${NL}${NL}\
+Mettre à jour la configuration maintenant ? Les nouvelles options sont ajoutées, les options obsolètes sont mises en commentaire et les valeurs existantes sont conservées."
+MSG_ZH[$MSG_CONFIG_MERGE_PENDING]="${MSG_PRF}0047I: 配置 %1 的版本为 %2, 但已安装的配置模板版本为 %3.${NL}${NL}\
+现在更新配置吗? 将添加新选项, 注释掉过时的选项, 并保留现有的值."
+MSG_ES[$MSG_CONFIG_MERGE_PENDING]="${MSG_PRF}0047I: La configuración %1 tiene la versión %2, pero la plantilla de configuración instalada tiene la versión %3.${NL}${NL}\
+¿Actualizar la configuración ahora? Se añaden las opciones nuevas, se comentan las opciones obsoletas y se conservan los valores existentes."
+MSG_IT[$MSG_CONFIG_MERGE_PENDING]="${MSG_PRF}0047I: La configurazione %1 ha la versione %2, ma il modello di configurazione installato ha la versione %3.${NL}${NL}\
+Aggiornare ora la configurazione? Le nuove opzioni vengono aggiunte, quelle obsolete commentate e i valori esistenti mantenuti."
+
+
+MSG_PACKAGE_NO_PREVIOUS=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: No previous release of $RASPIBACKUP_NAME %1 available."
+MSG_DE[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: Kein vorheriges Release von $RASPIBACKUP_NAME %1 verfügbar."
+MSG_FI[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: $RASPIBACKUP_NAME %1:lle ei ole saatavilla edellistä julkaisua."
+MSG_FR[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: Aucune version précédente de $RASPIBACKUP_NAME %1 disponible."
+MSG_ZH[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: $RASPIBACKUP_NAME %1 没有可用的上一个版本."
+MSG_ES[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: No hay ninguna versión publicada anterior a $RASPIBACKUP_NAME %1."
+MSG_IT[$MSG_PACKAGE_NO_PREVIOUS]="${MSG_PRF}0048E: Nessun rilascio precedente di $RASPIBACKUP_NAME %1 disponibile."
+
+MSG_PACKAGE_REQUIRED=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: Option %1 requires $RASPIBACKUP_NAME to be installed as Debian package $PACKAGE_NAME."
+MSG_DE[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: Option %1 erfordert, dass $RASPIBACKUP_NAME als Debian Paket $PACKAGE_NAME installiert ist."
+MSG_FI[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: Valinta %1 edellyttää, että $RASPIBACKUP_NAME on asennettu Debian-pakettina $PACKAGE_NAME."
+MSG_FR[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: L'option %1 nécessite que $RASPIBACKUP_NAME soit installé en tant que paquet Debian $PACKAGE_NAME."
+MSG_ZH[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: 选项 %1 要求 $RASPIBACKUP_NAME 以Debian软件包 $PACKAGE_NAME 的形式安装."
+MSG_ES[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: La opción %1 requiere que $RASPIBACKUP_NAME esté instalado como paquete Debian $PACKAGE_NAME."
+MSG_IT[$MSG_PACKAGE_REQUIRED]="${MSG_PRF}0049E: L'opzione %1 richiede che $RASPIBACKUP_NAME sia installato come pacchetto Debian $PACKAGE_NAME."
+
+MSG_PACKAGE_HELD_UPDATE=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME was reverted to %1 and is kept at this version. Update it to %2 anyway?"
+MSG_DE[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME wurde auf %1 zurückgesetzt und bleibt auf dieser Version. Soll es trotzdem auf %2 aktualisiert werden?"
+MSG_FI[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME palautettiin versioon %1 ja pidetään tässä versiossa. Päivitetäänkö se silti versioon %2?"
+MSG_FR[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME a été ramené à %1 et reste à cette version. Le mettre quand même à jour vers %2 ?"
+MSG_ZH[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME 已回退到 %1 并保持在此版本. 仍要更新到 %2 吗?"
+MSG_ES[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME ha vuelto a %1 y se mantiene en esta versión. ¿Actualizarlo a %2 de todos modos?"
+MSG_IT[$MSG_PACKAGE_HELD_UPDATE]="${MSG_PRF}0050W: $RASPIBACKUP_NAME è stato riportato a %1 e viene mantenuto a questa versione. Aggiornarlo comunque a %2?"
+
+MSG_PACKAGE_HELD_REVERT=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME was already reverted to %1 and is kept at this version. Revert it to %2 anyway?"
+MSG_DE[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME wurde bereits auf %1 zurückgesetzt und bleibt auf dieser Version. Soll es trotzdem auf %2 zurückgesetzt werden?"
+MSG_FI[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME palautettiin jo versioon %1 ja pidetään tässä versiossa. Palautetaanko se silti versioon %2?"
+MSG_FR[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME a déjà été ramené à %1 et reste à cette version. Le ramener quand même à %2 ?"
+MSG_ZH[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME 已回退到 %1 并保持在此版本. 仍要回退到 %2 吗?"
+MSG_ES[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME ya ha vuelto a %1 y se mantiene en esta versión. ¿Volver a %2 de todos modos?"
+MSG_IT[$MSG_PACKAGE_HELD_REVERT]="${MSG_PRF}0051W: $RASPIBACKUP_NAME è già stato riportato a %1 e viene mantenuto a questa versione. Riportarlo comunque a %2?"
+
+MSG_MIGRATE_QUESTION=$((SCNT++))
+MSG_EN[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME is installed without apt and doesn't get any updates.${NL}${NL}Migrate it now to the Debian package $PACKAGE_NAME?${NL}${NL}The configuration, the extensions and the backup timer are kept."
+MSG_DE[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME ist ohne apt installiert und erhält keine Aktualisierungen.${NL}${NL}Soll es jetzt auf das Debian Paket $PACKAGE_NAME umgestellt werden?${NL}${NL}Die Konfiguration, die Erweiterungen und der Backup Timer bleiben erhalten."
+MSG_FI[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME on asennettu ilman apt:ia eikä saa päivityksiä.${NL}${NL}Siirretäänkö se nyt Debian-pakettiin $PACKAGE_NAME?${NL}${NL}Asetukset, laajennukset ja varmuuskopioajastin säilytetään."
+MSG_FR[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME est installé sans apt et ne reçoit aucune mise à jour.${NL}${NL}Le migrer maintenant vers le paquet Debian $PACKAGE_NAME ?${NL}${NL}La configuration, les extensions et le minuteur de sauvegarde sont conservés."
+MSG_ZH[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME 未通过apt安装, 不会获得任何更新.${NL}${NL}现在迁移到Debian软件包 $PACKAGE_NAME 吗?${NL}${NL}配置, 扩展和备份定时器将被保留."
+MSG_ES[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME está instalado sin apt y no recibe actualizaciones.${NL}${NL}¿Migrarlo ahora al paquete Debian $PACKAGE_NAME?${NL}${NL}La configuración, las extensiones y el temporizador de copia de seguridad se conservan."
+MSG_IT[$MSG_MIGRATE_QUESTION]="$RASPIBACKUP_NAME è installato senza apt e non riceve aggiornamenti.${NL}${NL}Migrarlo ora al pacchetto Debian $PACKAGE_NAME?${NL}${NL}La configurazione, le estensioni e il timer del backup vengono mantenuti."
+
+MSG_MIGRATION_FINISHED=$((SCNT++))
+MSG_EN[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME was migrated to Debian package %1. Update it with 'sudo raspiBackupConfig -U' or menu M3 from now on. Revert the migration with 'sudo raspiBackupConfig -M' or menu M3 (P5)."
+MSG_DE[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME wurde auf das Debian Paket %1 umgestellt. Aktualisiere es ab jetzt mit 'sudo raspiBackupConfig -U' oder Menü M3. Mache die Migration mit 'sudo raspiBackupConfig -M' oder Menü M3 (P5) rückgängig."
+MSG_FI[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME siirrettiin Debian-pakettiin %1. Päivitä se tästä lähtien komennolla 'sudo raspiBackupConfig -U' tai valikosta M3. Peru siirto komennolla 'sudo raspiBackupConfig -M' tai valikosta M3 (P5)."
+MSG_FR[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME a été migré vers le paquet Debian %1. Mettez-le à jour désormais avec 'sudo raspiBackupConfig -U' ou le menu M3. Annulez la migration avec 'sudo raspiBackupConfig -M' ou le menu M3 (P5)."
+MSG_ZH[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME 已迁移到Debian软件包 %1. 今后请使用 'sudo raspiBackupConfig -U' 或菜单 M3 进行更新. 可使用 'sudo raspiBackupConfig -M' 或菜单 M3 (P5) 撤销迁移."
+MSG_ES[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME se ha migrado al paquete Debian %1. A partir de ahora, actualícelo con 'sudo raspiBackupConfig -U' o el menú M3. Deshaga la migración con 'sudo raspiBackupConfig -M' o el menú M3 (P5)."
+MSG_IT[$MSG_MIGRATION_FINISHED]="${MSG_PRF}0052I: $RASPIBACKUP_NAME è stato migrato al pacchetto Debian %1. D'ora in poi aggiornarlo con 'sudo raspiBackupConfig -U' o il menu M3. Annullare la migrazione con 'sudo raspiBackupConfig -M' o il menu M3 (P5)."
+
+MSG_PACKAGE_NO_PRE_RELEASE=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: No pre-release of $RASPIBACKUP_NAME newer than %1 available."
+MSG_DE[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: Keine Vorabversion von $RASPIBACKUP_NAME neuer als %1 verfügbar."
+MSG_FI[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: $RASPIBACKUP_NAME:n versiota %1 uudempaa esijulkaisua ei ole saatavilla."
+MSG_FR[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: Aucune préversion de $RASPIBACKUP_NAME plus récente que %1 disponible."
+MSG_ZH[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: 没有比 %1 更新的 $RASPIBACKUP_NAME 预发布版本可用."
+MSG_ES[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: No hay ninguna versión preliminar de $RASPIBACKUP_NAME más reciente que %1."
+MSG_IT[$MSG_PACKAGE_NO_PRE_RELEASE]="${MSG_PRF}0053E: Nessuna versione preliminare di $RASPIBACKUP_NAME più recente di %1 disponibile."
+
+MSG_PACKAGE_NO_REVERT_PRE_RELEASE=$((SCNT++))
+MSG_EN[$MSG_PACKAGE_NO_REVERT_PRE_RELEASE]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 can't be reverted to the current release. Only a pre-release newer than the current release can be reverted."
+MSG_DE[$MSG_PACKAGE_NO_REVERT_PRE_RELEASE]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 kann nicht auf das aktuelle Release zurückgesetzt werden. Nur eine Vorabversion, die neuer als das aktuelle Release ist, kann zurückgesetzt werden."
+MSG_FI[$MSG_PACKAGE_NO_REVERT_PRE_RELEASE]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1:tä ei voi palauttaa nykyiseen julkaisuun. Vain nykyistä julkaisua uudemman esijulkaisun voi palauttaa."
+MSG_FR[$MSG_PACKAGE_NO_REVERT_PRE_RELEASE]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 ne peut pas être ramené à la version actuelle. Seule une préversion plus récente que la version actuelle peut être ramenée."
+MSG_ZH[$MSG_PACKAGE_NO_REVERT_PRE_RELEASE]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 无法回退到当前版本. 只有比当前版本更新的预发布版本才能回退."
+MSG_ES[$MSG_PACKAGE_NO_REVERT_PRE_RELEASE]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 no puede volver a la versión publicada actual. Solo se puede volver desde una versión preliminar más reciente que la versión publicada actual."
+MSG_IT[$MSG_PACKAGE_NO_REVERT_PRE_RELEASE]="${MSG_PRF}0054E: $RASPIBACKUP_NAME %1 non può essere riportato al rilascio attuale. Solo una versione preliminare più recente del rilascio attuale può essere riportata indietro."
+
+MSG_UNINSTALL_ALSO_DELETED=$((SCNT++))
+MSG_EN[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: Uninstall deletes the configuration, the timer and also: %1"
+MSG_DE[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: Die Deinstallation löscht die Konfiguration, den Timer und außerdem: %1"
+MSG_FI[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: Poisto poistaa asetukset, ajastimen ja lisäksi: %1"
+MSG_FR[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: La désinstallation supprime la configuration, le minuteur et aussi : %1"
+MSG_ZH[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: 卸载将删除配置, 定时器以及: %1"
+MSG_ES[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: La desinstalación borra la configuración, el temporizador y además: %1"
+MSG_IT[$MSG_UNINSTALL_ALSO_DELETED]="${MSG_PRF}0055I: La disinstallazione elimina la configurazione, il timer e inoltre: %1"
+
+MSG_FIX_INVALID_BRANCH=$((SCNT++))
+MSG_EN[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 isn't a fix branch like m_972."
+MSG_DE[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 ist kein Fixbranch wie m_972."
+MSG_FI[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 ei ole korjaushaara kuten m_972."
+MSG_FR[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 n'est pas une branche de correctif comme m_972."
+MSG_ZH[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 不是像 m_972 这样的修复分支."
+MSG_ES[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 no es una rama de corrección como m_972."
+MSG_IT[$MSG_FIX_INVALID_BRANCH]="${MSG_PRF}0056E: %1 non è un branch di correzione come m_972."
+
+MSG_FIX_NOT_FOUND=$((SCNT++))
+MSG_EN[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: No fix of branch %1 found in %2."
+MSG_DE[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: Kein Fix des Branches %1 in %2 gefunden."
+MSG_FI[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: Haaran %1 korjausta ei löytynyt kohteesta %2."
+MSG_FR[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: Aucun correctif de la branche %1 trouvé dans %2."
+MSG_ZH[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: 在 %2 中未找到分支 %1 的修复."
+MSG_ES[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: No se encontró ninguna corrección de la rama %1 en %2."
+MSG_IT[$MSG_FIX_NOT_FOUND]="${MSG_PRF}0057E: Nessuna correzione del branch %1 trovata in %2."
+
+MSG_FIX_INVALID=$((SCNT++))
+MSG_EN[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 isn't a fix of branch %2 signed with the key of the repository. It's not installed."
+MSG_DE[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 ist kein mit dem Schlüssel des Repositories signierter Fix des Branches %2. Er wird nicht installiert."
+MSG_FI[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 ei ole haaran %2 korjaus, joka on allekirjoitettu pakettivaraston avaimella. Sitä ei asenneta."
+MSG_FR[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 n'est pas un correctif de la branche %2 signé avec la clé du dépôt. Il n'est pas installé."
+MSG_ZH[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 不是使用软件源密钥签名的分支 %2 的修复. 不会安装."
+MSG_ES[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 no es una corrección de la rama %2 firmada con la clave del repositorio. No se instala."
+MSG_IT[$MSG_FIX_INVALID]="${MSG_PRF}0058E: %1 non è una correzione del branch %2 firmata con la chiave del repository. Non viene installata."
+
+MSG_FIX_INSTALLED=$((SCNT++))
+MSG_EN[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: Fix %1 of branch %2 installed and kept at this version. Back to the release: raspiBackupConfig -R. After the fix is released: raspiBackupConfig -U."
+MSG_DE[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: Fix %1 des Branches %2 installiert, er bleibt auf dieser Version. Zurück zum Release: raspiBackupConfig -R. Wenn der Fix veröffentlicht ist: raspiBackupConfig -U."
+MSG_FI[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: Haaran %2 korjaus %1 asennettu ja se pidetään tässä versiossa. Takaisin julkaisuun: raspiBackupConfig -R. Kun korjaus on julkaistu: raspiBackupConfig -U."
+MSG_FR[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: Correctif %1 de la branche %2 installé et conservé dans cette version. Retour à la version publiée: raspiBackupConfig -R. Une fois le correctif publié: raspiBackupConfig -U."
+MSG_ZH[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: 已安装分支 %2 的修复 %1, 并将保持在此版本. 返回正式版本: raspiBackupConfig -R. 修复发布后: raspiBackupConfig -U."
+MSG_ES[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: Corrección %1 de la rama %2 instalada y mantenida en esta versión. Volver a la versión publicada: raspiBackupConfig -R. Cuando se publique la corrección: raspiBackupConfig -U."
+MSG_IT[$MSG_FIX_INSTALLED]="${MSG_PRF}0059I: Correzione %1 del branch %2 installata e mantenuta a questa versione. Ritorno al rilascio: raspiBackupConfig -R. Dopo il rilascio della correzione: raspiBackupConfig -U."
+
+MSG_FIX_REPLACE=$((SCNT++))
+MSG_EN[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: Fix %1 of a branch is installed and kept at this version. Replace it by %2?"
+MSG_DE[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: Fix %1 eines Branches ist installiert und bleibt auf dieser Version. Soll er durch %2 ersetzt werden?"
+MSG_FI[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: Haaran korjaus %1 on asennettu ja se pidetään tässä versiossa. Korvataanko se versiolla %2?"
+MSG_FR[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: Le correctif %1 d'une branche est installé et conservé dans cette version. Le remplacer par %2?"
+MSG_ZH[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: 已安装某分支的修复 %1, 并保持在此版本. 是否用 %2 替换?"
+MSG_ES[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: La corrección %1 de una rama está instalada y se mantiene en esta versión. ¿Reemplazarla por %2?"
+MSG_IT[$MSG_FIX_REPLACE]="${MSG_PRF}0060W: La correzione %1 di un branch è installata e mantenuta a questa versione. Sostituirla con %2?"
+
+MSG_FIX_DOWNGRADE=$((SCNT++))
+MSG_EN[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: The installed version %1 is newer than fix %2, maybe the fix is released already. Install the fix anyway?"
+MSG_DE[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: Die installierte Version %1 ist neuer als Fix %2, vielleicht ist der Fix schon veröffentlicht. Soll der Fix trotzdem installiert werden?"
+MSG_FI[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: Asennettu versio %1 on uudempi kuin korjaus %2, ehkä korjaus on jo julkaistu. Asennetaanko korjaus silti?"
+MSG_FR[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: La version installée %1 est plus récente que le correctif %2, le correctif est peut-être déjà publié. Installer le correctif quand même?"
+MSG_ZH[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: 已安装的版本 %1 比修复 %2 更新, 该修复可能已经发布. 仍然安装此修复?"
+MSG_ES[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: La versión instalada %1 es más reciente que la corrección %2, quizás la corrección ya se ha publicado. ¿Instalar la corrección de todos modos?"
+MSG_IT[$MSG_FIX_DOWNGRADE]="${MSG_PRF}0061W: La versione installata %1 è più recente della correzione %2, forse la correzione è già stata rilasciata. Installare comunque la correzione?"
+
+MSG_FIX_ALREADY_INSTALLED=$((SCNT++))
+MSG_EN[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: Fix %1 is already installed."
+MSG_DE[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: Fix %1 ist bereits installiert."
+MSG_FI[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: Korjaus %1 on jo asennettu."
+MSG_FR[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: Le correctif %1 est déjà installé."
+MSG_ZH[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: 修复 %1 已经安装."
+MSG_ES[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: La corrección %1 ya está instalada."
+MSG_IT[$MSG_FIX_ALREADY_INSTALLED]="${MSG_PRF}0062I: La correzione %1 è già installata."
+
+MSG_APT_LOCK_WAIT=$((SCNT++))
+MSG_EN[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt is in use by process %1 (%2). Retrying in %3 seconds (waited %4 of at most %5 seconds)."
+MSG_DE[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt wird vom Prozess %1 (%2) benutzt. Neuer Versuch in %3 Sekunden (%4 von höchstens %5 Sekunden gewartet)."
+MSG_FI[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: Prosessi %1 (%2) käyttää apt:ia. Uusi yritys %3 sekunnin kuluttua (odotettu %4 / enintään %5 sekuntia)."
+MSG_FR[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt est utilisé par le processus %1 (%2). Nouvel essai dans %3 secondes (attendu %4 sur %5 secondes au maximum)."
+MSG_ZH[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt 正被进程 %1 (%2) 使用. %3 秒后重试 (已等待 %4 秒, 最多 %5 秒)."
+MSG_ES[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt está siendo usado por el proceso %1 (%2). Nuevo intento en %3 segundos (esperados %4 de un máximo de %5 segundos)."
+MSG_IT[$MSG_APT_LOCK_WAIT]="${MSG_PRF}0063W: apt è in uso dal processo %1 (%2). Nuovo tentativo tra %3 secondi (attesi %4 di al massimo %5 secondi)."
+MSG_APT_LOCK_TIMEOUT=$((SCNT++))
+MSG_EN[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: apt is still in use by process %1 (%2) after %3 seconds. Try again later."
+MSG_DE[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: apt wird nach %3 Sekunden immer noch vom Prozess %1 (%2) benutzt. Versuche es später noch einmal."
+MSG_FI[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: Prosessi %1 (%2) käyttää apt:ia yhä %3 sekunnin jälkeen. Yritä myöhemmin uudelleen."
+MSG_FR[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: apt est toujours utilisé par le processus %1 (%2) après %3 secondes. Réessayez plus tard."
+MSG_ZH[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: %3 秒后 apt 仍被进程 %1 (%2) 使用. 请稍后再试."
+MSG_ES[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: apt sigue siendo usado por el proceso %1 (%2) después de %3 segundos. Inténtelo de nuevo más tarde."
+MSG_IT[$MSG_APT_LOCK_TIMEOUT]="${MSG_PRF}0064E: apt è ancora in uso dal processo %1 (%2) dopo %3 secondi. Riprovare più tardi."
+
+MSG_QUERY_CHARS_YES_NO=$((SCNT++))
+MSG_EN[$MSG_QUERY_CHARS_YES_NO]="(y/N)"
+MSG_DE[$MSG_QUERY_CHARS_YES_NO]="(j/N)"
+MSG_FI[$MSG_QUERY_CHARS_YES_NO]="(k/E)"
+MSG_FR[$MSG_QUERY_CHARS_YES_NO]="(o/N)"
+MSG_ZH[$MSG_QUERY_CHARS_YES_NO]="(y/N)"
+MSG_ES[$MSG_QUERY_CHARS_YES_NO]="(s/N)"
+MSG_IT[$MSG_QUERY_CHARS_YES_NO]="(s/N)"
+
+MSG_ANSWER_CHARS_YES=$((SCNT++))
+MSG_EN[$MSG_ANSWER_CHARS_YES]="Yy"
+# shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
+MSG_DE[$MSG_ANSWER_CHARS_YES]="JjYy"
+# shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
+MSG_FI[$MSG_ANSWER_CHARS_YES]="KkYy"
+# shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
+MSG_FR[$MSG_ANSWER_CHARS_YES]="OoYy"
+# shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
+MSG_ZH[$MSG_ANSWER_CHARS_YES]="Yy"
+# shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
+MSG_ES[$MSG_ANSWER_CHARS_YES]="SsYy"
+# shellcheck disable=SC2034 # used by name in getMessageText, keep in front of the last message
+MSG_IT[$MSG_ANSWER_CHARS_YES]="SsYy"
+
 
 declare -A MENU_EN
 declare -A MENU_DE
@@ -1787,41 +2132,32 @@ MENU_ZH[$MENU_LANGUAGE]='"M1" "语言"'
 MENU_ES[$MENU_LANGUAGE]='"M1" "Idioma"'
 MENU_IT[$MENU_LANGUAGE]='"M1" "Lingua"'
 
-MENU_INSTALL=$((MCNT++))
-MENU_EN[$MENU_INSTALL]='"M2" "Install components"'
-MENU_DE[$MENU_INSTALL]='"M2" "Installiere Komponenten"'
-MENU_FI[$MENU_INSTALL]='"M2" "Asenna komponentteja"'
-MENU_FR[$MENU_INSTALL]='"M2" "Installation des composants"'
-MENU_ZH[$MENU_INSTALL]='"M2" "安装组件"'
-MENU_ES[$MENU_INSTALL]='"M2" "Instalar componentes"'
-MENU_IT[$MENU_INSTALL]='"M2" "Installa componenti"'
-
 MENU_CONFIGURE=$((MCNT++))
-MENU_EN[$MENU_CONFIGURE]='"M3" "Configure major options"'
-MENU_DE[$MENU_CONFIGURE]='"M3" "Konfiguriere die wichtigsten Optionen"'
-MENU_FI[$MENU_CONFIGURE]='"M3" "Määritä pääasetukset"'
-MENU_FR[$MENU_CONFIGURE]='"M3" "Configurer les options importantes"'
-MENU_ZH[$MENU_CONFIGURE]='"M3" "设置主要选项"'
-MENU_ES[$MENU_CONFIGURE]='"M3" "Configurar las opciones principales"'
-MENU_IT[$MENU_CONFIGURE]='"M3" "Configura le opzioni principali"'
+MENU_EN[$MENU_CONFIGURE]='"M2" "Configure major options"'
+MENU_DE[$MENU_CONFIGURE]='"M2" "Konfiguriere die wichtigsten Optionen"'
+MENU_FI[$MENU_CONFIGURE]='"M2" "Määritä pääasetukset"'
+MENU_FR[$MENU_CONFIGURE]='"M2" "Configurer les options importantes"'
+MENU_ZH[$MENU_CONFIGURE]='"M2" "设置主要选项"'
+MENU_ES[$MENU_CONFIGURE]='"M2" "Configurar las opciones principales"'
+MENU_IT[$MENU_CONFIGURE]='"M2" "Configura le opzioni principali"'
 
 MENU_UNINSTALL=$((MCNT++))
-MENU_EN[$MENU_UNINSTALL]='"M4" "Delete components"'
-MENU_DE[$MENU_UNINSTALL]='"M4" "Lösche Komponenten"'
-MENU_FI[$MENU_UNINSTALL]='"M4" "Poista komponentteja"'
-MENU_FR[$MENU_UNINSTALL]='"M4" "Supprimer des composants"'
-MENU_ZH[$MENU_UNINSTALL]='"M4" "删除组件"'
-MENU_ES[$MENU_UNINSTALL]='"M4" "Borrar componentes"'
-MENU_IT[$MENU_UNINSTALL]='"M4" "Elimina componenti"'
+MENU_EN[$MENU_UNINSTALL]='"M4" "Uninstall $RASPIBACKUP_NAME"'
+MENU_DE[$MENU_UNINSTALL]='"M4" "Lösche $RASPIBACKUP_NAME"'
+MENU_FI[$MENU_UNINSTALL]='"M4" "Poista $RASPIBACKUP_NAME -asennus"'
+MENU_FR[$MENU_UNINSTALL]='"M4" "Supprimer $RASPIBACKUP_NAME"'
+MENU_ZH[$MENU_UNINSTALL]='"M4" "卸载 $RASPIBACKUP_NAME"'
+MENU_ES[$MENU_UNINSTALL]='"M4" "Desinstalar $RASPIBACKUP_NAME"'
+MENU_IT[$MENU_UNINSTALL]='"M4" "Disinstalla $RASPIBACKUP_NAME"'
 
 MENU_UPDATE=$((MCNT++))
-MENU_EN[$MENU_UPDATE]='"M5" "Update components"'
-MENU_DE[$MENU_UPDATE]='"M5" "Aktualisiere Komponenten"'
-MENU_FI[$MENU_UPDATE]='"M5" "Päivitä komponentteja"'
-MENU_FR[$MENU_UPDATE]='"M5" "Mettre à jour des composants"'
-MENU_ZH[$MENU_UPDATE]='"M5" "更新组件"'
-MENU_ES[$MENU_UPDATE]='"M5" "Actualizar componentes"'
-MENU_IT[$MENU_UPDATE]='"M5" "Aggiorna componenti"'
+MENU_EN[$MENU_UPDATE]='"M3" "Manage versions"'
+MENU_DE[$MENU_UPDATE]='"M3" "Versionen verwalten"'
+MENU_FI[$MENU_UPDATE]='"M3" "Hallitse versioita"'
+MENU_FR[$MENU_UPDATE]='"M3" "Gérer les versions"'
+MENU_ZH[$MENU_UPDATE]='"M3" "管理版本"'
+MENU_ES[$MENU_UPDATE]='"M3" "Gestionar versiones"'
+MENU_IT[$MENU_UPDATE]='"M3" "Gestisci versioni"'
 
 MENU_ABOUT=$((MCNT++))
 MENU_EN[$MENU_ABOUT]='"M9" "About and useful links"'
@@ -1930,6 +2266,8 @@ MENU_FR[$MENU_CONFIG_LANGUAGE_IT]='"IT" "Italien"'
 MENU_ZH[$MENU_CONFIG_LANGUAGE_IT]='"IT" "意大利语"'
 MENU_ES[$MENU_CONFIG_LANGUAGE_IT]='"IT" "Italiano"'
 MENU_IT[$MENU_CONFIG_LANGUAGE_IT]='"IT" "Italiano"'
+
+
 
 MENU_CONFIG_MESSAGE_N=$((MCNT++))
 MENU_EN[$MENU_CONFIG_MESSAGE_N]='"Normal" "Display important messages only"'
@@ -2093,23 +2431,7 @@ MENU_ZH[$MENU_CONFIG_MODE_PARTITION]='"扩展" "备份多于2个分区"'
 MENU_ES[$MENU_CONFIG_MODE_PARTITION]='"Ampliado" "Copia de seguridad de más de dos particiones"'
 MENU_IT[$MENU_CONFIG_MODE_PARTITION]='"Esteso" "Backup di più di due partizioni"'
 
-MENU_INSTALL_INSTALL=$((MCNT++))
-MENU_EN[$MENU_INSTALL_INSTALL]='"I1" "Install $RASPIBACKUP_NAME using a default configuration"'
-MENU_DE[$MENU_INSTALL_INSTALL]='"I1" "Installiere $RASPIBACKUP_NAME mit einer Standardkonfiguration"'
-MENU_FI[$MENU_INSTALL_INSTALL]='"I1" "Asenna $RASPIBACKUP_NAME oletusasetuksilla"'
-MENU_FR[$MENU_INSTALL_INSTALL]='"I1" "Installer $RASPIBACKUP_NAME en utilisant une configuration par défaut"'
-MENU_ZH[$MENU_INSTALL_INSTALL]='"I1" "使用默认配置安装 $RASPIBACKUP_NAME"'
-MENU_ES[$MENU_INSTALL_INSTALL]='"I1" "Instalar $RASPIBACKUP_NAME con una configuración predeterminada"'
-MENU_IT[$MENU_INSTALL_INSTALL]='"I1" "Installa $RASPIBACKUP_NAME con una configurazione predefinita"'
 
-MENU_INSTALL_EXTENSIONS=$((MCNT++))
-MENU_EN[$MENU_INSTALL_EXTENSIONS]='"I2" "Install and enable sample extension"'
-MENU_DE[$MENU_INSTALL_EXTENSIONS]='"I2" "Installiere Beispielerweiterungen"'
-MENU_FI[$MENU_INSTALL_EXTENSIONS]='"I2" "Asenna ja ota käyttöön näytelisäosat"'
-MENU_FR[$MENU_INSTALL_EXTENSIONS]='"I2" "Installer et activer l'\''exemple d'\''extension"'
-MENU_ZH[$MENU_INSTALL_EXTENSIONS]='"I2" "安装并开启示例扩展"'
-MENU_ES[$MENU_INSTALL_EXTENSIONS]='"I2" "Instalar y activar las extensiones de ejemplo"'
-MENU_IT[$MENU_INSTALL_EXTENSIONS]='"I2" "Installa e attiva le estensioni di esempio"'
 
 MENU_CONFIG_MAIL_MAIL=$((MCNT++))
 MENU_EN[$MENU_CONFIG_MAIL_MAIL]='"mail" ""'
@@ -2237,23 +2559,7 @@ MENU_ZH[$MENU_CONFIG_TYPE_RSYNC]='"rsync" "使用rsync和硬链接备份"'
 MENU_ES[$MENU_CONFIG_TYPE_RSYNC]='"rsync" "Copia de seguridad con rsync usando enlaces duros"'
 MENU_IT[$MENU_CONFIG_TYPE_RSYNC]='"rsync" "Backup con rsync usando hardlink"'
 
-MENU_UNINSTALL_UNINSTALL=$((MCNT++))
-MENU_EN[$MENU_UNINSTALL_UNINSTALL]='"U1" "Uninstall $RASPIBACKUP_NAME"'
-MENU_DE[$MENU_UNINSTALL_UNINSTALL]='"U1" "Lösche $RASPIBACKUP_NAME"'
-MENU_FI[$MENU_UNINSTALL_UNINSTALL]='"U1" "Poista $RASPIBACKUP_NAME -asennus"'
-MENU_FR[$MENU_UNINSTALL_UNINSTALL]='"U1" "Désinstaller $RASPIBACKUP_NAME"'
-MENU_ZH[$MENU_UNINSTALL_UNINSTALL]='"U1" "卸载 $RASPIBACKUP_NAME"'
-MENU_ES[$MENU_UNINSTALL_UNINSTALL]='"U1" "Desinstalar $RASPIBACKUP_NAME"'
-MENU_IT[$MENU_UNINSTALL_UNINSTALL]='"U1" "Disinstalla $RASPIBACKUP_NAME"'
 
-MENU_UNINSTALL_EXTENSION=$((MCNT++))
-MENU_EN[$MENU_UNINSTALL_EXTENSION]='"U2" "Uninstall and disable sample extensions"'
-MENU_DE[$MENU_UNINSTALL_EXTENSION]='"U2" "Lösche Extensions"'
-MENU_FI[$MENU_UNINSTALL_EXTENSION]='"U2" "Poista käytöstä ja pura näytelisäosien asennukset"'
-MENU_FR[$MENU_UNINSTALL_EXTENSION]='"U2" "Désinstaller et désactiver les exemples d'\''extensions"'
-MENU_ZH[$MENU_UNINSTALL_EXTENSION]='"U2" "卸载并禁用示例扩展"'
-MENU_ES[$MENU_UNINSTALL_EXTENSION]='"U2" "Desinstalar y desactivar las extensiones de ejemplo"'
-MENU_IT[$MENU_UNINSTALL_EXTENSION]='"U2" "Disinstalla e disattiva le estensioni di esempio"'
 
 MENU_CONFIG_TYPE_DD_NA=$((MCNT++))
 MENU_EN[$MENU_CONFIG_TYPE_DD_NA]='"" "Backup with dd not possible with this mode"'
@@ -2300,23 +2606,71 @@ MENU_ZH[$MENU_DAYS_LONG]='"每天" "星期日" "星期一" "星期二" "星期�
 MENU_ES[$MENU_DAYS_LONG]='"Diario" "Domingo" "Lunes" "Martes" "Miércoles" "Jueves" "Viernes" "Sábado"'
 MENU_IT[$MENU_DAYS_LONG]='"Giornaliero" "Domenica" "Lunedì" "Martedì" "Mercoledì" "Giovedì" "Venerdì" "Sabato"'
 
-MENU_UPDATE_SCRIPT=$((MCNT++))
-MENU_EN[$MENU_UPDATE_SCRIPT]='"P1" "Update $FILE_TO_INSTALL"'
-MENU_DE[$MENU_UPDATE_SCRIPT]='"P1" "Aktualisiere $FILE_TO_INSTALL"'
-MENU_FI[$MENU_UPDATE_SCRIPT]='"P1" "Päivitä $FILE_TO_INSTALL"'
-MENU_FR[$MENU_UPDATE_SCRIPT]='"P1" "Mettre à jour $FILE_TO_INSTALL"'
-MENU_ZH[$MENU_UPDATE_SCRIPT]='"P1" "更新 $FILE_TO_INSTALL"'
-MENU_ES[$MENU_UPDATE_SCRIPT]='"P1" "Actualizar $FILE_TO_INSTALL"'
-MENU_IT[$MENU_UPDATE_SCRIPT]='"P1" "Aggiorna $FILE_TO_INSTALL"'
+MENU_PACKAGE_UPDATE=$((MCNT++))
+MENU_EN[$MENU_PACKAGE_UPDATE]='"P1" "Update current release"'
+MENU_DE[$MENU_PACKAGE_UPDATE]='"P1" "Aktualisiere aktuelles Release"'
+MENU_FI[$MENU_PACKAGE_UPDATE]='"P1" "Päivitä nykyinen julkaisu"'
+MENU_FR[$MENU_PACKAGE_UPDATE]='"P1" "Mettre à jour la version actuelle"'
+MENU_ZH[$MENU_PACKAGE_UPDATE]='"P1" "更新当前版本"'
+MENU_ES[$MENU_PACKAGE_UPDATE]='"P1" "Actualizar la versión publicada actual"'
+MENU_IT[$MENU_PACKAGE_UPDATE]='"P1" "Aggiorna il rilascio attuale"'
 
-MENU_UPDATE_INSTALLER=$((MCNT++))
-MENU_EN[$MENU_UPDATE_INSTALLER]='"P2" "Update $MYSELF"'
-MENU_DE[$MENU_UPDATE_INSTALLER]='"P2" "Aktualisiere $MYSELF"'
-MENU_FI[$MENU_UPDATE_INSTALLER]='"P2" "Päivitä $MYSELF"'
-MENU_FR[$MENU_UPDATE_INSTALLER]='"P2" "Mettre à jour $MYSELF"'
-MENU_ZH[$MENU_UPDATE_INSTALLER]='"P2" "更新 $MYSELF"'
-MENU_ES[$MENU_UPDATE_INSTALLER]='"P2" "Actualizar $MYSELF"'
-MENU_IT[$MENU_UPDATE_INSTALLER]='"P2" "Aggiorna $MYSELF"'
+MENU_PACKAGE_PREVIOUS=$((MCNT++))
+MENU_EN[$MENU_PACKAGE_PREVIOUS]='"P2" "Revert to previous release"'
+MENU_DE[$MENU_PACKAGE_PREVIOUS]='"P2" "Zurück zum vorherigen Release"'
+MENU_FI[$MENU_PACKAGE_PREVIOUS]='"P2" "Palaa edelliseen julkaisuun"'
+MENU_FR[$MENU_PACKAGE_PREVIOUS]='"P2" "Revenir à la version précédente"'
+MENU_ZH[$MENU_PACKAGE_PREVIOUS]='"P2" "回退到上一个版本"'
+MENU_ES[$MENU_PACKAGE_PREVIOUS]='"P2" "Volver a la versión publicada anterior"'
+MENU_IT[$MENU_PACKAGE_PREVIOUS]='"P2" "Torna al rilascio precedente"'
+
+MENU_PACKAGE_PRE_RELEASE=$((MCNT++))
+MENU_EN[$MENU_PACKAGE_PRE_RELEASE]='"P3" "Install or update pre-release"'
+MENU_DE[$MENU_PACKAGE_PRE_RELEASE]='"P3" "Installiere oder aktualisiere Vorabversion"'
+MENU_FI[$MENU_PACKAGE_PRE_RELEASE]='"P3" "Asenna tai päivitä esijulkaisu"'
+MENU_FR[$MENU_PACKAGE_PRE_RELEASE]='"P3" "Installer ou mettre à jour une préversion"'
+MENU_ZH[$MENU_PACKAGE_PRE_RELEASE]='"P3" "安装或更新预发布版本"'
+MENU_ES[$MENU_PACKAGE_PRE_RELEASE]='"P3" "Instalar o actualizar una versión preliminar"'
+MENU_IT[$MENU_PACKAGE_PRE_RELEASE]='"P3" "Installa o aggiorna una versione preliminare"'
+
+MENU_PACKAGE_REVERT_PRE_RELEASE=$((MCNT++))
+MENU_EN[$MENU_PACKAGE_REVERT_PRE_RELEASE]='"P4" "Revert from pre-release to current release"'
+MENU_DE[$MENU_PACKAGE_REVERT_PRE_RELEASE]='"P4" "Von Vorabversion zurück zum aktuellen Release"'
+MENU_FI[$MENU_PACKAGE_REVERT_PRE_RELEASE]='"P4" "Palaa esijulkaisusta nykyiseen julkaisuun"'
+MENU_FR[$MENU_PACKAGE_REVERT_PRE_RELEASE]='"P4" "Revenir de la préversion à la version actuelle"'
+MENU_ZH[$MENU_PACKAGE_REVERT_PRE_RELEASE]='"P4" "从预发布版本回退到当前版本"'
+MENU_ES[$MENU_PACKAGE_REVERT_PRE_RELEASE]='"P4" "Volver de la versión preliminar a la actual"'
+MENU_IT[$MENU_PACKAGE_REVERT_PRE_RELEASE]='"P4" "Torna dalla versione preliminare all'\''attuale"'
+
+MENU_PACKAGE_REVERT_MIGRATION=$((MCNT++))	# only shown after a migration of an installation without apt
+MENU_EN[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Revert the migration to the installation without apt"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_DE[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Migration zur Installation ohne apt rückgängig machen"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_FI[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Peru siirto ilman apt:ia tehtyyn asennukseen"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_FR[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Annuler la migration vers l'\''installation sans apt"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ZH[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "撤销迁移, 恢复未通过 apt 的安装"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ES[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Deshacer la migración a la instalación sin apt"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_IT[$MENU_PACKAGE_REVERT_MIGRATION]='"P5" "Annullare la migrazione all'\''installazione senza apt"'
+
+MENU_PACKAGE_OTHER=$((MCNT++))
+MENU_EN[$MENU_PACKAGE_OTHER]='"P6" "Install any other version"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_DE[$MENU_PACKAGE_OTHER]='"P6" "Beliebige andere Version installieren"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_FI[$MENU_PACKAGE_OTHER]='"P6" "Asenna mikä tahansa muu versio"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_FR[$MENU_PACKAGE_OTHER]='"P6" "Installer n'\''importe quelle autre version"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ZH[$MENU_PACKAGE_OTHER]='"P6" "安装任意其他版本"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_ES[$MENU_PACKAGE_OTHER]='"P6" "Instalar cualquier otra versión"'
+# shellcheck disable=SC2034 # used by name in getMenuText, keep in front of the last menu entry
+MENU_IT[$MENU_PACKAGE_OTHER]='"P6" "Installa qualsiasi altra versione"'
 
 declare -A MSG_HEADER=(['I']="---" ['W']="!!!" ['E']="???")
 
@@ -2324,13 +2678,10 @@ INSTALLATION_SUCCESSFULL=0
 INSTALLATION_STARTED=0
 CONFIG_INSTALLED=0
 SCRIPT_INSTALLED=0
-EXTENSIONS_INSTALLED=0
 CRON_INSTALLED=0
 SYSTEMD_INSTALLED=0
 PROGRESSBAR_DO=0
 
-INSTALL_EXTENSIONS=0
-BETA_INSTALL=0
 CRONTAB_ENABLED="undefined"
 SYSTEMD_ENABLED="undefined"
 
@@ -2346,10 +2697,6 @@ function findUser() {
 
 	echo "$u"
 
-}
-
-function existsLocalPropertiesFile() {
-	[[ -e "$LOCAL_PROPERTY_FILE" ]]
 }
 
 function checkRequiredDirectories() {
@@ -2414,6 +2761,7 @@ function getMenuText() { # menutextnumber varname
 	local menu varname
 
 	local menuVar="MENU_${CONFIG_LANGUAGE}"
+	# shellcheck disable=SC2034 # assigned with eval below
 	declare -n varname=$2
 
 	if [[ -n ${SUPPORTED_LANGUAGES[$CONFIG_LANGUAGE]} ]]; then
@@ -2426,12 +2774,12 @@ function getMenuText() { # menutextnumber varname
 		menu="${MENU_EN[$1]}" # fallback into english
 	fi
 
-   eval "varname=( ${menu} )"
+   eval "varname=( $menu )"
 
 }
 
 function writeToConsole() {
-	local msg="$(getMessageText "$@")"
+	local msg; msg="$(getMessageText "$@")"
 	echo "MSG: $msg" >>"$LOG_FILE"
 	if (( $MODE_UNATTENDED )); then
 		echo "$msg"
@@ -2441,8 +2789,8 @@ function writeToConsole() {
 function log() { # logtype message
 
 	local lineno=${BASH_LINENO[1]}
-	local dte=$(date +%Y%m%d-%H%M%S)
-	local indent=$(printf '%*s' "$LOG_INDENT")
+	local dte; dte=$(date +%Y%m%d-%H%M%S)
+	local indent; indent=$(printf '%*s' "$LOG_INDENT" "")
 	printf "%s: DBG: %04d - %s %s\n" "$dte" "$lineno" "$indent" "$@" >> "$LOG_FILE"
 
 }
@@ -2451,9 +2799,68 @@ function logItem() { # message
 	log "$@"
 }
 
+function executeApt() { # command and arguments - logs command, complete stdout and stderr and rc of apt-get and apt-mark
+	local output rc line
+	case "$1" in
+		apt-get|apt-mark)
+			waitForAptLocks || return 1
+			# the short time between the check and apt locking, apt-get update doesn't wait for its lock though
+			set -- "$1" -o DPkg::Lock::Timeout=$APT_LOCK_RETRY "${@:2}"
+			;;
+	esac
+	log "Executing: $*"
+	output="$(DEBIAN_FRONTEND=noninteractive "$@" 2>&1)"
+	rc=$?
+	while IFS= read -r line; do
+		log "   $line"
+	done <<< "$output"
+	log "RC: $rc"
+	return $rc
+}
+
+function aptLockHolder() { # writes the pid of a process holding a lock of apt or dpkg, false if none is held
+	# /proc/locks: '1: POSIX  ADVISORY  WRITE <pid> <major>:<minor>:<inode> 0 EOF', waiting processes have '->' as 2nd field
+	local f dev ino
+	for f in /var/lib/dpkg/lock-frontend /var/lib/dpkg/lock /var/lib/apt/lists/lock /var/cache/apt/archives/lock; do
+		read -r dev ino < <(stat -c '%d %i' "$f" 2>/dev/null) || continue
+		awk -v id="$(printf '%02x:%02x:%d' $(( (dev >> 8) & 0xfff )) $(( (dev & 0xff) | ((dev >> 12) & 0xfff00) )) "$ino")" \
+			'$2 != "->" && $6 == id { print $5; found=1; exit } END { exit !found }' /proc/locks && return 0
+	done
+	return 1
+}
+
+function showAptLock() { # message number and parameters - in the gauge of the progressbar, on the console or in an infobox
+	local m
+	m="$(getMessageText "$@")"
+	log "$m"
+	if (( PROGRESSBAR_DO )) && [[ -n "${GAUGE_FD:-}" ]]; then
+		printf 'XXX\n%s\n%s\nXXX\n' "${counter:-0}" "$m" >&"$GAUGE_FD"
+	elif (( MODE_UNATTENDED )); then
+		echo "$m"
+	else
+		whiptail --infobox "$m" 10 70
+	fi
+}
+
+function waitForAptLocks() { # waits up to APT_LOCK_TIMEOUT seconds until no process holds a lock of apt or dpkg, e.g. apt-daily or unattended-upgrades
+	# apt-get update doesn't wait for its lock at all, the others only with DPkg::Lock::Timeout and then report each second
+	local pid name waited=0
+	while pid="$(aptLockHolder)"; do
+		name="$(cat "/proc/$pid/comm" 2>/dev/null || echo "?")"
+		if (( waited >= APT_LOCK_TIMEOUT )); then
+			showAptLock $MSG_APT_LOCK_TIMEOUT "$pid" "$name" "$waited"
+			return 1
+		fi
+		showAptLock $MSG_APT_LOCK_WAIT "$pid" "$name" "$APT_LOCK_RETRY" "$waited" "$APT_LOCK_TIMEOUT"
+		sleep "$APT_LOCK_RETRY"
+		(( waited += APT_LOCK_RETRY ))
+	done
+	return 0
+}
+
 function downloadURL() { # fileName
 	logEntry "$1"
-	local u="$DOWNLOAD_URL_PREFIX$URLTARGET/$1"
+	local u="$MYHOMEURL$URLTARGET/$1"
 	echo "$u"
 	logExit "$u"
 }
@@ -2473,7 +2880,7 @@ function isInternetAvailable() {
 
 	logEntry
 
-	wget -q --spider -t 1 -T 3 $GITHUB_DOWNLOAD_URL
+	wget -q --spider -t 1 -T 3 $GITHUB_URL
     local rc=$?
 	logExit $rc
     return $rc
@@ -2573,6 +2980,69 @@ function center() { # <columns of the window> <text>
 	done <<< "$*"
 }
 
+function displayWidth() { # <text> - sets DISPLAY_WIDTH to the columns of the text on the screen
+	local i
+	DISPLAY_WIDTH=0
+	for (( i = 0; i < ${#1}; i++ )); do
+		charWidth "${1:i:1}"
+		(( DISPLAY_WIDTH += CHAR_WIDTH ))
+	done
+}
+
+function keyList() { # <columns of the window> <text> - lines "key: description" as a block centered in the window
+	# The keys are aligned in one column, wrapped descriptions are indented below the description.
+	# Descriptions are wrapped by center, so the same line breaking rules apply, e.g. for Chinese.
+	local columns=$(( $1 - 4 )) # whiptail uses 2 columns on each side for border and margin
+	local line key desc keyColumns=0 blockWidth=0 margin out i n
+	local -a keys descs wrapped
+	shift 1
+
+	while IFS= read -r line; do
+		if [[ "$line" == *:* ]]; then
+			key="${line%%:*}:"
+			desc="${line#*:}"
+		else
+			key="" desc="$line"
+		fi
+		desc="${desc#"${desc%%[! ]*}"}"
+		keys+=("$key")
+		descs+=("$desc")
+		displayWidth "$key"
+		(( DISPLAY_WIDTH + 1 > keyColumns )) && keyColumns=$(( DISPLAY_WIDTH + 1 ))
+	done <<< "$*"
+
+	if (( keyColumns > columns / 2 )); then # keys too long for a column
+		center $(( columns + 4 )) "$*"
+		return
+	fi
+
+	# wrap the descriptions and get the width of the block
+	for (( n = 0; n < ${#descs[@]}; n++ )); do
+		wrapped[n]="$(center $(( columns - keyColumns + 4 )) "${descs[n]}" | sed 's/^ *//')"
+		while IFS= read -r out; do
+			displayWidth "$out"
+			(( keyColumns + DISPLAY_WIDTH > blockWidth )) && blockWidth=$(( keyColumns + DISPLAY_WIDTH ))
+		done <<< "${wrapped[n]}"
+	done
+	margin=$(( (columns - blockWidth) / 2 ))
+
+	for (( n = 0; n < ${#descs[@]}; n++ )); do
+		if [[ -z "${keys[n]}" && -z "${descs[n]}" ]]; then
+			echo
+			continue
+		fi
+		displayWidth "${keys[n]}"
+		i=0
+		while IFS= read -r out; do
+			if (( i++ == 0 )); then
+				printf '%*s%s%*s%s\n' $margin "" "${keys[n]}" $(( keyColumns - DISPLAY_WIDTH )) "" "$out"
+			else
+				printf '%*s%s\n' $(( margin + keyColumns )) "" "$out"
+			fi
+		done <<< "${wrapped[n]}"
+	done
+}
+
 function isTimerEnabled() {
 	logEntry
 	local rc
@@ -2590,7 +3060,7 @@ function isCrontabEnabled() {
 	logEntry $CRONTAB_ENABLED
 	if [[ "$CRONTAB_ENABLED" == "undefined" ]]; then
 		if isCrontabConfigInstalled; then
-			local l="$(tail -n 1 < $CRON_ABS_FILE)"
+			local l; l="$(tail -n 1 < $CRON_ABS_FILE)"
 			logItem "$l"
 			[[ ${l:0:1} != "#" ]]
 			CRONTAB_ENABLED=$?
@@ -2606,7 +3076,7 @@ function isSystemdEnabled() {
 	logEntry $SYSTEMD_ENABLED
 	if [[ "$SYSTEMD_ENABLED" == "undefined" ]]; then
 		if isSystemdConfigInstalled; then
-			local state="$(systemctl show --no-pager $SYSTEMD_TIMER_FILE_NAME | grep -i "ActiveState" | cut -f 2 -d '=')"
+			local state; state="$(systemctl show --no-pager $SYSTEMD_TIMER_FILE_NAME | grep -i "ActiveState" | cut -f 2 -d '=')"
 			logItem "Current systemd state: $state"
 			[[ $state == "active" ]]
 			SYSTEMD_ENABLED=$?
@@ -2647,8 +3117,29 @@ function isExtensionInstalled() {
 }
 
 function isRaspiBackupInstalled() {
-	[[ -f $FILE_TO_INSTALL_ABS_FILE ]]
+	(( PACKAGE_MODE )) || [[ -f $FILE_TO_INSTALL_ABS_FILE ]]
 	return
+}
+
+function isPackageInstalled() { # apt manages code, config template, extensions and uninstall
+	# a held package has the status "hold ok installed"
+	[[ "$(dpkg-query -W -f '${Status}' "$PACKAGE_NAME" 2>/dev/null)" =~ ^(install|hold)\ ok\ installed$ ]]
+	return
+}
+
+function isPackageConfiguring() { # called by postinst of the package, dpkg reports it as half-configured and not as installed then
+	[[ "${DPKG_MAINTSCRIPT_PACKAGE:-}" == "$PACKAGE_NAME" && "${DPKG_MAINTSCRIPT_NAME:-}" == "postinst" ]]
+}
+
+function isLegacyInstalled() { # raspiBackup was installed without apt, e.g. by raspiBackupInstallUI.sh, and has to be migrated to the package
+	! isPackageInstalled && [[ -f $FILE_TO_INSTALL_ABS_FILE ]]
+	return
+}
+
+function packageManagedMsgbox() { # messagenumber
+	local m; m="$(getMessageText $1)"
+	local tt; tt="$(getMessageText $TITLE_INFORMATION)"
+	whiptail --msgbox "$m" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
 }
 
 function isStartStopDefined() {
@@ -2672,84 +3163,163 @@ function deleteSymLink() { # delete link from /usr/local/bin/<filename> to /usr/
 	rm -f $linkName &>/dev/null
 }
 
-function code_download_execute() {
+function repository_add_execute() { # add the signed raspiBackup apt repository, same as raspiBackupInstall.sh
 
 	logEntry
 
-	local newName
-
-	if [[ -f "$FILE_TO_INSTALL_ABS_FILE" ]]; then
-		oldVersion=$(grep -o -E "^VERSION=\".+\"" "$FILE_TO_INSTALL_ABS_FILE" | sed -e "s/VERSION=//" -e "s/\"//g")
-		newName="$FILE_TO_INSTALL_ABS_FILE.$oldVersion.sh"
-		writeToConsole $MSG_SAVING_FILE "$FILE_TO_INSTALL" "$newName"
-		mv "$FILE_TO_INSTALL_ABS_FILE" "$newName" &>>"$LOG_FILE"
-	fi
-
-	if (($BETA_INSTALL)); then
-		FILE_TO_INSTALL_URL="$BETA_CODE_URL"
-		writeToConsole $MSG_DOWNLOADING_BETA "$FILE_TO_INSTALL"
-	else
-		FILE_TO_INSTALL_URL="$STABLE_CODE_URL"
-		writeToConsole $MSG_DOWNLOADING "$FILE_TO_INSTALL"
-	fi
-
-	local httpCode
-	httpCode="$(downloadFile "$(downloadURL "$FILE_TO_INSTALL")" "/tmp/$FILE_TO_INSTALL")"
-	if (( $? )); then
-		unrecoverableError $MSG_DOWNLOAD_FAILED "$(downloadURL "$FILE_TO_INSTALL")" "$httpCode"
+	if [[ -f "$REPO_SOURCES" && -f "$REPO_KEYRING" ]]; then
+		logItem "Repository already defined in $REPO_SOURCES"
 		logExit
 		return
 	fi
 
-	if ! mv "/tmp/$FILE_TO_INSTALL" "$FILE_TO_INSTALL_ABS_FILE" &>>"$LOG_FILE"; then
-		unrecoverableError $MSG_MOVE_FAILED "$FILE_TO_INSTALL_ABS_FILE"
+	local keyName="${REPO_KEYRING##*/}"
+	local gnupgHome; gnupgHome="$(mktemp -d)"
+
+	writeToConsole $MSG_DOWNLOADING "$keyName"
+
+	downloadFile "$REPO_URL/$keyName" "$gnupgHome/$keyName"
+	local rc=$?
+	if (( rc )); then
+		rm -rf "$gnupgHome" &>>"$LOG_FILE"
+		unrecoverableError $MSG_DOWNLOAD_FAILED "$REPO_URL/$keyName" "$rc"
+		logExit
+		return
+	fi
+
+	# accept the key only if it has the expected fingerprint and is valid, the keyring of root isn't touched.
+	# The fingerprint has to be the one of the primary key (the fpr record right after pub), and no other key may contain it:
+	# a key of somebody else with the public key as subkey has the same fingerprint, and the export would contain that key too
+	gpg --homedir "$gnupgHome" --batch --quiet --import "$gnupgHome/$keyName" &>>"$LOG_FILE"
+	local validity; validity="$(gpg --homedir "$gnupgHome" --batch --with-colons --list-keys "$REPO_OWNER_GPG_FINGERPRINT" 2>>"$LOG_FILE" \
+		| awk -F: -v fpr="$REPO_OWNER_GPG_FINGERPRINT" '$1 == "pub" { keys++; v = $2; primary = 1; next }
+			$1 == "fpr" && primary && $10 == fpr { valid = v } { primary = 0 } END { if (keys == 1) print valid }')"
+	logItem "Key validity: $validity"
+	if [[ -z "$validity" || "$validity" =~ [rei] ]] \
+		|| ! gpg --homedir "$gnupgHome" --batch --export "$REPO_OWNER_GPG_FINGERPRINT" > "$gnupgHome/keyring.gpg" 2>>"$LOG_FILE" \
+		|| ! install -m 644 -D "$gnupgHome/keyring.gpg" "$REPO_KEYRING" &>>"$LOG_FILE"; then
+		gpgconf --homedir "$gnupgHome" --kill all &>>"$LOG_FILE"
+		rm -rf "$gnupgHome" &>>"$LOG_FILE"
+		unrecoverableError $MSG_REPOSITORY_ADD_FAILED "$REPO_URL"
+		logExit
+		return
+	fi
+	gpgconf --homedir "$gnupgHome" --kill all &>>"$LOG_FILE"
+	rm -rf "$gnupgHome" &>>"$LOG_FILE"
+
+	writeToConsole $MSG_CODE_INSTALLED "$REPO_KEYRING"
+
+	cat > "$REPO_SOURCES" <<EOF
+Types: deb
+URIs: $REPO_URL
+Suites: $REPO_SUITE $REPO_PRE_RELEASE_SUITE
+Components: $REPO_COMPONENT
+Signed-By: $REPO_KEYRING
+EOF
+	chmod 644 "$REPO_SOURCES" &>>"$LOG_FILE"
+
+	writeToConsole $MSG_CODE_INSTALLED "$REPO_SOURCES"
+
+	logExit
+
+}
+
+function repository_remove_execute() {
+
+	logEntry
+
+	local f
+	for f in "$REPO_SOURCES" "$REPO_KEYRING"; do
+		if [[ -e "$f" ]]; then
+			writeToConsole $MSG_DELETE_FILE "$f"
+			if ! rm -f "$f" &>>"$LOG_FILE"; then
+				unrecoverableError $MSG_UNINSTALL_FAILED "$f"
+				logExit
+				return
+			fi
+		fi
+	done
+
+	logExit
+
+}
+
+function package_install_execute() { # apt installs code, installer, config template and sample extensions
+
+	logEntry
+
+	local configExists=0
+	[[ -f "$CONFIG_ABS_FILE" ]] && configExists=1
+
+	writeToConsole $MSG_DOWNLOADING "$RASPIBACKUP_NAME"
+
+	# dependencies come from the system repositories which might be outdated
+	package_index_refresh all
+	if ! executeApt apt-get install -y "$PACKAGE_NAME"; then
+		unrecoverableError $MSG_PACKAGE_INSTALL_FAILED "$PACKAGE_NAME"
 		logExit
 		return
 	fi
 
 	SCRIPT_INSTALLED=1
 
-	writeToConsole $MSG_CODE_INSTALLED "$FILE_TO_INSTALL_ABS_FILE"
+	writeToConsole $MSG_CODE_INSTALLED "$RASPIBACKUP_NAME $(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
 
-	if ! chmod 755 $FILE_TO_INSTALL_ABS_FILE &>>$LOG_FILE; then
-		unrecoverableError $MSG_CHMOD_FAILED "$FILE_TO_INSTALL_ABS_FILE"
-		logExit
-		return
+	# postinst creates the config according to LANG, use the template of the selected language instead
+	if (( ! configExists )); then
+		local template="$PACKAGE_TEMPLATES_DIR/${CONFIG_DOWNLOAD_FILE["EN"]}"
+		[[ $CONFIG_LANGUAGE == "DE" ]] && template="$PACKAGE_TEMPLATES_DIR/${CONFIG_DOWNLOAD_FILE["DE"]}"
+		if ! install -m 600 "$template" "$CONFIG_ABS_FILE" &>>"$LOG_FILE"; then
+			unrecoverableError $MSG_MOVE_FAILED "$CONFIG_ABS_FILE"
+			logExit
+			return
+		fi
+		CONFIG_INSTALLED=1
+		writeToConsole $MSG_CODE_INSTALLED "$CONFIG_ABS_FILE"
+	else
+		config_merge_package_execute	# config of a former installation may miss new options
 	fi
 
-	if ! createSymLink "$FILE_TO_INSTALL_ABS_FILE"; then
-		logExit
-		return
-	fi
+	logExit
 
-	if [[ -e "$MYDIR/$MYSELF" && "$MYDIR/$MYSELF" != "$FILE_TO_INSTALL_ABS_PATH/$MYSELF" ]]; then
-		if (( ! $RASPIBACKUP_INSTALL_DEBUG )); then
-			if ! mv -f "$MYDIR/$MYSELF" "$FILE_TO_INSTALL_ABS_PATH" &>>"$LOG_FILE"; then
-				unrecoverableError $MSG_MOVE_FAILED "$FILE_TO_INSTALL_ABS_PATH/$MYSELF"
-				logExit
-				return
-			fi
-		else
-			cp "$MYDIR/$MYSELF" "$FILE_TO_INSTALL_ABS_PATH" &>>"$LOG_FILE"
+}
+
+function package_uninstall_execute() { # apt deletes code, installer, config, extension links and timers
+
+	logEntry
+
+	if isPackageInstalled; then
+		writeToConsole $MSG_DELETE_FILE "$RASPIBACKUP_NAME"
+		# apt-get -y refuses to remove a held package, e.g. after -R, -V or -F. The hold is released, so a later
+		# installation starts without it
+		if isPackageHeld && ! executeApt apt-mark unhold "$PACKAGE_NAME"; then
+			unrecoverableError $MSG_PACKAGE_UNINSTALL_FAILED "$PACKAGE_NAME"
+			logExit
+			return
+		fi
+		if ! executeApt apt-get purge -y "$PACKAGE_NAME"; then
+			unrecoverableError $MSG_PACKAGE_UNINSTALL_FAILED "$PACKAGE_NAME"
+			logExit
+			return
 		fi
 	fi
 
-	writeToConsole $MSG_CODE_INSTALLED "$FILE_TO_INSTALL_ABS_PATH/$MYSELF"
+	logExit
 
-	if ! chmod 755 $FILE_TO_INSTALL_ABS_PATH/$MYSELF &>>"$LOG_FILE"; then
-		unrecoverableError $MSG_CHMOD_FAILED "$FILE_TO_INSTALL_ABS_PATH/$MYSELF"
-		logExit
-		return
+}
+
+function package_index_update_execute() { # apt-get update to get the versions available in the repository
+
+	logEntry
+
+	# installations made before the pre-release suite existed don't know any pre-release
+	if [[ -f "$REPO_SOURCES" ]] && ! grep -Eq "^Suites:.* $REPO_PRE_RELEASE_SUITE( |$)" "$REPO_SOURCES"; then
+		logItem "Adding suite $REPO_PRE_RELEASE_SUITE to $REPO_SOURCES"
+		sed -i -E "s/^(Suites:.*)$/\1 $REPO_PRE_RELEASE_SUITE/" "$REPO_SOURCES" &>>"$LOG_FILE"
 	fi
 
-	local chownArgs=$(stat -c "%U:%G" $FILE_TO_INSTALL_ABS_PATH | sed 's/\n//')
-	if ! chown $chownArgs "$FILE_TO_INSTALL_ABS_PATH/$MYSELF" &>>"$LOG_FILE"; then
-		unrecoverableError $MSG_CHOWN_FAILED "$FILE_TO_INSTALL_ABS_PATH/$MYSELF"
-		logExit
-		return
-	fi
-
-	if ! createSymLink "$FILE_TO_INSTALL_ABS_PATH/$MYSELF"; then
+	if ! package_index_refresh; then
+		unrecoverableError $MSG_PACKAGE_INDEX_UPDATE_FAILED
 		logExit
 		return
 	fi
@@ -2758,40 +3328,519 @@ function code_download_execute() {
 
 }
 
-function update_script_execute() {
+function package_index_refresh() { # [all] - apt-get update of the raspiBackup repository only, once per invocation. all: of all repositories
 
-	logEntry
+	logEntry "$1"
 
-	local newName
+	# Only the raspiBackup repository: that's one small InRelease and, if nothing changed, answered with
+	# 304 Not Modified. So new versions are seen immediately without updating the system repositories
+	# every time, which takes long on a Raspberry. List-Cleanup=0 keeps the lists of the other repositories.
+	local -a options=(-o Dir::Etc::sourcelist="$REPO_SOURCES" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=0)
 
-	if [[ -f "$FILE_TO_INSTALL_ABS_FILE" ]]; then
-		oldVersion=$(grep -o -E "^VERSION=\".+\"" "$FILE_TO_INSTALL_ABS_FILE" | sed -e "s/VERSION=//" -e "s/\"//g")
-		newName="$FILE_TO_INSTALL_ABS_PATH/${RASPIBACKUP_NAME}.${oldVersion}.sh"
-		writeToConsole $MSG_SAVING_FILE "$FILE_TO_INSTALL" "$newName"
-		mv "$FILE_TO_INSTALL_ABS_FILE" "$newName" &>>"$LOG_FILE"
+	if [[ "$1" == all || ! -f "$REPO_SOURCES" ]]; then
+		options=()
+	elif (( PACKAGE_INDEX_REFRESHED )); then
+		logItem "Package index of the repository already updated"
+		logExit
+		return 0
 	fi
 
-	local httpCode
-	httpCode="$(downloadFile "$(downloadURL "$FILE_TO_INSTALL")"  "/tmp/$FILE_TO_INSTALL" )"
-	if (( $? )); then
-		unrecoverableError $MSG_DOWNLOAD_FAILED "$(downloadURL "$FILE_TO_INSTALL")" "$httpCode"
+	writeToConsole $MSG_PACKAGE_INDEX_UPDATING	# can take a while, the menu shows a progress bar instead
+	if ! executeApt apt-get update "${options[@]}"; then
+		logExit 1
+		return 1
+	fi
+	# apt rebuilds its cache of all repositories with the first apt-cache call after an update, that takes
+	# seconds on a Raspberry. Do it here, the menu shows the progress bar, and not when the versions are read
+	executeApt apt-cache gencaches
+
+	PACKAGE_INDEX_REFRESHED=1
+
+	logExit
+	return 0
+
+}
+
+function packageInstall() { # apt-get install arguments - a held package can't be changed: the hold is released for the install
+	# and set again if the install fails, otherwise apt upgrade would replace a version the user kept on purpose, e.g. with -R
+	local held=0 rc
+
+	if isPackageHeld; then
+		held=1
+		executeApt apt-mark unhold "$PACKAGE_NAME" || return 1
+	fi
+
+	executeApt apt-get install "$@"
+	rc=$?
+
+	if (( rc && held )); then
+		logItem "Install failed, holding $PACKAGE_NAME again"
+		executeApt apt-mark hold "$PACKAGE_NAME"
+	fi
+
+	return $rc
+}
+
+function package_version_execute() { # installs PACKAGE_TARGET_VERSION, holds it if PACKAGE_TARGET_HOLD is set
+
+	logEntry "$PACKAGE_TARGET_VERSION hold: $PACKAGE_TARGET_HOLD"
+
+	if ! packageInstall -y --allow-downgrades "$PACKAGE_NAME=$PACKAGE_TARGET_VERSION"; then
+		unrecoverableError $MSG_PACKAGE_INSTALL_FAILED "$PACKAGE_NAME=$PACKAGE_TARGET_VERSION"
 		logExit
 		return
 	fi
 
-	if ! mv "/tmp/$FILE_TO_INSTALL" "$FILE_TO_INSTALL_ABS_FILE" &>>"$LOG_FILE"; then
-		unrecoverableError $MSG_MOVE_FAILED "$FILE_TO_INSTALL_ABS_FILE"
+	if (( PACKAGE_TARGET_HOLD )) && ! executeApt apt-mark hold "$PACKAGE_NAME"; then
+		unrecoverableError $MSG_PACKAGE_HOLD_FAILED "$PACKAGE_NAME"
+		logExit
 		return
 	fi
 
-	writeToConsole $MSG_CODE_INSTALLED "$FILE_TO_INSTALL_ABS_FILE"
+	writeToConsole $MSG_CODE_INSTALLED "$RASPIBACKUP_NAME $PACKAGE_TARGET_VERSION"
 
-	if ! chmod 755 $FILE_TO_INSTALL_ABS_FILE &>>$LOG_FILE; then
-		unrecoverableError $MSG_CHMOD_FAILED "$FILE_TO_INSTALL_ABS_FILE"
+	logExit
+
+}
+
+function isFixVersion() { # debianVersion - fix of a branch built with makePackage.sh --fix for one tester, e.g. 0.7.5-m1+m972.1
+	[[ "$1" =~ \+m[0-9]+\.[0-9]+$ ]]
+}
+
+function repositoryUrl() { # URL of the raspiBackup repository in the apt sources, REPO_URL if there is none
+	local url
+	url="$(awk '$1 == "URIs:" { print $2; exit }' "$REPO_SOURCES" 2>>"$LOG_FILE")"
+	echo "${url:-$REPO_URL}"
+}
+
+function package_fix_execute() { # branch - installs the newest fix of the branch and holds it, used by option -F
+
+	logEntry "$1"
+
+	local branch="$1" url dir latest version installed signer
+
+	if [[ ! "$branch" =~ ^m_[0-9]+$ ]]; then
+		writeToConsole $MSG_FIX_INVALID_BRANCH "$branch"
+		logExit
+		exit 1
+	fi
+
+	# the fixes are published next to the repository, but in no suite: apt never offers them to anybody
+	url="$(repositoryUrl)/$REPO_FIXES_DIR/$branch"
+	dir="$(mktemp -d)"
+	chmod 755 "$dir" &>>"$LOG_FILE"	# apt reads the package as user _apt
+
+	# 'latest' contains the file name of the newest fix
+	if ! downloadFile "$url/latest" "$dir/latest"; then
+		rm -rf "$dir" &>>"$LOG_FILE"
+		writeToConsole $MSG_FIX_NOT_FOUND "$branch" "$url"
+		logExit
+		exit 1
+	fi
+	latest="$(head -n 1 "$dir/latest")"
+	logItem "Latest fix: $latest"
+	if [[ ! "$latest" =~ ^${PACKAGE_NAME}_[A-Za-z0-9.+~-]+_all\.deb$ ]] \
+		|| ! downloadFile "$url/$latest" "$dir/$latest" || ! downloadFile "$url/$latest.sig" "$dir/$latest.sig"; then
+		rm -rf "$dir" &>>"$LOG_FILE"
+		writeToConsole $MSG_FIX_NOT_FOUND "$branch" "$url"
+		logExit
+		exit 1
+	fi
+	chmod 644 "$dir/$latest" &>>"$LOG_FILE"
+
+	# signed with the key apt trusts for the repository, raspiBackupInstall.sh accepted it by its fingerprint
+	signer="$(gpgv --keyring "$REPO_KEYRING" --status-fd 1 "$dir/$latest.sig" "$dir/$latest" 2>>"$LOG_FILE" | awk '$2 == "VALIDSIG" { print $NF }')"
+	version="$(dpkg-deb -f "$dir/$latest" Version 2>>"$LOG_FILE")"
+	logItem "Signer: $signer version: $version"
+	if [[ -z "$signer" || "$(dpkg-deb -f "$dir/$latest" Package 2>>"$LOG_FILE")" != "$PACKAGE_NAME" ]] \
+		|| ! isFixVersion "$version" || [[ "$version" != *"+m${branch#m_}."* ]]; then
+		rm -rf "$dir" &>>"$LOG_FILE"
+		writeToConsole $MSG_FIX_INVALID "$latest" "$branch"
+		logExit
+		exit 1
+	fi
+
+	installed="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+	if [[ "$installed" == "$version" ]]; then
+		rm -rf "$dir" &>>"$LOG_FILE"
+		writeToConsole $MSG_FIX_ALREADY_INSTALLED "$version"
+		logExit
+		return
+	fi
+	if dpkg --compare-versions "$version" lt "$installed" && ! askYesNo $MSG_FIX_DOWNGRADE "$installed" "$version"; then
+		rm -rf "$dir" &>>"$LOG_FILE"
+		logExit
+		exit 1
+	fi
+
+	if ! packageInstall -y --allow-downgrades "$dir/$latest"; then
+		rm -rf "$dir" &>>"$LOG_FILE"
+		unrecoverableError $MSG_PACKAGE_INSTALL_FAILED "$latest"
+		logExit
+		return
+	fi
+	rm -rf "$dir" &>>"$LOG_FILE"
+
+	# nothing replaces the fix until the tester reverts it with -R or updates with -U, not even a beta or another hotfix
+	if ! executeApt apt-mark hold "$PACKAGE_NAME"; then
+		unrecoverableError $MSG_PACKAGE_HOLD_FAILED "$PACKAGE_NAME"
+		logExit
 		return
 	fi
 
-	UPDATE_POSSIBLE=-1
+	writeToConsole $MSG_FIX_INSTALLED "$version" "$branch"
+
+	logExit
+
+}
+
+function package_revert_execute() { # installs the previous release and holds it, used by option -R
+
+	logEntry
+
+	package_index_update_execute
+	parsePackageVersions
+
+	if [[ -z "$PACKAGE_VERSION_PREVIOUS" ]]; then
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_PACKAGE_NO_PREVIOUS "$PACKAGE_VERSION_INSTALLED"
+		logExit
+		exit 1
+	fi
+
+	package_change_execute "$PACKAGE_VERSION_PREVIOUS" 1 $MSG_PACKAGE_HELD_REVERT
+	writeToConsole $MSG_PACKAGE_HELD "$PACKAGE_TARGET_VERSION"
+
+	logExit
+
+}
+
+function isMigrationRevertible() { # the package replaced an installation without apt, which revertMigration.sh restores
+	(( PACKAGE_MODE )) && [[ -x "$REVERT_MIGRATION_SCRIPT" && -f "$LEGACY_DIRECTORY/files$BIN_DIR/raspiBackup.sh" ]]
+}
+
+function legacyVersion() { # version of raspiBackup installed without apt, saved by the migration
+	grep -m1 -oP '^VERSION="\K[^"]*' "$LEGACY_DIRECTORY/files$BIN_DIR/raspiBackup.sh" 2>>"$LOG_FILE" || echo "?"
+}
+
+function migration_revert_option_execute() { # option -M: asks, then restores the installation without apt
+
+	logEntry
+
+	if ! isMigrationRevertible; then
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_MIGRATION_NOT_REVERTIBLE
+		logExit
+		exit 1
+	fi
+	if ! askYesNo $MSG_MIGRATION_REVERT_CONFIRM "$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")" "$(legacyVersion)"; then
+		logExit
+		exit 1
+	fi
+	migration_revert_execute
+
+}
+
+function migration_revert_do() { # menu P5: asks, then restores the installation without apt
+
+	logEntry
+
+	local m; m="$(getMessageText $MSG_MIGRATION_REVERT_CONFIRM "$PACKAGE_VERSION_INSTALLED" "$(legacyVersion)")"
+	local y; y="$(getMessageText $BUTTON_YES)"
+	local n; n="$(getMessageText $BUTTON_NO)"
+	local tt; tt="$(getMessageText $TITLE_CONFIRM)"
+
+	if ! whiptail --yesno "$m" --title "$tt" --yes-button "$y" --no-button "$n" --defaultno $ROWS_MSGBOX $WINDOW_COLS 2; then
+		logExit
+		return
+	fi
+	clear
+	migration_revert_execute
+
+}
+
+function migration_revert_execute() { # runs revertMigration.sh created by preinst of the package and exits
+
+	logEntry
+
+	# raspiBackupConfig is removed with the package: this process keeps running, but there is no menu to return to
+	logItem "$REVERT_MIGRATION_SCRIPT -y"
+	"$REVERT_MIGRATION_SCRIPT" -y 2>&1 | tee -a "$LOG_FILE"
+	local rc=${PIPESTATUS[0]}
+	logItem "rc: $rc"
+	if (( rc )); then
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_MIGRATION_REVERT_FAILED "$rc"
+	fi
+
+	logExit
+	exit $rc
+
+}
+
+function packageDebianVersion() { # version - VERSION of raspiBackup or Debian version -> Debian version: 0.7.5-beta1 -> 0.7.5~beta1
+	sed -E -e 's/_/-/g' -e 's/-(beta|rc)/~\L\1/I' <<< "$1"
+}
+
+function sortedVersions() { # versions read from stdin, newest first
+	local v i
+	local -a sorted=()
+	while read -r v; do
+		[[ -z "$v" ]] && continue
+		for (( i = 0; i < ${#sorted[@]}; i++ )); do
+			dpkg --compare-versions "$v" gt "${sorted[$i]}" && break
+		done
+		sorted=( "${sorted[@]:0:$i}" "$v" "${sorted[@]:$i}" )
+	done
+	(( ${#sorted[@]} )) && printf '%s\n' "${sorted[@]}"
+}
+
+function packageOtherVersions() { # versions which can be installed instead of the installed one, newest first, see parsePackageVersions
+	{ packageVersions "$REPO_SUITE"; packageVersions "$REPO_PRE_RELEASE_SUITE"; } \
+		| grep -vxF -- "$PACKAGE_VERSION_INSTALLED" | sortedVersions
+}
+
+function packageHoldFor() { # version - 1 if the version has to be held, see parsePackageVersions
+	# the latest release and the latest beta aren't held, like -U, -p and -S, any other version is held like -R.
+	# A beta older than the latest release is held too, apt upgrade would replace it by the release
+	if [[ "$1" == "$PACKAGE_VERSION_STABLE" ]]; then
+		echo 0
+	elif [[ "$1" == "$PACKAGE_VERSION_PRE_RELEASE" ]] \
+		&& { [[ -z "$PACKAGE_VERSION_STABLE" ]] || dpkg --compare-versions "$1" gt "$PACKAGE_VERSION_STABLE"; }; then
+		echo 0
+	else
+		echo 1
+	fi
+}
+
+function package_version_option_execute() { # version - installs a version of the repository, used by option -V like update menu P6
+
+	logEntry "$1"
+
+	package_index_update_execute
+	parsePackageVersions
+
+	local version installed="$PACKAGE_VERSION_INSTALLED" hold question=$MSG_PACKAGE_HELD_UPDATE
+	version="$(packageDebianVersion "$1")"
+
+	if [[ "$version" == "$installed" ]]; then
+		writeToConsole $MSG_PACKAGE_VERSION_INSTALLED "$version"
+		logExit
+		exit 0
+	fi
+	if ! { packageVersions "$REPO_SUITE"; packageVersions "$REPO_PRE_RELEASE_SUITE"; } | grep -qxF -- "$version"; then
+		writeToConsole $MSG_PACKAGE_VERSION_UNKNOWN "$1" "$(packageOtherVersions | paste -sd ' ')"
+		logExit
+		exit 1
+	fi
+
+	hold="$(packageHoldFor "$version")"
+	dpkg --compare-versions "$version" lt "$installed" && question=$MSG_PACKAGE_HELD_REVERT
+	package_change_execute "$version" "$hold" $question
+	if (( hold )); then
+		writeToConsole $MSG_PACKAGE_VERSION_KEPT "$version"
+	else
+		writeToConsole $MSG_PACKAGE_UPGRADED "$installed" "$version"
+	fi
+
+	logExit
+
+}
+
+function package_other_version_menu() { # update menu P6: select a version of the repository and install it
+
+	logEntry
+
+	local -a versions=() items=()
+	local v note
+	mapfile -t versions <<< "$PACKAGE_OTHER_VERSIONS"	# not empty, otherwise P6 isn't available
+	for v in "${versions[@]}"; do
+		if [[ "$v" == "$PACKAGE_VERSION_STABLE" ]]; then
+			note="latest release"
+		elif [[ "$v" == "$PACKAGE_VERSION_PRE_RELEASE" ]]; then
+			note="latest pre-release"
+		elif [[ -n "$(preReleaseKind "$v")" ]]; then
+			note="$(preReleaseName "$v")"
+		elif [[ "$v" =~ -m[0-9]+$ ]]; then
+			note="hotfix"
+		elif [[ "$v" =~ -[0-9]+$ ]]; then
+			note="minor fix"
+		else
+			note="release"
+		fi
+		dpkg --compare-versions "$v" lt "$PACKAGE_VERSION_INSTALLED" && note="$note, older"
+		items+=("$v" "$note")
+	done
+
+	getMenuText $MENU_PACKAGE_OTHER tt
+	local b1; b1=$(getMessageText $BUTTON_BACK)
+	local o1; o1=$(getMessageText $BUTTON_SELECT)
+	local selected
+	selected=$(whiptail --title "${tt[1]}" --menu "$PACKAGE_VERSION_INSTALLED" $WT_HEIGHT $WT_WIDTH $WT_MENU_HEIGHT --cancel-button "$b1" --ok-button "$o1" \
+		"${items[@]}" 3>&1 1>&2 2>&3)
+	if (( $? == 0 )) && [[ -n "$selected" ]]; then
+		package_version_do "$selected" "$(packageHoldFor "$selected")"
+	fi
+
+	logExit
+
+}
+
+function package_pre_release_execute() { # installs or updates the most current pre-release, used by option -p like update menu P3
+
+	logEntry
+
+	package_index_update_execute
+	parsePackageVersions
+
+	if [[ -z "$PACKAGE_OFFER_PRE_RELEASE" ]]; then
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_PACKAGE_NO_PRE_RELEASE "$PACKAGE_PRE_RELEASE_NEWER_THAN"
+		logExit
+		exit 1
+	fi
+
+	package_change_execute "$PACKAGE_OFFER_PRE_RELEASE" "$(packageHoldFor "$PACKAGE_OFFER_PRE_RELEASE")" $MSG_PACKAGE_HELD_UPDATE
+
+	logExit
+
+}
+
+function package_revert_pre_release_execute() { # reverts a beta to the current release, used by option -S like update menu P4
+
+	logEntry
+
+	package_index_update_execute
+	parsePackageVersions
+
+	if [[ -z "$PACKAGE_OFFER_REVERT_PRE_RELEASE" ]]; then
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_PACKAGE_NO_REVERT_PRE_RELEASE "$PACKAGE_VERSION_INSTALLED"
+		logExit
+		exit 1
+	fi
+
+	package_change_execute "$PACKAGE_OFFER_REVERT_PRE_RELEASE" 0 $MSG_PACKAGE_HELD_UPDATE
+
+	logExit
+
+}
+
+function package_change_execute() { # version hold heldQuestion - installs the version, asks before a held version is changed
+
+	logEntry "$@"
+
+	if isPackageHeld && ! askYesNo $3 "$PACKAGE_VERSION_INSTALLED" "$1"; then
+		writeToConsole $MSG_PACKAGE_HELD "$PACKAGE_VERSION_INSTALLED"
+		logExit
+		exit 0
+	fi
+
+	PACKAGE_TARGET_VERSION="$1"
+	PACKAGE_TARGET_HOLD="$2"
+	package_version_execute
+
+	logExit
+
+}
+
+function preReleaseKind() { # debianVersion - beta or rc for a pre-release, empty for a release, same as in raspiBackup. There are no alphas
+	[[ "$1" =~ ~(beta|rc) ]] && echo "${BASH_REMATCH[1]}"
+}
+
+function newestPreReleases() { # newerThan - newest beta and rc read from stdin which are newer than newerThan, newest first
+	local v kind rest
+	local -A newest=()
+	while read -r v; do
+		kind="$(preReleaseKind "$v")"
+		[[ -z "$kind" ]] && continue
+		dpkg --compare-versions "$v" gt "$1" || continue
+		if [[ -z "${newest[$kind]}" ]] || dpkg --compare-versions "$v" gt "${newest[$kind]}"; then
+			newest[$kind]="$v"
+		fi
+	done
+	rest="$(printf '%s\n' "${newest[@]}")"
+	while [[ -n "$rest" ]]; do
+		v="$(highestVersion <<< "$rest")"
+		echo "$v"
+		rest="$(grep -vxF -- "$v" <<< "$rest")"
+	done
+}
+
+function preReleaseName() { # debianVersion - beta or release candidate, used in the list of P6
+	local kind
+	kind="$(preReleaseKind "$1")"
+	[[ "$kind" == rc ]] && kind="release candidate"
+	echo "$kind"
+}
+
+function isPreReleaseVersion() { # debianVersion - pre-releases 0.7.5~beta1 and 0.7.5~rc1 are in suite prerelease, a fix of a branch like 0.7.5-m1+m972.1 isn't
+	[[ "$1" =~ ~(beta|rc) ]]
+}
+
+function isPackageHeld() {
+	apt-mark showhold "$PACKAGE_NAME" 2>>"$LOG_FILE" | grep -qx "$PACKAGE_NAME"
+}
+
+function packageCandidate() { # version apt-get installs, a hold doesn't change it, for an installed beta it's the latest beta or the release which follows it
+	local candidate; candidate="$(apt-cache policy "$PACKAGE_NAME" 2>>"$LOG_FILE" | awk '$1 == "Candidate:" { print $2 }')"
+	[[ "$candidate" == "(none)" ]] && candidate=""
+	echo "$candidate"
+}
+
+function packageVersions() { # suite - versions of the package available in the suite, madison lists them once per architecture, e.g. arm64 and armhf
+	apt-cache madison "$PACKAGE_NAME" 2>>"$LOG_FILE" \
+		| awk -F'|' -v suite="$1" '{ gsub(/ /, "", $2); split($3, a, " "); split(a[2], s, "/"); if (s[1] == suite && !seen[$2]++) print $2 }'
+}
+
+function highestVersion() { # [lowerThan] - highest version read from stdin, optionally only versions lower than lowerThan
+	local v max=""
+	while read -r v; do
+		[[ -n "$1" ]] && ! dpkg --compare-versions "$v" lt "$1" && continue
+		if [[ -z "$max" ]] || dpkg --compare-versions "$v" gt "$max"; then
+			max="$v"
+		fi
+	done
+	echo "$max"
+}
+
+function parsePackageVersions() { # sets the installed version and the versions the update menu offers
+
+	logEntry
+
+	PACKAGE_VERSION_INSTALLED="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+	PACKAGE_VERSION_CANDIDATE="$(packageCandidate)"
+	PACKAGE_VERSION_STABLE="$(packageVersions "$REPO_SUITE" | highestVersion)"
+	PACKAGE_VERSION_PRE_RELEASE="$(packageVersions "$REPO_PRE_RELEASE_SUITE" | highestVersion)"
+	PACKAGE_VERSION_PREVIOUS=""
+	if ! isPreReleaseVersion "$PACKAGE_VERSION_INSTALLED"; then	# for a beta the previous release is the current release
+		PACKAGE_VERSION_PREVIOUS="$(packageVersions "$REPO_SUITE" | highestVersion "$PACKAGE_VERSION_INSTALLED")"
+	fi
+
+	# versions offered by the update menu P1-P4 and options -U, -R, -p and -S, empty if not available
+	local i="$PACKAGE_VERSION_INSTALLED"
+	PACKAGE_OFFER_UPDATE="" PACKAGE_OFFER_PRE_RELEASE="" PACKAGE_OFFER_REVERT_PRE_RELEASE=""
+	if [[ -n "$PACKAGE_VERSION_CANDIDATE" ]] && dpkg --compare-versions "$PACKAGE_VERSION_CANDIDATE" gt "$i"; then
+		PACKAGE_OFFER_UPDATE="$PACKAGE_VERSION_CANDIDATE"
+	fi
+	# a fix of a branch is installed from a file, so the candidate of apt can be a beta: offer the newest release
+	if isFixVersion "$i"; then
+		PACKAGE_OFFER_UPDATE=""
+		if [[ -n "$PACKAGE_VERSION_STABLE" ]] && dpkg --compare-versions "$PACKAGE_VERSION_STABLE" gt "$i"; then
+			PACKAGE_OFFER_UPDATE="$PACKAGE_VERSION_STABLE"
+		fi
+	fi
+	# P3 and -p offer the most current pre-release newer than the installed version and the latest release (rc > beta
+	# of the same version). Pre-releases older than the latest release are outdated like
+	# in raspiBackup
+	local latestRelease
+	PACKAGE_PRE_RELEASE_NEWER_THAN="$i"	# the installed version or the latest release, reported by -p without a pre-release
+	latestRelease="$(packageVersions "$REPO_SUITE" | highestVersion)"
+	if [[ -n "$latestRelease" ]] && dpkg --compare-versions "$latestRelease" gt "$i"; then
+		PACKAGE_PRE_RELEASE_NEWER_THAN="$latestRelease"
+	fi
+	PACKAGE_OFFER_PRE_RELEASE="$(packageVersions "$REPO_PRE_RELEASE_SUITE" | newestPreReleases "$PACKAGE_PRE_RELEASE_NEWER_THAN" | head -n 1)"
+	if isPreReleaseVersion "$i" && [[ -n "$PACKAGE_VERSION_STABLE" ]] && dpkg --compare-versions "$PACKAGE_VERSION_STABLE" lt "$i"; then
+		PACKAGE_OFFER_REVERT_PRE_RELEASE="$PACKAGE_VERSION_STABLE"
+	fi
+
+	logItem "installed: $PACKAGE_VERSION_INSTALLED candidate: $PACKAGE_VERSION_CANDIDATE stable: $PACKAGE_VERSION_STABLE previous: $PACKAGE_VERSION_PREVIOUS pre-release: $PACKAGE_VERSION_PRE_RELEASE"
+	logItem "offered update: $PACKAGE_OFFER_UPDATE pre-release: $PACKAGE_OFFER_PRE_RELEASE revert pre-release: $PACKAGE_OFFER_REVERT_PRE_RELEASE"
 
 	logExit
 
@@ -2801,205 +3850,34 @@ function downloadFile() { # url, targetFileName
 		logEntry "URL: $1, file: $2"
 		local url="$1"
 		local file="$2"
-		local f=$(mktemp)
-		local httpCode
-		httpCode=$(curl -sSL -o "$f" -m $DOWNLOAD_TIMEOUT -w %{http_code} -L "$url" 2>>$LOG_FILE)
-		local rc=$?
+		local f; f=$(mktemp)
+		local httpCode rc
+		httpCode=$(curl -sSL -o "$f" -m $DOWNLOAD_TIMEOUT -w '%{http_code}' -L "$url" 2>>$LOG_FILE)
+		rc=$?	# of curl, not of local
 		logItem "httpCode: $httpCode RC: $rc"
-		if [[ $rc != 0 || ${httpCode:0:1} != "2" ]]; then
+		# a file:// URL has no HTTP code (000), e.g. the repository of the package test
+		if [[ $rc != 0 || ( ${httpCode:0:1} != "2" && ! ( "$url" == file://* && "$httpCode" == "000" ) ) ]]; then
 			rm $f &>>$LOG_FILE
 			logExit $httpCode
+			# errors of curl have no HTTP code either, 000 would be return code 0
+			[[ "$httpCode" =~ ^[1-9][0-9]*$ ]] && return $httpCode
 			return 1
 		fi
 
 		if head -n 1 "$f" | grep -q "^<!DOCTYPE html>"; then						# Download plugin doesn't return 404 if file not found but a HTML doc
 			rm $f &>>$LOG_FILE
 			logExit 404
-			return 1
+			return 1	# callers only check for an error, the HTTP code is logged
 		fi
 		mv $f $file &>>$LOG_FILE
 		logExit 0
 		return 0
 }
 
-function update_installer_execute() {
-
-	logEntry
-
-	local newName
-
-	local httpCode
-	httpCode="$(downloadFile "$(downloadURL "$MYSELF")" "/tmp/$MYSELF")"
-	if (( $? )); then
-		unrecoverableError $MSG_DOWNLOAD_FAILED "$(downloadURL "$MYSELF")" "$httpCode"
-		return
-	fi
-
-	if ! mv "/tmp/$MYSELF" "$INSTALLER_ABS_FILE" &>>"$LOG_FILE"; then
-		unrecoverableError $MSG_MOVE_FAILED "$INSTALLER_ABS_FILE"
-		return
-	fi
-
-	if (( MODE_UPDATE )); then
-		writeToConsole $MSG_CODE_UPDATED "$INSTALLER_ABS_FILE"
-	else
-		writeToConsole $MSG_CODE_INSTALLED "$INSTALLER_ABS_FILE"
-	fi
-
-	if ! chmod 755 $INSTALLER_ABS_FILE &>>$LOG_FILE; then
-		unrecoverableError $MSG_CHMOD_FAILED "$INSTALLER_ABS_FILE"
-		return
-	fi
-
-	UPDATE_POSSIBLE=-1
-
-	logExit
-
-}
-
-function config_download_execute() {
-
-	logEntry
-
-	local newName http_code
-
-	if [[ -f "$CONFIG_ABS_FILE" && -f "$FILE_TO_INSTALL_ABS_FILE" ]]; then
-		oldVersion=$(grep -o -E "^VERSION=\".+\"" "$FILE_TO_INSTALL_ABS_FILE" | sed -e "s/VERSION=//" -e "s/\"//g")
-		local m=${CONFIG_ABS_FILE##*/}
-		n=${m%.*}
-		newName="$n.$oldVersion.conf"
-		writeToConsole $MSG_SAVING_FILE "$CONFIG_FILE" "$CONFIG_FILE_ABS_PATH/$newName"
-		[[ "$FILE_TO_INSTALL_ABS_FILE" != "$newName" ]] && mv "$CONFIG_ABS_FILE" "$CONFIG_FILE_ABS_PATH/$newName" &>>"$LOG_FILE"
-	fi
-
-	writeToConsole $MSG_DOWNLOADING "$CONFIG_FILE"
-	CONFIG_INSTALLED=1
-
-	case $CONFIG_LANGUAGE in
-	DE)
-		local confFile=${CONFIG_DOWNLOAD_FILE["DE"]}
-		;;
-	*)
-		local confFile=${CONFIG_DOWNLOAD_FILE["EN"]}
-		;;
-	esac
-
-	httpCode="$(downloadFile "$(downloadURL "$confFile")" "$CONFIG_ABS_FILE")"
-	if (( $? )); then
-		unrecoverableError $MSG_DOWNLOAD_FAILED "$(downloadURL "$confFile")" "$httpCode"
-		return
-	fi
-
-	if ! chmod 600 $CONFIG_ABS_FILE &>>$LOG_FILE; then
-		unrecoverableError $MSG_CHMOD_FAILED "$CONFIG_ABS_FILE"
-		return
-	fi
-
-	writeToConsole $MSG_CODE_INSTALLED "$CONFIG_ABS_FILE"
-
-	logExit
-
-}
-
-function extensions_install_do() {
-
-	logEntry
-
-	if ! isRaspiBackupInstalled; then
-		local m="$(getMessageText $MSG_SCRIPT_NOT_INSTALLED)"
-		local t=$(center $WINDOW_COLS "$m")
-		local tt="$(getMessageText $TITLE_INFORMATION)"
-		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
-		logExit
-		return
-	fi
-
-	if isExtensionInstalled; then
-		local m="$(getMessageText $MSG_EXTENSIONS_ALREADY_INSTALLED)"
-		local t=$(center $WINDOW_COLS "$m")
-		local tt="$(getMessageText $TITLE_INFORMATION)"
-		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
-		logExit
-		return
-	fi
-
-	INSTALL_DESCRIPTION=("Installing extensions ...")
-	progressbar_do "INSTALL_DESCRIPTION" "Installing extensions" extensions_install_execute
-
-	logExit
-
-}
-
-function extensions_install_execute() {
-
-	logEntry
-
-	local extensions="mem temp disk"
-
-	writeToConsole $MSG_DOWNLOADING "${SAMPLEEXTENSION_TAR_FILE%.*}"
-
-	local httpCode
-	httpCode="$(downloadFile "$(downloadURL "$SAMPLEEXTENSION_TAR_FILE")" "$SAMPLEEXTENSION_TAR_FILE")"
-	if (( $? )); then
-		unrecoverableError $MSG_DOWNLOAD_FAILED "$(downloadURL "$SAMPLEEXTENSION_TAR_FILE")" "$httpCode"
-		return
-	fi
-
-	if ! tar -xzf "$SAMPLEEXTENSION_TAR_FILE" -C "$FILE_TO_INSTALL_ABS_PATH" &>>"$LOG_FILE"; then
-		unrecoverableError $MSG_SAMPLEEXTENSION_INSTALL_FAILED "tar -x"
-		return
-	fi
-
-	if ! chmod 755 $FILE_TO_INSTALL_ABS_PATH/${RASPIBACKUP_NAME}_*.sh &>>"$LOG_FILE"; then
-		unrecoverableError $MSG_SAMPLEEXTENSION_INSTALL_FAILED "chmod extensions"
-		return
-	fi
-
-	if ! chown root.root $FILE_TO_INSTALL_ABS_PATH/${RASPIBACKUP_NAME}_*.sh &>>"$LOG_FILE"; then
-		unrecoverableError $MSG_SAMPLEEXTENSION_INSTALL_FAILED "chmod extensions"
-		return
-	fi
-
-	if ! rm -f "$SAMPLEEXTENSION_TAR_FILE" 2>>"$LOG_FILE"; then
-		unrecoverableError $MSG_UNINSTALL_FAILED "$SAMPLEEXTENSION_TAR_FILE"
-		return
-	fi
-
-	sed -i -E "s/^(#?\s?)?DEFAULT_EXTENSIONS=.*\$/DEFAULT_EXTENSIONS=\"$extensions\"/" $CONFIG_ABS_FILE
-
-	EXTENSIONS_INSTALLED=1
-
-	writeToConsole $MSG_SAMPLEEXTENSION_INSTALL_SUCCESS
-
-	logExit
-
-}
-
-function extensions_uninstall_do() {
-
-	logEntry
-
-	if ! isExtensionInstalled; then
-		local a="$(getMessageText $MSG_NO_EXTENSIONS_FOUND)"
-		local t=$(center $WINDOW_COLS "$a")
-		local tt="$(getMessageText $TITLE_INFORMATION)"
-		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
-		logExit
-		return
-	fi
-
-	UNINSTALL_DESCRIPTION=("Uninstalling extensions ...")
-	progressbar_do "UNINSTALL_DESCRIPTION" "Uninstalling extensions" extensions_uninstall_execute
-
-	logExit
-
-}
-
 function extensions_uninstall_execute() {
 
 	logEntry
 
-	local extensions="mem temp disk"
 
 	if ls $FILE_TO_INSTALL_ABS_PATH/${RASPIBACKUP_NAME}_*.sh >&/dev/null; then
 		if ! rm -f $FILE_TO_INSTALL_ABS_PATH/${RASPIBACKUP_NAME}_*.sh &>>"$LOG_FILE"; then
@@ -3009,11 +3887,9 @@ function extensions_uninstall_execute() {
 		writeToConsole $MSG_SAMPLEEXTENSION_UNINSTALL_SUCCESS
 	fi
 
-	if [[ -f CONFIG_ABS_FILE ]]; then
-		sed -i -E "s/DEFAULT_EXTENSIONS=.*\$/DEFAULT_EXTENSIONS=\"\"/" $CONFIG_ABS_FILE
+	if [[ -f "$CONFIG_ABS_FILE" ]]; then
+		sed -i -E "s/DEFAULT_EXTENSIONS=.*\$/DEFAULT_EXTENSIONS=\"\"/" "$CONFIG_ABS_FILE"
 	fi
-
-	EXTENSIONS_INSTALLED=0
 
 	logExit
 
@@ -3024,7 +3900,7 @@ function getActiveServices() {
 
 	logItem "$EXCLUDE_SERVICES_REGEX"
 	local as=""
-	while 	IFS=" " read s r; do
+	while 	IFS=" " read s _; do
 		if [[ $s == *".service" ]]; then
 			as+=" $(sed 's/\.service$//' <<< "$s")"
 		fi
@@ -3047,7 +3923,7 @@ function getPartitionNumbers() { # device, e.g. /dev/mmcblk0
 #	"5 265G 83 Linux"
 	logItem "Partitions: $ap"
 # now remove partition type info
-	local apr="$(cut -d ' ' -f 1-2,4- <<< "$ap")"
+	local apr; apr="$(cut -d ' ' -f 1-2,4- <<< "$ap")"
 #	"1 256M W95"
 #	"2 14.3G Linux"
 #	"5 265G Linux"
@@ -3083,23 +3959,24 @@ function getStartStopCommands() { # listOfServicesToStop pcommandvarname scomman
 	logEntry "$1"
 
 	local startServices
-	IFS=" " startServices=( $1 )
+	IFS=" "
+	read -r -a startServices <<< "$1"
 	logItem "Number of entries: ${#startServices[@]}"
 
 	local sc="" pc="" and=""
 
 	for s in "${startServices[@]}"; do
 		logItem "Processing $s"
-		pc="$pc $and systemctl stop \'"$s"\'"
-		sc="systemctl start \'"$s"\' $and $sc"
+		pc="$pc $and systemctl stop \\'$s\\'"
+		sc="systemctl start \\'$s\\' $and $sc"
 		[[ -z $and ]] && and="&&"
 	done
 
 	#pc="systemctl stop $1"
 	#sc="systemctl start $1"
 
-	pc=$(sed -e 's/ \+/ /g' <<< $pc | xargs)
-	sc=$(sed -e 's/ \+/ /g' <<< $sc | xargs)
+	pc=$(sed -e 's/ \+/ /g' <<< "$pc" | xargs)
+	sc=$(sed -e 's/ \+/ /g' <<< "$sc" | xargs)
 
 	printf -v "${2}" "%s" "$pc"
 	printf -v "${3}" "%s" "$sc"
@@ -3179,8 +4056,10 @@ function config_update_execute() {
 	sed -i -E "s/^(#?\s?)?DEFAULT_EMAIL=.*$/DEFAULT_EMAIL=\"$CONFIG_EMAIL\"/" "$CONFIG_ABS_FILE"
 	sed -i -E "s/^(#?\s?)?DEFAULT_MAIL_PROGRAM=.*$/DEFAULT_MAIL_PROGRAM=\"$CONFIG_MAIL_PROGRAM\"/" "$CONFIG_ABS_FILE"
 	sed -i -E "s/^(#?\s?)?DEFAULT_CLONE_PARTUUID=.*$/DEFAULT_CLONE_PARTUUID=\"$CONFIG_CLONE_PARTUUID\"/" "$CONFIG_ABS_FILE"
-	sed -i -E "s|^(#?\s?)?DEFAULT_CLONE_DEVICE=.*$|DEFAULT_CLONE_DEVICE=\"$CONFIG_CLONE_DEVICE\"|" "$CONFIG_ABS_FILE"
-	sed -i -E "s|^(#?\s?)?DEFAULT_BACKUPPATH=.*$|DEFAULT_BACKUPPATH=\"$CONFIG_BACKUPPATH\"|" "$CONFIG_ABS_FILE"
+	local c; c=$(sed 's_/_\\/_g' <<< "$CONFIG_CLONE_DEVICE")
+	sed -i -E "s/^(#?\s?)?DEFAULT_CLONE_DEVICE=.*$/DEFAULT_CLONE_DEVICE=\"$c\"/" "$CONFIG_ABS_FILE"
+	local f; f=$(sed 's_/_\\/_g' <<< "$CONFIG_BACKUPPATH")
+	sed -i -E "s/^(#?\s?)?DEFAULT_BACKUPPATH=.*$/DEFAULT_BACKUPPATH=\"$f\"/" "$CONFIG_ABS_FILE"
 
 	local pline sline
 	if [[ "$CONFIG_STOPSERVICES" != "$IGNORE_START_STOP_CHAR" && -n "$CONFIG_STOPSERVICES" ]]; then
@@ -3202,6 +4081,193 @@ function config_update_execute() {
 
 }
 
+CONFIG_VERSION_VARNAME="VERSION_.*CONF.*"						# used to lookup VERSION_CONFIG in config files
+
+function configTemplateName() { # - name of the config template matching the language of the current config
+	local lang
+	lang="$(grep -E "^DEFAULT_LANGUAGE=" "$CONFIG_ABS_FILE" 2>/dev/null | cut -d= -f2 | sed -e 's/[[:space:]]*#.*$//' -e 's/"//g')"
+	[[ -z "$lang" ]] && lang="$LANG_SYSTEM"
+	if [[ "${lang^^}" == "DE" ]]; then
+		echo "${CONFIG_DOWNLOAD_FILE["DE"]}"
+	else
+		echo "${CONFIG_DOWNLOAD_FILE["EN"]}"
+	fi
+}
+
+function isConfigTemplateNewer() { # template - true if the template has a newer config version than the config, a downgrade keeps the newer config
+
+	logEntry "$1"
+
+	local oldVersion newVersion rc=1
+	if [[ -f "$CONFIG_ABS_FILE" && -f "$1" ]]; then
+		oldVersion="$(extractVersionFromFile "$CONFIG_ABS_FILE" "$CONFIG_VERSION_VARNAME")"
+		newVersion="$(extractVersionFromFile "$1" "$CONFIG_VERSION_VARNAME")"
+		logItem "Config version: $oldVersion - template version: $newVersion"
+		(( $(compareVersions "$oldVersion" "$newVersion") < 0 )) && rc=0
+	fi
+
+	logExit $rc
+	return $rc
+
+}
+
+function config_merge_execute() { # template - adds new options of the template to the config and comments out deleted options
+
+	logEntry "$1"
+
+	local template="$1"
+	local merged="$CONFIG_ABS_FILE.merged"
+
+	if [[ ! -f "$CONFIG_ABS_FILE" || ! -f "$template" ]]; then
+		logExit "Config or template missing"
+		return
+	fi
+
+	local oldVersion newVersion
+	oldVersion="$(extractVersionFromFile "$CONFIG_ABS_FILE" "$CONFIG_VERSION_VARNAME")"
+	newVersion="$(extractVersionFromFile "$template" "$CONFIG_VERSION_VARNAME")"
+
+	if ! isConfigTemplateNewer "$template"; then
+		logExit "Config is up to date"
+		return
+	fi
+
+	local line kw oldLine added=0 deleted=0
+	rm -f "$merged" &>>"$LOG_FILE"
+
+	# stdout goes to the merged config, messages to the console with fd 3
+	{
+		# options of the template, existing options keep their current value
+		while IFS= read -r line; do
+			if [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]]; then
+				echo "$line"
+				continue
+			fi
+			kw="${line%%=*}"
+			if [[ "$kw" =~ $CONFIG_VERSION_VARNAME ]]; then
+				echo "$line"
+				continue
+			fi
+			if oldLine="$(grep -m 1 "^$kw=" "$CONFIG_ABS_FILE")"; then
+				echo "$oldLine"
+			else
+				printf "# >>>>> NEW OPTION added in config version %s <<<<< \n" "$newVersion"
+				echo "$line"
+				writeToConsole $MSG_CONFIG_OPTION_ADDED "$kw" >&3
+				(( added++ ))
+			fi
+		done < "$template"
+
+		# options which no longer exist are kept as comment
+		while IFS= read -r line; do
+			if [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]]; then
+				continue
+			fi
+			kw="${line%%=*}"
+			if [[ "$kw" =~ $CONFIG_VERSION_VARNAME || "$kw" == "UUID" ]]; then
+				continue
+			fi
+			if ! grep -q "^$kw=" "$template"; then
+				echo ""
+				printf "# >>>>> OPTION DELETED in config version %s <<<<< \n" "$newVersion"
+				echo "# $line"
+				writeToConsole $MSG_CONFIG_OPTION_DELETED "$kw" >&3
+				(( deleted++ ))
+			fi
+		done < "$CONFIG_ABS_FILE"
+	} 3>&1 > "$merged" 2>>"$LOG_FILE"
+
+	logItem "Added: $added - deleted: $deleted"
+
+	# config may contain pwds, keys et al
+	local saved="$CONFIG_ABS_FILE.v$oldVersion"
+	if ! cp -a "$CONFIG_ABS_FILE" "$saved" &>>"$LOG_FILE" \
+		|| ! chmod 600 "$merged" &>>"$LOG_FILE" \
+		|| ! mv "$merged" "$CONFIG_ABS_FILE" &>>"$LOG_FILE"; then
+		rm -f "$merged" &>>"$LOG_FILE"
+		unrecoverableError $MSG_CONFIG_MERGE_FAILED "$CONFIG_ABS_FILE" "$template"
+		logExit
+		return
+	fi
+
+	CONFIG_PARSED=0
+	writeToConsole $MSG_CONFIG_MERGED "$CONFIG_ABS_FILE" "$oldVersion" "$newVersion" "$saved"
+
+	logExit
+
+}
+
+function config_merge_package_execute() { # merges the config template installed by the package into the config
+
+	logEntry
+
+	config_merge_execute "$PACKAGE_TEMPLATES_DIR/$(configTemplateName)"
+
+	logExit
+
+}
+
+function config_merge_check_do() { # offers to merge the config template of the package if it is newer than the config, e.g. after apt upgrade
+
+	logEntry
+
+	local template; template="$PACKAGE_TEMPLATES_DIR/$(configTemplateName)"
+
+	if (( ! PACKAGE_MODE )) || ! isConfigTemplateNewer "$template"; then
+		logExit
+		return
+	fi
+
+	local oldVersion newVersion
+	oldVersion="$(extractVersionFromFile "$CONFIG_ABS_FILE" "$CONFIG_VERSION_VARNAME")"
+	newVersion="$(extractVersionFromFile "$template" "$CONFIG_VERSION_VARNAME")"
+
+	local m; m="$(getMessageText $MSG_CONFIG_MERGE_PENDING "$CONFIG_ABS_FILE" "$oldVersion" "$newVersion")"
+	local y; y="$(getMessageText $BUTTON_YES)"
+	local n; n="$(getMessageText $BUTTON_NO)"
+	local tt; tt="$(getMessageText $TITLE_CONFIRM)"
+
+	if ! whiptail --yesno "$m" --title "$tt" --yes-button "$y" --no-button "$n" $ROWS_MSGBOX $WINDOW_COLS 2; then
+		logExit
+		return
+	fi
+
+	config_merge_execute "$template"	# exits on error
+	parseConfig
+
+	m="$(getMessageText $MSG_CONFIG_MERGED "$CONFIG_ABS_FILE" "$oldVersion" "$newVersion" "$CONFIG_ABS_FILE.v$oldVersion")"
+	tt="$(getMessageText $TITLE_INFORMATION)"
+	whiptail --msgbox "$m" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 1
+
+	logExit
+
+}
+
+function config_merge_download_execute() { # downloads the config template and merges it into the config
+
+	logEntry
+
+	if [[ ! -f "$CONFIG_ABS_FILE" ]]; then
+		logExit "No config"
+		return
+	fi
+
+	local name template httpCode
+	name="$(configTemplateName)"
+	template="/tmp/$name"
+	if ! httpCode="$(downloadFile "$(downloadURL "$name")" "$template")"; then
+		unrecoverableError $MSG_DOWNLOAD_FAILED "$(downloadURL "$name")" "$httpCode"
+		logExit
+		return
+	fi
+
+	config_merge_execute "$template"
+	rm -f "$template" &>>"$LOG_FILE"
+
+	logExit
+
+}
+
 function cron_update_execute() {
 
 	logEntry
@@ -3210,15 +4276,15 @@ function cron_update_execute() {
 
 	logItem "cron: $CONFIG_CRON_DAY $CONFIG_CRON_HOUR $CONFIG_CRON_MINUTE"
 
-	local l="$(tail -n 1 < $CRON_ABS_FILE)"
+	local l; l="$(tail -n 1 < $CRON_ABS_FILE)"
 	local disabled=""
 	if ! isCrontabEnabled; then
 		disabled="#"
 	fi
-	local cron_day="$(daynum_to_config_string "$CONFIG_CRON_DAY")"
-	local v=$(awk -v disabled=$disabled -v minute=$CONFIG_CRON_MINUTE -v hour=$CONFIG_CRON_HOUR -v day=$cron_day ' {print disabled minute, hour, $3, $4, day, $6, $7, $8}' <<< "$l")
+	local cron_day; cron_day="$(daynum_to_config_string "$CONFIG_CRON_DAY")"
+	local v; v=$(awk -v disabled=$disabled -v minute=$CONFIG_CRON_MINUTE -v hour=$CONFIG_CRON_HOUR -v day=$cron_day ' {print disabled minute, hour, $3, $4, day, $6, $7, $8}' <<< "$l")
 	logItem "cron update: $v"
-	local t=$(mktemp)
+	local t; t=$(mktemp)
 	head -n -1 "$CRON_ABS_FILE" > $t
 	echo "$v" >> $t
 	mv $t $CRON_ABS_FILE
@@ -3266,9 +4332,9 @@ function systemd_update_execute() {
 
 #	OnCalendar=Sun *-*-* 05:00:42 # on sunday
 #	OnCalendar=*-*-* 05:00:42     # daily
-	local l="$(grep "^OnCalendar" $SYSTEMD_TIMER_ABS_FILE)"
+	local l; l="$(grep "^OnCalendar" $SYSTEMD_TIMER_ABS_FILE)"
 
-	local systemd_day="$(daynum_to_config_string "$CONFIG_SYSTEMD_DAY")"
+	local systemd_day; systemd_day="$(daynum_to_config_string "$CONFIG_SYSTEMD_DAY")"
 
 	logItem "Day: -${systemd_day}-"
 	if [[ -z $systemd_day ]]; then
@@ -3400,7 +4466,6 @@ function systemd_uninstall_execute() {
 		fi
 	fi
 
-	SYSTEMD_INSTALLED_INSTALLED=0
 
 	logExit
 
@@ -3482,6 +4547,18 @@ function uninstall_script_execute() {
 	logExit
 }
 
+function uninstallAdditionalFiles() { # files -u deletes in addition to apt-get purge, e.g. own extensions, as comma separated list
+	local f files=()
+	for f in $FILE_TO_INSTALL_ABS_PATH/${RASPIBACKUP_NAME}*.* $CONFIG_FILE_ABS_PATH/${RASPIBACKUP_NAME}*; do
+		[[ -f "$f" && ! -L "$f" ]] || continue			# links of the package are deleted by apt
+		[[ "$f" == "$CONFIG_ABS_FILE" || "$f" == "$CONFIG_ABS_FILE~" ]] && continue	# the configuration is mentioned anyway
+		[[ "$f" == "$CONFIG_ABS_FILE".v* ]] && continue	# copies saved by the merge are deleted by apt-get purge
+		files+=("$f")
+	done
+	local IFS=","
+	sed 's/,/, /g' <<< "${files[*]}"
+}
+
 function uninstall_execute() {
 
 	logEntry
@@ -3494,14 +4571,11 @@ function uninstall_execute() {
 		fi
 		deleteSymLink "$FILE_TO_INSTALL_ABS_PATH/$MYSELF"
 
-		if [[ -f "$LATEST_TEMP_PROPERTY_FILE" ]]; then
-			writeToConsole $MSG_DELETE_FILE "$LATEST_TEMP_PROPERTY_FILE"
-			rm -f "$LATEST_TEMP_PROPERTY_FILE" 2>>$LOG_FILE
-		fi
-
 		rm /tmp/${RASPIBACKUP_NAME}*.* 2>>$LOG_FILE
 		rm /${FILE_TO_INSTALL_ABS_PATH}/${RASPIBACKUP_NAME}*.* 2>>$LOG_FILE
 
+		writeToConsole $MSG_UNINSTALL_FINISHED "$RASPIBACKUP_NAME"
+	elif (( PACKAGE_MODE )); then # apt purge already deleted the installer
 		writeToConsole $MSG_UNINSTALL_FINISHED "$RASPIBACKUP_NAME"
 	else
 		writeToConsole $MSG_NOT_INSTALLED "$RASPIBACKUP_NAME"
@@ -3527,8 +4601,8 @@ function unrecoverableError() { # messagenumber messageparms
 	calc_wt_size
 
 	logStack
-	local tt="$(getMessageText $TITLE_ERROR)"
-	local d="$(getMessageText $DESCRIPTION_ERROR)"
+	local tt; tt="$(getMessageText $TITLE_ERROR)"
+	local d; d="$(getMessageText $DESCRIPTION_ERROR)"
 
 	local id="$1"
 	shift
@@ -3538,13 +4612,17 @@ function unrecoverableError() { # messagenumber messageparms
 
 	if (( $MODE_UNATTENDED )); then
 		echo
-		d="$(getMessageText "$id" "$@")${NL}${NL}$d"
+		# shellcheck disable=SC2068 # split again: an error of a progressbar step is passed as one parameter
+		d="$(getMessageText $id $@ )${NL}${NL}$d"
 		logItem "$d"
 		echo "$d"
 	else
-		local m="$(getMessageText "$id" "$@")${NL}${NL}$d"
+		# shellcheck disable=SC2068 # split again: an error of a progressbar step is passed as one parameter
+		local m
+		# shellcheck disable=SC2068 # split again: an error of a progressbar step is passed as one parameter
+		m="$(getMessageText $id $@ )${NL}${NL}$d"
 		logItem "$m"
-		local t=$(center $WINDOW_COLS_WIDE "$m")
+		local t; t=$(center $WINDOW_COLS_WIDE "$m")
 		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS_WIDE 1
 	fi
 	logExit
@@ -3560,17 +4638,17 @@ function calc_wt_size() {
 	WT_HEIGHT=20
 	WT_WIDTH=$(tput cols)
 
-	# a window wider than the terminal isn't centered and is cut off
-	WINDOW_COLS_WIDE=$(( WINDOW_COLS * 2 ))
-	if [[ -n "$WT_WIDTH" ]] && (( WT_WIDTH < WINDOW_COLS_WIDE )); then
-		WINDOW_COLS_WIDE=$(( WT_WIDTH > WINDOW_COLS ? WT_WIDTH : WINDOW_COLS ))
-	fi
-
 	if [ -z "$WT_WIDTH" ] || [ "$WT_WIDTH" -lt 60 ]; then
 		WT_WIDTH=80
 	fi
 	if [ "$WT_WIDTH" -gt 178 ]; then
 		WT_WIDTH=120
+	fi
+
+	# a window wider than the terminal is cut off and its header isn't centered
+	WINDOW_COLS_WIDE=$((WINDOW_COLS * 2))
+	if (( WINDOW_COLS_WIDE > WT_WIDTH - 2 )); then
+		WINDOW_COLS_WIDE=$((WT_WIDTH - 2))
 	fi
 
 	#WT_HEIGHT=0
@@ -3584,7 +4662,8 @@ function testIfServicesExist() { # list of services
 	logEntry "$1"
 
 	local services
-	IFS=" " services=( $1 )
+	IFS=" "
+	read -r -a services <<< "$1"
 	local fails=""
 	for s in "${services[@]}"; do
 		if ! systemd-analyze verify $s.service &>/dev/null; then
@@ -3598,7 +4677,7 @@ function testIfServicesExist() { # list of services
 }
 
 function extractVersionFromFile() { # fileName type (VERSION|VERSION_CONFIG)
-	local v="$(grep -E "^$2=" "$1" | cut -f 2 -d = | sed  -e 's/[[:space:]]*#.*$//g' -e 's/\"//g')"
+	local v; v="$(grep -E "^$2=" "$1" | cut -f 2 -d = | sed  -e 's/[[:space:]]*#.*$//g' -e 's/\"//g')"
 	[[ -z "$v" ]] && v="0.0.0.0"
 	echo "$v"
 }
@@ -3607,28 +4686,38 @@ function about_do() {
 
 	logEntry
 
-	if [[ -f $FILE_TO_INSTALL_ABS_FILE ]]; then
-		local RASPI_GIT_DATE="$(grep "^GIT_DATE=" $FILE_TO_INSTALL_ABS_FILE)"
-		local RASPI_GIT_DATE_ONLY="${RASPI_GIT_DATE/: /}"
-		local RASPI_GIT_DATE_ONLY="$(cut -f 2 -d ' ' <<< "$RASPI_GIT_DATE")"
-		local RASPI_GIT_TIME_ONLY="$(cut -f 3 -d ' ' <<< "$RASPI_GIT_DATE")"
-		local RASPI_GIT_COMMIT="$(grep "^GIT_COMMIT=" $FILE_TO_INSTALL_ABS_FILE)"
-		local RASPI_GIT_COMMIT_ONLY="$(cut -f 2 -d ' ' <<< "$RASPI_GIT_COMMIT" | sed 's/\$//' | sed "s/'//" )"
-		local RASPI_VERSION="$(extractVersionFromFile $FILE_TO_INSTALL_ABS_FILE VERSION)"
-		local RASPI_GIT_CODEVERSION="$FILE_TO_INSTALL $RASPI_VERSION, $RASPI_GIT_DATE_ONLY/$RASPI_GIT_TIME_ONLY - $RASPI_GIT_COMMIT_ONLY"
+	local version="$GIT_CODEVERSION" details=""	# not installed as package
+	if (( PACKAGE_MODE )); then
+		# commit the package was built from, makePackage.sh writes it into the package and its date into raspiBackup
+		local commit date
+		commit="$(dpkg-query -W -f '${Git-Commit}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+		date="$(grep -m 1 "^GIT_DATE=" "$FILE_TO_INSTALL_ABS_FILE" 2>>"$LOG_FILE" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9:]{8} [+-][0-9]{4}')"
+		# in German time, independent of the timezone and the timezone database of the system
+		[[ -n "$date" ]] && date="$(TZ='CET-1CEST,M3.5.0,M10.5.0/3' date -d "$date" '+%Y-%m-%d %H:%M:%S %Z' 2>>"$LOG_FILE")"
+		version="$RASPIBACKUP_NAME $(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+		[[ -n "$commit" ]] && details="${NL}${date:+$date, }SHA ${commit:0:7}"
 	fi
 
-	local a="$(getMessageText $MSG_ABOUT "$RASPI_GIT_CODEVERSION")"
-	local t=$(center $WINDOW_COLS_WIDE "$a")
-	whiptail --msgbox "$t" --title "About" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
+	local a; a="$(getMessageText $MSG_ABOUT "$version")"
+	a="${a/"$version"/"$version$details"}"	# getMessageText doesn't support newlines in parameters
+	local t; t=$(center $WINDOW_COLS_WIDE "$a")
+	getMenuText $MENU_ABOUT tt
+	whiptail --msgbox "$t" --title "${tt[1]}" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 	logExit
 }
 
-function navigation_do() {
+function navigation_do() { # keys of the menus in the system language, English if it isn't supported (see LANG_SYSTEM)
 
-	local a="$(getMessageText $MSG_NAVIGATION)"
-	local t=$(center $WINDOW_COLS_WIDE "$a")
-	whiptail --msgbox "$t" --title "Navigation" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
+	local CONFIG_LANGUAGE="$LANG_SYSTEM"	# getMessageText uses it, the configured language isn't known yet on the first invocation
+	# the version of the package, e.g. 5.8.1~rc2, VERSION without package
+	local version; version="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+	local i; i="$(getMessageText $MSG_NAVIGATION_INSTALLED "${version:-$VERSION}")"
+	local a; a="$(getMessageText $MSG_NAVIGATION)"
+	local t; t="$(center $WINDOW_COLS_WIDE "$i")${NL}${NL}$(keyList $WINDOW_COLS_WIDE "$a")"
+	local tt; tt="$(getMessageText $TITLE_NAVIGATION)"
+	local rows; rows=$(( $(wc -l <<< "$t") + 7 ))	# as high as the text needs: border, blank lines and button
+	(( rows > ROWS_ABOUT )) && rows=$ROWS_ABOUT	# a longer text is scrolled
+	whiptail --msgbox "$t" --title "$tt" $rows $WINDOW_COLS_WIDE 1
 }
 
 function do_finish() {
@@ -3641,11 +4730,11 @@ function do_finish() {
 
 		if isRaspiBackupInstalled ; then
 			if ! isStartStopDefined; then
-				local m="$(getMessageText $MSG_QUESTION_IGNORE_MISSING_STARTSTOP)"
-				local y="$(getMessageText $BUTTON_YES)"
-				local n="$(getMessageText $BUTTON_NO)"
-				local t=$(center $WINDOW_COLS "$m")
-				local tt="$(getMessageText $TITLE_WARNING)"
+				local m; m="$(getMessageText $MSG_QUESTION_IGNORE_MISSING_STARTSTOP)"
+				local y; y="$(getMessageText $BUTTON_YES)"
+				local n; n="$(getMessageText $BUTTON_NO)"
+				local t; t=$(center $WINDOW_COLS "$m")
+				local tt; tt="$(getMessageText $TITLE_WARNING)"
 				if ! whiptail --yesno "$t" --title "$tt" --yes-button "$y" --no-button "$n" --defaultno $ROWS_MSGBOX $WINDOW_COLS 1 3>&1 1>&2 2>&3; then
 					return
 				fi
@@ -3667,9 +4756,9 @@ function do_finish() {
 }
 
 function help() {
-	local a="$(getMessageText $MSG_HELP)"
-	local t=$(center $WINDOW_COLS_WIDE "$a")
-	local tt="$(getMessageText $TITLE_HELP)"
+	local a; a="$(getMessageText $MSG_HELP)"
+	local t; t=$(center $WINDOW_COLS_WIDE "$a")
+	local tt; tt="$(getMessageText $TITLE_HELP)"
 	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 }
 
@@ -3677,24 +4766,26 @@ function trapWithArg() { # function trap1 trap2 ... trapn
 	local func="$1"
 	shift
 	for sig; do
+		# shellcheck disable=SC2064 # function and signal are expanded now on purpose
 		trap "$func $sig" "$sig"
 	done
 }
 
 function cleanup() {
 
+	local rc=$?	# has to be the first command, otherwise the exit code is lost
+
 	logEntry
 
 	trap '' SIGINT SIGTERM EXIT
 
-	local rc=$?
+	[[ -n "$PACKAGE_MENU_FILE" ]] && rm -f "$PACKAGE_MENU_FILE"
 
 	local signal="$1"
 
 	logItem "Signal: $signal"
 	logItem "rc: $rc"
 
-	TAIL=0
 
 	if (($INSTALLATION_STARTED)); then
 		if ((!$INSTALLATION_SUCCESSFULL)); then
@@ -3706,11 +4797,8 @@ function cleanup() {
 				rm $SYSTEMD_SERVICE_ABS_FILE &>>"$LOG_FILE" || true
 				rm $SYSTEMD_TIMER_ABS_FILE &>>"$LOG_FILE" || true
 			fi
-			(($EXTENSIONS_INSTALLED)) && rm -f $FILE_TO_INSTALL_ABS_PATH/${RASPIBACKUP_NAME}_*.sh &>>"$LOG_FILE" || true
 		fi
 	fi
-
-	(($EXTENSIONS_INSTALLED)) && rm $SAMPLEEXTENSION_TAR_FILE &>>$LOG_FILE || true
 
 	masqueradeSensitiveInfoInLog # and masquerade sensitive details in log file
 
@@ -3730,8 +4818,8 @@ function config_menu() {
 	logEntry
 
 	if ! isConfigInstalled; then
-		local t=$(center $WINDOW_COLS "No $RASPIBACKUP_NAME configuration found.")
-		local tt="$(getMessageText $TITLE_INFORMATION)"
+		local t; t=$(center $WINDOW_COLS "No $RASPIBACKUP_NAME configuration found.")
+		local tt; tt="$(getMessageText $TITLE_INFORMATION)"
 		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
 		logExit
 		return
@@ -3745,14 +4833,14 @@ function config_menu() {
 	fi
 
 	if isCrontabConfigInstalled; then
-		local l="$(tail -n 1 < $CRON_ABS_FILE)"
+		local l; l="$(tail -n 1 < $CRON_ABS_FILE)"
 		logItem "last line: $l"
-		local v=$(awk ' {print $1, $2, $5}' <<< "$l")
+		local v; v=$(awk ' {print $1, $2, $5}' <<< "$l")
 		logItem "parsed $v"
 		CONFIG_CRON_MINUTE="$(cut -f 1 -d ' ' <<< $v)"
 		[[ ${CONFIG_CRON_MINUTE:0:1} == "#" ]] && CONFIG_CRON_MINUTE="${CONFIG_CRON_MINUTE:1}"
 		CONFIG_CRON_HOUR="$(cut -f 2 -d ' ' <<< $v)"
-		local day=$(cut -f 3 -d ' ' <<< $v)
+		local day; day=$(cut -f 3 -d ' ' <<< $v)
 		CONFIG_CRON_DAY=$(daynum_from_config_string "$day")
 		logItem "parsed hour: $CONFIG_CRON_HOUR"
 		logItem "parsed minute: $CONFIG_CRON_MINUTE"
@@ -3760,12 +4848,12 @@ function config_menu() {
 	elif isSystemdConfigInstalled; then
 		#	OnCalendar=Sun *-*-* 05:00:00
 		#	OnCalendar=*-*-* 05:00:00
-		local l="$(grep "^OnCalendar" $SYSTEMD_TIMER_ABS_FILE | cut -f 2 -d "=")"
+		local l; l="$(grep "^OnCalendar" $SYSTEMD_TIMER_ABS_FILE | cut -f 2 -d "=")"
 		logItem "extracted line $l"
 
 		local token
 		set -o noglob # *-*-* looks up files in local directory otherwise :-(
-		token=( $l )
+		read -r -a token <<< "$l"
 		set +o noglob
 
 		logItem "Token1: ${token[0]}"
@@ -3793,10 +4881,10 @@ function config_menu() {
 
 	while :; do
 
-		local b1="$(getMessageText $BUTTON_BACK)"
-		local sel1="$(getMessageText $BUTTON_SELECT)"
-		local y="$(getMessageText $BUTTON_YES)"
-		local n="$(getMessageText $BUTTON_NO)"
+		local b1; b1="$(getMessageText $BUTTON_BACK)"
+		local sel1; sel1="$(getMessageText $BUTTON_SELECT)"
+		local y; y="$(getMessageText $BUTTON_YES)"
+		local n; n="$(getMessageText $BUTTON_NO)"
 
 		getMenuText $MENU_LANGUAGE m1
 		getMenuText $MENU_CONFIG_BACKUPPATH m2
@@ -3813,14 +4901,20 @@ function config_menu() {
 
 		local s1="${m1[0]}"
 		local s2="${m2[0]}"
+		# shellcheck disable=SC2154 # set by getMenuText
 		local s3="${m3[0]}"
+		# shellcheck disable=SC2154 # set by getMenuText
 		local s4="${m4[0]}"
+		# shellcheck disable=SC2154 # set by getMenuText
 		local s5="${m5[0]}"
+		# shellcheck disable=SC2154 # set by getMenuText
 		local s6="${m6[0]}"
+		# shellcheck disable=SC2154 # set by getMenuText
 		local s7="${m7[0]}"
+		# shellcheck disable=SC2154 # set by getMenuText
 		local s8="${m8[0]}"
+		# shellcheck disable=SC2154 # set by getMenuText
 		local s9="${m9[0]}"
-		local s10="${m10[0]}"
 
 		local mx=( 	\
 			"${m1[@]}" \
@@ -3836,6 +4930,7 @@ function config_menu() {
 
 		if [[ $CONFIG_BACKUPTYPE != "dd" ]]; then
 			getMenuText $MENU_CONFIG_CLONE mcc
+			# shellcheck disable=SC2154 # set by getMenuText
 			local scc="${mcc[0]}"
 			mx+=("${mcc[@]}")
 		else
@@ -3844,6 +4939,7 @@ function config_menu() {
 
 		if [[ $CONFIG_BACKUPTYPE == "dd" || $CONFIG_BACKUPTYPE == "tar" ]]; then
 			getMenuText $MENU_CONFIG_ZIP mcp
+			# shellcheck disable=SC2154 # set by getMenuText
 			local scp="${mcp[0]}"
 			mx+=("${mcp[@]}")
 		else
@@ -3859,9 +4955,9 @@ function config_menu() {
 		if [ $RET -eq 1 ]; then
 			if (($CONFIG_UPDATED)); then
 				if (( ! MODE_SILENT )); then
-					local m="$(getMessageText $MSG_QUESTION_UPDATE_CONFIG)"
-					local t=$(center $WINDOW_COLS "$m")
-					local ttm="$(getMessageText $TITLE_CONFIRM)"
+					local m; m="$(getMessageText $MSG_QUESTION_UPDATE_CONFIG)"
+					local t; t=$(center $WINDOW_COLS "$m")
+					local ttm; ttm="$(getMessageText $TITLE_CONFIRM)"
 					if whiptail --yesno "$t" --title "$ttm" --yes-button "$y" --no-button "$n" --defaultno $ROWS_MSGBOX $WINDOW_COLS 1 3>&1 1>&2 2>&3; then
 						config_update_do
 					fi
@@ -3877,8 +4973,8 @@ function config_menu() {
 					else
 						m="$(getMessageText $MSG_QUESTION_UPDATE_SYSTEMD)"
 					fi
-					local t=$(center $WINDOW_COLS "$m")
-					local ttm="$(getMessageText $TITLE_CONFIRM)"
+					local t; t=$(center $WINDOW_COLS "$m")
+					local ttm; ttm="$(getMessageText $TITLE_CONFIRM)"
 					if whiptail --yesno "$t" --title "$ttm" --yes-button "$y" --no-button "$n" --defaultno $ROWS_MSGBOX $WINDOW_COLS 1 3>&1 1>&2 2>&3; then
 						timer_update_do
 					fi
@@ -3891,17 +4987,17 @@ function config_menu() {
 		elif [ $RET -eq 0 ]; then
 			logItem "$FUN"
 			case "$FUN" in
-				$s1) config_language_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
-				$s2) config_backuppath_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
-				$s3) config_keep_selection_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
-				$s4) config_backuptype_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
-				$s5) config_backupmode_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
-				$s6) config_services_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
-				$s7) config_message_detail_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
-				$s8) config_email_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
-				$s9) config_timer_menu; TIMER_UPDATED=$? ;;
-				$scc) config_clone_menu; CONFIG_UPDATED=$? ;;
-				$scp) config_compress_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
+				"$s1") config_language_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
+				"$s2") config_backuppath_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
+				"$s3") config_keep_selection_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
+				"$s4") config_backuptype_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
+				"$s5") config_backupmode_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
+				"$s6") config_services_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
+				"$s7") config_message_detail_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
+				"$s8") config_email_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
+				"$s9") config_timer_menu; TIMER_UPDATED=$? ;;
+				"$scc") config_clone_menu; CONFIG_UPDATED=$? ;;
+				"$scp") config_compress_do; CONFIG_UPDATED=$(( CONFIG_UPDATED|$? )) ;;
 				\ *) : ;;
 				*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
 			esac || whiptail --msgbox "There was an error running option $FUN" $ROWS_MENU $WINDOW_COLS 1
@@ -3934,9 +5030,9 @@ function config_keep_selection_do() {
 	local s2="${m2[0]}"
 
 	getMenuText $MENU_CONFIG_BACKUPS tt
-	local o1="$(getMessageText $BUTTON_OK)"
-	local c1="$(getMessageText $BUTTON_CANCEL)"
-	local d="$(getMessageText $DESCRIPTION_SMARTMODE)"
+	local o1; o1="$(getMessageText $BUTTON_OK)"
+	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+	local d; d="$(getMessageText $DESCRIPTION_SMARTMODE)"
 
 	local updated=0
 
@@ -3947,11 +5043,11 @@ function config_keep_selection_do() {
 	if [ $? -eq 0 ]; then
 		logItem "Answer: $ANSWER"
 		case "$ANSWER" in
-		$s1)	logItem "$s1"
+		"$s1")	logItem "$s1"
 				config_keep_do 0
 				updated=$?
 				;;
-		$s2)	logItem "$s2"
+		"$s2")	logItem "$s2"
 				config_keep_do 1
 				updated=$?
 				;;
@@ -3986,8 +5082,8 @@ function config_keep_do() { # smartRecycle
 		fi
 
 		getMenuText $MENU_CONFIG_BACKUPS tt
-		local c1="$(getMessageText $BUTTON_CANCEL)"
-		local o1="$(getMessageText $BUTTON_OK)"
+		local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+		local o1; o1="$(getMessageText $BUTTON_OK)"
 
 		local d
 		if (( $isSmartRecycle )); then
@@ -4001,7 +5097,8 @@ function config_keep_do() { # smartRecycle
 			logItem "Answer: $ANSWER"
 
 			IFS=$DEFAULT_IFS
-			local srNumbers=( $ANSWER )
+			local srNumbers
+			read -r -a srNumbers <<< "$ANSWER"
 			local srNumberCount=${#srNumbers[@]}
 			local n
 
@@ -4014,8 +5111,8 @@ function config_keep_do() { # smartRecycle
 						else
 							m="$(getMessageText $MSG_INVALID_KEEP "$n")"
 						fi
-						local t=$(center $WINDOW_COLS "$m")
-						local ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
+						local t; t=$(center $WINDOW_COLS "$m")
+						local ttm; ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
 						whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2
 						error=1
 						break
@@ -4028,8 +5125,8 @@ function config_keep_do() { # smartRecycle
 				else
 					m="$(getMessageText $MSG_INVALID_KEEP_NUMBER_COUNT)"
 				fi
-				local t=$(center $WINDOW_COLS "$m")
-				local ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
+				local t; t=$(center $WINDOW_COLS "$m")
+				local ttm; ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
 				whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2
 				error=1
 			fi
@@ -4085,23 +5182,23 @@ function config_backuppath_do() {
 	while :; do
 
 		getMenuText $MENU_CONFIG_BACKUPPATH tt
-		local c1="$(getMessageText $BUTTON_CANCEL)"
-		local o1="$(getMessageText $BUTTON_OK)"
-		local d="$(getMessageText $DESCRIPTION_BACKUPPATH)"
+		local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+		local o1; o1="$(getMessageText $BUTTON_OK)"
+		local d; d="$(getMessageText $DESCRIPTION_BACKUPPATH)"
 
 		ANSWER=$(whiptail --inputbox "$d" --title "${tt[1]}" $ROWS_MENU $WINDOW_COLS "$current" --ok-button "$o1" --cancel-button "$c1" 3>&1 1>&2 2>&3)
 		if [ $? -eq 0 ]; then
 			logItem "Answer: $ANSWER"
 			current="$ANSWER"
 			if [[ -z "$ANSWER" || ! -d "$ANSWER" ]]; then
-				local m="$(getMessageText $MSG_INVALID_BACKUPPATH "$ANSWER")"
-				local t=$(center $WINDOW_COLS "$m")
-				local ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
+				local m; m="$(getMessageText $MSG_INVALID_BACKUPPATH "$ANSWER")"
+				local t; t=$(center $WINDOW_COLS "$m")
+				local ttm; ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
 				whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2
 			elif ! isPathMounted "$ANSWER"; then
-				local m="$(getMessageText $MSG_LOCAL_BACKUPPATH "$ANSWER")"
-				local t=$(center $WINDOW_COLS "$m")
-				local ttm="$(getMessageText $TITLE_WARNING)"
+				local m; m="$(getMessageText $MSG_LOCAL_BACKUPPATH "$ANSWER")"
+				local t; t=$(center $WINDOW_COLS "$m")
+				local ttm; ttm="$(getMessageText $TITLE_WARNING)"
 				whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2
 				CONFIG_BACKUPPATH="$ANSWER"
 				break				
@@ -4140,33 +5237,33 @@ function config_time_do() {
 
 function config_crontime_do() {
 
-	local old=$(printf "%02d:%02d" "$((10#$CONFIG_CRON_HOUR))" "$((10#$CONFIG_CRON_MINUTE))" )
+	local old; old=$(printf "%02d:%02d" "$((10#$CONFIG_CRON_HOUR))" "$((10#$CONFIG_CRON_MINUTE))" )
 	current="$old"
 
 	logEntry "$old"
 
-	local b1="$(getMessageText $SELECT_TIME)"
-	local c1="$(getMessageText $BUTTON_CANCEL)"
-	local o1="$(getMessageText $BUTTON_OK)"
+	local b1; b1="$(getMessageText $SELECT_TIME)"
+	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+	local o1; o1="$(getMessageText $BUTTON_OK)"
 	getMenuText $MENU_CONFIG_TIME tt
 
 	while :; do
-		ANSWER=$(whiptail --inputbox "$b" --title "${tt[1]}" $ROWS_MENU $WINDOW_COLS --ok-button "$o1" --cancel-button "$c1" "$current" $ROWS_MENU $WINDOW_COLS 2 3>&1 1>&2 2>&3)
+		ANSWER=$(whiptail --inputbox "$b1" --title "${tt[1]}" $ROWS_MENU $WINDOW_COLS --ok-button "$o1" --cancel-button "$c1" "$current" $ROWS_MENU $WINDOW_COLS 2 3>&1 1>&2 2>&3)
 		if [ $? -eq 0 ]; then
 			logItem "Answer: $ANSWER"
 			current="$ANSWER"
 			if [[ ! "$ANSWER" =~ ^[0-9]{1,2}:[0-9]{1,2}$ ]]; then
-				local m="$(getMessageText $MSG_INVALID_TIME "$ANSWER")"
-				local t=$(center $WINDOW_COLS "$m")
-				local ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
+				local m; m="$(getMessageText $MSG_INVALID_TIME "$ANSWER")"
+				local t; t=$(center $WINDOW_COLS "$m")
+				local ttm; ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
 				whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2
 			else
 				CONFIG_CRON_HOUR=$(cut -f1 -d: <<< "$ANSWER")
 				CONFIG_CRON_MINUTE=$(cut -f2 -d: <<< "$ANSWER")
 				if (( 10#$CONFIG_CRON_HOUR > 23 || 10#$CONFIG_CRON_MINUTE > 59 )); then
-					local m="$(getMessageText $MSG_INVALID_TIME "$ANSWER")"
-					local t=$(center $WINDOW_COLS "$m")
-					local ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
+					local m; m="$(getMessageText $MSG_INVALID_TIME "$ANSWER")"
+					local t; t=$(center $WINDOW_COLS "$m")
+					local ttm; ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
 					whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2
 				else
 					logItem "hour: $CONFIG_CRON_HOUR minute: $CONFIG_CRON_MINUTE"
@@ -4187,32 +5284,32 @@ function config_crontime_do() {
 
 function config_systemdtime_do() {
 
-	local old=$(printf "%02d:%02d" "$((10#$CONFIG_SYSTEMD_HOUR))" "$((10#$CONFIG_SYSTEMD_MINUTE))")
+	local old; old=$(printf "%02d:%02d" "$((10#$CONFIG_SYSTEMD_HOUR))" "$((10#$CONFIG_SYSTEMD_MINUTE))")
 	current="$old"
 	logEntry "$old"
 
-	local b1="$(getMessageText $SELECT_TIME)"
-	local c1="$(getMessageText $BUTTON_CANCEL)"
-	local o1="$(getMessageText $BUTTON_OK)"
+	local b1; b1="$(getMessageText $SELECT_TIME)"
+	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+	local o1; o1="$(getMessageText $BUTTON_OK)"
 	getMenuText $MENU_CONFIG_TIME tt
 
 	while :; do
-		ANSWER=$(whiptail --inputbox "$b" --title "${tt[1]}" $ROWS_MENU $WINDOW_COLS --ok-button "$o1" --cancel-button "$c1" "$current" $ROWS_MENU $WINDOW_COLS 2 3>&1 1>&2 2>&3)
+		ANSWER=$(whiptail --inputbox "$b1" --title "${tt[1]}" $ROWS_MENU $WINDOW_COLS --ok-button "$o1" --cancel-button "$c1" "$current" $ROWS_MENU $WINDOW_COLS 2 3>&1 1>&2 2>&3)
 		if [ $? -eq 0 ]; then
 			logItem "Answer: $ANSWER"
 			current="$ANSWER"
 			if [[ ! "$ANSWER" =~ ^[0-9]{1,2}:[0-9]{1,2}$ ]]; then
-				local m="$(getMessageText $MSG_INVALID_TIME "$ANSWER")"
-				local t=$(center $WINDOW_COLS "$m")
-				local ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
+				local m; m="$(getMessageText $MSG_INVALID_TIME "$ANSWER")"
+				local t; t=$(center $WINDOW_COLS "$m")
+				local ttm; ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
 				whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2
 			else
 				CONFIG_SYSTEMD_HOUR=$(cut -f1 -d: <<< "$ANSWER")
 				CONFIG_SYSTEMD_MINUTE=$(cut -f2 -d: <<< "$ANSWER")
 				if (( 10#$CONFIG_SYSTEMD_HOUR > 23 || 10#$CONFIG_SYSTEMD_MINUTE > 59 )); then
-					local m="$(getMessageText $MSG_INVALID_TIME "$ANSWER")"
-					local t=$(center $WINDOW_COLS "$m")
-					local ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
+					local m; m="$(getMessageText $MSG_INVALID_TIME "$ANSWER")"
+					local t; t=$(center $WINDOW_COLS "$m")
+					local ttm; ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
 					whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2
 				else
 					logItem "hour: $CONFIG_SYSTEMD_HOUR minute: $CONFIG_SYSTEMD_MINUTE"
@@ -4240,7 +5337,7 @@ function config_email_do() {
 	local current="$CONFIG_EMAIL"
 	local oldeMail="$current"
 
-	local d="$(getMessageText $DESCRIPTION_EMAIL)"
+	local d; d="$(getMessageText $DESCRIPTION_EMAIL)"
 
 	while :; do
 		ANSWER=$(whiptail --inputbox "$d" --title "${tt[1]}" $ROWS_MENU $WINDOW_COLS "$current" --ok-button "$o1" --cancel-button "$c1" 3>&1 1>&2 2>&3)
@@ -4249,9 +5346,9 @@ function config_email_do() {
 			current="$ANSWER"
 			if [[ -n "$current" ]]; then
 				if ! [[ "$current" =~ ^[a-zA-Z0-9_.+-]+\@[a-zA-Z0-9-]+\.[a-zA-Z0-9.-]+$ ]]; then
-					local m="$(getMessageText $MSG_INVALID_EMAIL "$current")"
-					local t=$(center $WINDOW_COLS "$m")
-					local ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
+					local m; m="$(getMessageText $MSG_INVALID_EMAIL "$current")"
+					local t; t=$(center $WINDOW_COLS "$m")
+					local ttm; ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
 					whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2
 				else
 					CONFIG_EMAIL="$ANSWER"
@@ -4290,8 +5387,8 @@ function config_email_do() {
 	local s2="${m2[0]}"
 	local s3="${m3[0]}"
 
-	local o1="$(getMessageText $BUTTON_OK)"
-	local c1="$(getMessageText $BUTTON_CANCEL)"
+	local o1; o1="$(getMessageText $BUTTON_OK)"
+	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
 
 	case "$CONFIG_MAIL_PROGRAM" in
 		mail) mail_=on ;;
@@ -4299,7 +5396,7 @@ function config_email_do() {
 		msmtp) msmtp_=on ;;
 	esac
 
-	local d="$(getMessageText $DESCRIPTION_MAIL_PROGRAM)"
+	local d; d="$(getMessageText $DESCRIPTION_MAIL_PROGRAM)"
 
 	ANSWER=$(whiptail --radiolist "$d" --title "${tt[1]}" --ok-button "$o1" --cancel-button "$c1" $WT_HEIGHT $WT_WIDTH 3 \
 		"${m1[@]}" "$mail_" \
@@ -4309,9 +5406,9 @@ function config_email_do() {
 	if [ $? -eq 0 ]; then
 		logItem "Answer: $ANSWER"
 		case "$ANSWER" in
-			$s3) CONFIG_MAIL_PROGRAM="msmtp" ;;
-			$s2) CONFIG_MAIL_PROGRAM="ssmtp" ;;
-			$s1) CONFIG_MAIL_PROGRAM="mail" ;;
+			"$s3") CONFIG_MAIL_PROGRAM="msmtp" ;;
+			"$s2") CONFIG_MAIL_PROGRAM="ssmtp" ;;
+			"$s1") CONFIG_MAIL_PROGRAM="mail" ;;
 			*) whiptail --msgbox "Programm error, unrecognized backup type" $ROWS_MENU $WINDOW_COLS 2
 				logExit
 				return 1 ;;
@@ -4343,8 +5440,8 @@ function config_backuptype_do() {
 	local s2="${m2[0]}"
 	local s3="${m3[0]}"
 
-	local o1="$(getMessageText $BUTTON_OK)"
-	local c1="$(getMessageText $BUTTON_CANCEL)"
+	local o1; o1="$(getMessageText $BUTTON_OK)"
+	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
 
 	case "$CONFIG_BACKUPTYPE" in
 		dd) dd_=on ;;
@@ -4357,9 +5454,9 @@ function config_backuptype_do() {
 	logItem "$b1"
 	logItem "$t"
 
-	local c1="$(getMessageText $BUTTON_CANCEL)"
-	local o1="$(getMessageText $BUTTON_OK)"
-	local d="$(getMessageText $DESCRIPTION_BACKUPTYPE)"
+	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+	local o1; o1="$(getMessageText $BUTTON_OK)"
+	local d; d="$(getMessageText $DESCRIPTION_BACKUPTYPE)"
 
 	ANSWER=$(whiptail --notags --radiolist "$d" --title "${tt[1]}" --ok-button "$o1" --cancel-button "$c1" $WT_HEIGHT $WT_WIDTH 3 \
 		"${m1[@]}" "$rsync_" \
@@ -4369,15 +5466,15 @@ function config_backuptype_do() {
 	if [ $? -eq 0 ]; then
 		logItem "Answer: $ANSWER"
 		case "$ANSWER" in
-			$s3) CONFIG_BACKUPTYPE="dd"
+			"$s3") CONFIG_BACKUPTYPE="dd"
 				 CONFIG_TAR_COMPRESSION_TOOL=""
   			     CONFIG_ZIP_BACKUP=0
 				 ;;
-			$s2) CONFIG_BACKUPTYPE="tar"
+			"$s2") CONFIG_BACKUPTYPE="tar"
   			     CONFIG_ZIP_BACKUP=0
 				 CONFIG_TAR_COMPRESSION_TOOL=""
 				 ;;
-			$s1) CONFIG_BACKUPTYPE="rsync"
+			"$s1") CONFIG_BACKUPTYPE="rsync"
 				 CONFIG_ZIP_BACKUP=0
 				 CONFIG_TAR_COMPRESSION_TOOL=""
 				 ;;
@@ -4398,13 +5495,14 @@ function config_tar_compressiontool_do() {
 
 	logEntry "$old"
 
-	local bzip2=off
-	local gzip=off
-	local lzip=off
-	local lzma=off
-	local lzop=off
-	local xz=off
-	local zstd=off
+	local bzip2_=off
+	local gzip_=off
+	local lzip_=off
+	local lzma_=off
+	local lzop_=off
+	local xz_=off
+	local lz4_=off
+	local zstd_=off
 
 	local old="$CONFIG_TAR_COMPRESSION_TOOL"
 
@@ -4426,8 +5524,8 @@ function config_tar_compressiontool_do() {
 	local s7="${m7[0]}"
 	local s8="${m8[0]}"
 
-	local o1="$(getMessageText $BUTTON_OK)"
-	local c1="$(getMessageText $BUTTON_CANCEL)"
+	local o1; o1="$(getMessageText $BUTTON_OK)"
+	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
 
 	case "$CONFIG_TAR_COMPRESSION_TOOL" in
 		zstd) zstd_=on ;;
@@ -4439,7 +5537,7 @@ function config_tar_compressiontool_do() {
 		lz4) lz4_=on ;;
 		xz) xz_=on ;;
 		*) if (( CONFIG_ZIP_BACKUP )); then
-		      gzip=on
+		      gzip_=on
 		   else
 			  zstd_=on
 		   fi
@@ -4448,9 +5546,9 @@ function config_tar_compressiontool_do() {
 
 	getMenuText $MENU_CONFIG_TAR_COMPRESSION_TOOL tt
 
-	local c1="$(getMessageText $BUTTON_CANCEL)"
-	local o1="$(getMessageText $BUTTON_OK)"
-	local d="$(getMessageText $DESCRIPTION_TAR_COMPRESSION_TOOL)"
+	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+	local o1; o1="$(getMessageText $BUTTON_OK)"
+	local d; d="$(getMessageText $DESCRIPTION_TAR_COMPRESSION_TOOL)"
 
 	ANSWER=$(whiptail --notags --radiolist "$d" --title "${tt[1]}" --ok-button "$o1" --cancel-button "$c1" $WT_HEIGHT $WT_WIDTH 7 \
 		"${m1[@]}" "$zstd_" \
@@ -4459,20 +5557,20 @@ function config_tar_compressiontool_do() {
 		"${m4[@]}" "$lzip_" \
 		"${m5[@]}" "$lzma_" \
 		"${m6[@]}" "$lzop_" \
-		"${m7[@]}" "$lz4" \
+		"${m7[@]}" "$lz4_" \
 		"${m8[@]}" "$xz_" \
 		3>&1 1>&2 2>&3)
 	if [ $? -eq 0 ]; then
 		logItem "Answer: $ANSWER"
 		case "$ANSWER" in
-			$s1) CONFIG_TAR_COMPRESSION_TOOL="zstd" ;;
-			$s2) CONFIG_TAR_COMPRESSION_TOOL="gzip" ;;
-			$s3) CONFIG_TAR_COMPRESSION_TOOL="bzip2" ;;
-			$s4) CONFIG_TAR_COMPRESSION_TOOL="lzip" ;;
-			$s5) CONFIG_TAR_COMPRESSION_TOOL="lzma" ;;
-			$s6) CONFIG_TAR_COMPRESSION_TOOL="lzop" ;;
-			$s7) CONFIG_TAR_COMPRESSION_TOOL="lz4" ;;
-			$s8) CONFIG_TAR_COMPRESSION_TOOL="xz" ;;
+			"$s1") CONFIG_TAR_COMPRESSION_TOOL="zstd" ;;
+			"$s2") CONFIG_TAR_COMPRESSION_TOOL="gzip" ;;
+			"$s3") CONFIG_TAR_COMPRESSION_TOOL="bzip2" ;;
+			"$s4") CONFIG_TAR_COMPRESSION_TOOL="lzip" ;;
+			"$s5") CONFIG_TAR_COMPRESSION_TOOL="lzma" ;;
+			"$s6") CONFIG_TAR_COMPRESSION_TOOL="lzop" ;;
+			"$s7") CONFIG_TAR_COMPRESSION_TOOL="lz4" ;;
+			"$s8") CONFIG_TAR_COMPRESSION_TOOL="xz" ;;
 			"") : ;;
 			*) whiptail --msgbox "Programm error, unrecognized backup type" $ROWS_MENU $WINDOW_COLS 2
 				logExit
@@ -4496,17 +5594,19 @@ function config_services_do() {
 	wtv=$(whiptail -v | cut -d " " -f 3)
 
 	local as
-	IFS=" " as=( $(getActiveServices) )												# sorted alphabetically
+	IFS=" "
+	read -r -a as <<< "$(getActiveServices)"										# sorted alphabetically
 	local state
 
 	logItem "Active services: ${as[*]}"
 
 	getMenuText $MENU_CONFIG_SERVICES tt
 
-	logItem "INCLUDE_SERVICES_REGEX: $INCLUDE_SERVICES_REGEX"
+	logItem "INCLUDE_SERVICES_REGEX: ${INCLUDE_SERVICES_REGEX[*]}"
 	local ci=() 					# list of included servcices
 	local cu=()						# unselected services
-	local css=( ${CONFIG_STOPSERVICES[*]} )										# already configured services
+	local css
+	read -r -a css <<< "${CONFIG_STOPSERVICES[*]}"						# already configured services
 	local srvc
 	for srvc in "${as[@]}"; do
 		if grep -q -i "$INCLUDE_SERVICES_REGEX" <<< "$srvc"; then			# service should be included
@@ -4518,11 +5618,8 @@ function config_services_do() {
 		fi
 	done
 
-	local oldIFS="$IFS"
-	IFS=$'\n' sorted=($(sort <<<"${ci[*]}"))										# sort list of included services
-	IFS="$oldIFS"
 
-	ci+=( ${cu[@]} ) 													  					# append unselected sevices (already sorted)
+	ci+=( "${cu[@]}" )														# append unselected sevices (already sorted)
 
 	# now build whiptail list, selected services first followed by unselected services
 
@@ -4543,9 +5640,9 @@ function config_services_do() {
 		fi
 	done
 
-	local d="$(getMessageText $DESCRIPTION_STARTSTOP_SERVICES)"
-	local c1="$(getMessageText $BUTTON_CANCEL)"
-	local o1="$(getMessageText $BUTTON_OK)"
+	local d; d="$(getMessageText $DESCRIPTION_STARTSTOP_SERVICES)"
+	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+	local o1; o1="$(getMessageText $BUTTON_OK)"
 
 	ANSWER=$(whiptail --notags --checklist "$d" --title "${tt[1]}" --ok-button "$o1" --cancel-button "$c1" $WT_HEIGHT $(($WT_WIDTH/2)) 7 \
 		"${c[@]}" \
@@ -4577,7 +5674,8 @@ function config_service_sequence_do() {
 	while :; do
 
 		local src
-		IFS=" " src=( $current )
+		IFS=" "
+		read -r -a src <<< "$current"
 		local tgt=()
 		local aborted=0
 
@@ -4593,10 +5691,10 @@ function config_service_sequence_do() {
 				fi
 			done
 
-			local d="$(getMessageText $DESCRIPTION_STARTSTOP_SEQUENCE)"
-			local tt="$(getMessageText $TITLE_INFORMATION)"
-			local c1="$(getMessageText $BUTTON_CANCEL)"
-			local o1="$(getMessageText $BUTTON_OK)"
+			local d; d="$(getMessageText $DESCRIPTION_STARTSTOP_SEQUENCE)"
+			local tt; tt="$(getMessageText $TITLE_INFORMATION)"
+			local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+			local o1; o1="$(getMessageText $BUTTON_OK)"
 
 			ANSWER=$(whiptail --notags --radiolist "$d" --title "$tt" --ok-button "$o1" --cancel-button "$c1" $WT_HEIGHT $(($WT_WIDTH/2)) 5 \
 				"${sl[@]}" \
@@ -4627,7 +5725,7 @@ function config_service_sequence_do() {
 		fi
 
 		local pline sline t
-		sel="${tgt[@]}"
+		sel="${tgt[*]}"
 		getStartStopCommands "$sel" "pline" "sline"
 		pline=$(sed 's/\&/\\\&/g' <<< "$pline")
 		sline=$(sed 's/\&/\\\&/g' <<< "$sline")
@@ -4645,18 +5743,18 @@ function config_service_sequence_do() {
 			(( i++ ))
 		done
 
-		local m="$(getMessageText $MSG_SEQUENCE_OK)"
-		local t=$(center $(( WT_WIDTH / 2 )) "$m")
-		local y="$(getMessageText $BUTTON_YES)"
-		local n="$(getMessageText $BUTTON_NO)"
-		local tt="$(getMessageText $TITLE_CONFIRM)"
+		local m; m="$(getMessageText $MSG_SEQUENCE_OK)"
+		local t; t=$(center $(( WT_WIDTH / 2 )) "$m")
+		local y; y="$(getMessageText $BUTTON_YES)"
+		local n; n="$(getMessageText $BUTTON_NO)"
+		local tt; tt="$(getMessageText $TITLE_CONFIRM)"
 
 		ANSWER=$(whiptail --notags --checklist "$t" --title "$tt" --ok-button "$o1" --cancel-button "$c1" $WT_HEIGHT $(($WT_WIDTH/2)) 7 \
 			"${tl[@]}" \
 			3>&1 1>&2 2>&3)
 		if [ $? -eq 0 ]; then
 			logItem "Answer: $ANSWER"
-			CONFIG_STOPSERVICES="${tgt[@]}"
+			CONFIG_STOPSERVICES="${tgt[*]}"
 			break
 		fi
 
@@ -4675,7 +5773,7 @@ function config_partitions_do() {
 
 	wtv=$(whiptail -v | cut -d " " -f 3)
 
-	local rootPartition=$(findmnt / -o source -n | sed -E 's/p?[0-9]+$//') # /dev/sda or /dev/mmcblk0
+	local rootPartition; rootPartition=$(findmnt / -o source -n | sed -E 's/p?[0-9]+$//') # /dev/sda or /dev/mmcblk0
 	logItem "Rootpartition: $rootPartition"
 
 	local done=0
@@ -4685,7 +5783,8 @@ function config_partitions_do() {
 		local current="$CONFIG_PARTITIONS_TO_BACKUP"
 
 		logItem "Current: $current"
-		local c=($current)
+		local c
+		read -r -a c <<< "$current"
 
 #	1 256M c W95
 #	2 14.3G 83 Linux
@@ -4706,8 +5805,8 @@ function config_partitions_do() {
 		IFS="$DEFAULT_IFS"
 
 		for s in "${ps[@]}"; do
-			local n="$(cut -f1 -d " " <<< "$s")"
-			pn+=($n)
+			local n; n="$(cut -f1 -d " " <<< "$s")"
+			pn+=("$n")
 			pn_desc[$n]="$(cut -f2- -d " " <<< "$s")"
 		done
 
@@ -4724,14 +5823,14 @@ function config_partitions_do() {
 			if [[ "$wtv" < "0.52.19" ]]; then	# workaround for whiptail issue in 0.52.19
 				cl+=("$s" "" "$state")
 			else
-				local desc="$(printf "%6s %s" $(cut -d ' ' -f 1 <<< "${pn_desc[$s]}") $(cut -d ' ' -f 2- <<< "${pn_desc[$s]}"))"
+				local desc; desc="$(printf "%6s %s" "$(cut -d ' ' -f 1 <<< "${pn_desc[$s]}")" "$(cut -d ' ' -f 2- <<< "${pn_desc[$s]}")")"
 				cl+=("$s" "$s: ${desc}" "$state")
 			fi
 		done
 
-		local d="$(getMessageText $DESCRIPTION_PARTITIONS)"
-		local c1="$(getMessageText $BUTTON_CANCEL)"
-		local o1="$(getMessageText $BUTTON_OK)"
+		local d; d="$(getMessageText $DESCRIPTION_PARTITIONS)"
+		local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+		local o1; o1="$(getMessageText $BUTTON_OK)"
 
 		ANSWER=$(whiptail --notags --checklist "$d" --title "${tt[1]}" --ok-button "$o1" --cancel-button "$c1" $WT_HEIGHT $(($WT_WIDTH/2)) 7 \
 			"${cl[@]}" \
@@ -4748,9 +5847,9 @@ function config_partitions_do() {
 			done=$(( ! $? ))
 
 			if (( ! $done )); then
-				local m="$(getMessageText $MSG_FIRST_PARTITIONS_NOT_SELECTED)"
-				local t=$(center $WINDOW_COLS "$m")
-				local tt="$(getMessageText $TITLE_INFORMATION)"
+				local m; m="$(getMessageText $MSG_FIRST_PARTITIONS_NOT_SELECTED)"
+				local t; t=$(center $WINDOW_COLS "$m")
+				local tt; tt="$(getMessageText $TITLE_INFORMATION)"
 				whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
 			fi
 		else
@@ -4856,8 +5955,8 @@ function config_compress_do() {
 	local oldTar="$CONFIG_TAR_COMPRESSION_TOOL"
 
 	if [ $CONFIG_BACKUPTYPE == "rsync" ]; then
-		local t=$(center $WINDOW_COLS "rsync backups cannot be compressed.")
-		local tt="$(getMessageText $TITLE_INFORMATION)"
+		local t; t=$(center $WINDOW_COLS "rsync backups cannot be compressed.")
+		local tt; tt="$(getMessageText $TITLE_INFORMATION)"
 		whiptail --msgbox "$t" --title "$tt" $ROWS_MENU $WINDOW_COLS 2
 	else
 
@@ -4880,8 +5979,8 @@ function config_compress_do() {
 			fi
 		fi		
 		
-		local o1="$(getMessageText $BUTTON_OK)"
-		local c1="$(getMessageText $BUTTON_CANCEL)"
+		local o1; o1="$(getMessageText $BUTTON_OK)"
+		local c1; c1="$(getMessageText $BUTTON_CANCEL)"
 
 		if [[ "$CONFIG_BACKUPTYPE" == "dd" ]]; then
 			COMPRESSION_TYPE="dd (gzip)"
@@ -4897,7 +5996,7 @@ function config_compress_do() {
 		local s1="${m1[0]}"
 		local s2="${m2[0]}"
 
-		local d="$(getMessageText $DESCRIPTION_COMPRESS)"
+		local d; d="$(getMessageText $DESCRIPTION_COMPRESS)"
 		getMenuText $MENU_CONFIG_ZIP tt
 
 		ANSWER=$(whiptail --notags --radiolist "$d" --title "${tt[1]}" --ok-button "$o1" --cancel-button  "$c1" $WT_HEIGHT $(($WT_WIDTH/2)) 3 \
@@ -4908,7 +6007,7 @@ function config_compress_do() {
 		if [ $? -eq 0 ]; then
 			logItem "Answer: $ANSWER"
 			case "$ANSWER" in
-				$s1) if [[ "$CONFIG_BACKUPTYPE" == "dd" ]]; then
+				"$s1") if [[ "$CONFIG_BACKUPTYPE" == "dd" ]]; then
 						CONFIG_ZIP_BACKUP="1"
 						CONFIG_TAR_COMPRESSION_TOOL=""
 					 else
@@ -4921,7 +6020,7 @@ function config_compress_do() {
 						fi
 					 fi
 					 ;;
-				$s2) CONFIG_ZIP_BACKUP="0"
+				"$s2") CONFIG_ZIP_BACKUP="0"
 					 CONFIG_TAR_COMPRESSION_TOOL=""
 					 ;;
 				*) whiptail --msgbox "Programm error, unrecognized compress mode $ANSWER" $ROWS_MENU $WINDOW_COLS 2
@@ -4946,7 +6045,7 @@ function config_compress_do() {
 
 }
 
-function progressbar_do() { # <name of description array> <menu title> <funcs to execute>
+function progressbar_do() { # <name of description array> <menu title> <funcs to execute> - PROGRESSBAR_MOVE=1 moves the bar during a step
 
 	logEntry
 
@@ -4966,11 +6065,13 @@ function progressbar_do() { # <name of description array> <menu title> <funcs to
 	rm /tmp/$MYSELF.err &>/dev/null
 	local ERROR_FILE="/tmp/$MYSELF.err"
 	(
+		# stdout of the steps is their error, waitForAptLocks shows its messages in the gauge with this fd
+		exec {GAUGE_FD}>&1
 		while
 			:
 			eval "desc=\${${descArrayName}[\$idx]}"
 		do
-			desc=$(center $WINDOW_COLS "$desc")
+			desc=$(center 70 "$desc")	# width of the gauge below
 
 			cat <<EOF
 XXX
@@ -4979,7 +6080,28 @@ $desc
 XXX
 EOF
 			if ((idx < num_todo)); then
-				e="$(${todo[$idx]})"
+				if (( ${PROGRESSBAR_MOVE:-0} )); then
+					# A long step, e.g. apt-get update. It runs in the background and the bar moves meanwhile towards the
+					# start of the next step, slower the closer it gets. A number without XXX only moves the bar, the text
+					# stays. stdout of the step is its error as before, stdin is kept.
+					local out pid shown=$counter target=$(( counter + step - 1 ))
+					(( target > 99 )) && target=99	# the final step "finished" runs at 100%
+					out="$(mktemp)"
+					${todo[$idx]} > "$out" <&0 &
+					pid=$!
+					while kill -0 "$pid" 2>/dev/null; do
+						sleep 0.3
+						if (( shown < target )); then
+							(( shown += (target - shown + 7) / 8 ))
+							echo "$shown"
+						fi
+					done
+					wait "$pid"
+					e="$(<"$out")"
+					rm -f "$out"
+				else	# the bar moves when the step is done
+					e="$(${todo[$idx]})"
+				fi
 				if [[ -n "$e" ]]; then
 					logItem "Progressbar detected error $e"
 					echo "$e" > $ERROR_FILE
@@ -5001,69 +6123,15 @@ EOF
 		m="$(<$ERROR_FILE)"
 		logItem "Detected error $m"
 		rm $ERROR_FILE &>/dev/null
-		local id="$(cut -f1 -d' ' <<< $m)"
-		local msg="$(cut -f2- -d' ' <<< $m)"
+		local id; id="$(cut -f1 -d' ' <<< $m)"
+		local msg; msg="$(cut -f2- -d' ' <<< $m)"
 		logItem "Rethrowing error from progressbar id: $id - msg: $msg"
 		unrecoverableError "$id" "$msg"
 	fi
 }
 
-function uninstall_menu() {
-
-	logEntry
-
-	while :; do
-
-		getMenuText $MENU_UNINSTALL_UNINSTALL m1
-		getMenuText $MENU_UNINSTALL_EXTENSION m2
-
-		local b1="$(getMessageText $BUTTON_BACK)"
-		local o1="$(getMessageText $BUTTON_SELECT)"
-		getMenuText $MENU_UNINSTALL tt
-
-		local s1="${m1[0]}"
-		local s2="${m2[0]}"
-
-		FUN=$(whiptail --title "${tt[1]}" --menu "" $WT_HEIGHT $WT_WIDTH $WT_MENU_HEIGHT --cancel-button "$b1" --ok-button "$o1" \
-			"${m1[@]}" \
-			"${m2[@]}" \
-			3>&1 1>&2 2>&3)
-		RET=$?
-		if [ $RET -eq 1 ]; then
-			logExit
-			return 0
-		elif [ $RET -eq 0 ]; then
-			logItem "$FUN"
-			case "$FUN" in
-				$s1) uninstall_do ;;
-				$s2) extensions_uninstall_do ;;
-			*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
-			esac || whiptail --msgbox "There was an error running option $FUN" $ROWS_MENU $WINDOW_COLS 1
-		fi
-	done
-	logExit
-
-}
-
-function isUpdatePossible() {
-		(( UPDATE_POSSIBLE != -1 )) && return
-		logEntry
-		logItem "script: c:$VERSION_CURRENT p:$VERSION_PROPERTY"
-
-		if isNewerVersion "$VERSION_CURRENT" "$VERSION_PROPERTY"; then
-			UPDATE_POSSIBLE=0
-			logExit 0
-			return 0
-		fi
-		logItem "installer: c:$VERSION_CURRENT_INSTALLER p:$VERSION_PROPERTY_INSTALLER"
-		if isNewerVersion "$VERSION_CURRENT_INSTALLER" "$VERSION_PROPERTY_INSTALLER"; then
-			UPDATE_POSSIBLE=0
-			logExit 0
-			return 0
-		fi
-		UPDATE_POSSIBLE=1
-		logExit 1
-		return 1
+function isUpdatePossible() { # menu M3: versions of the package, or the migration of an installation without apt
+	(( PACKAGE_MODE )) || isLegacyInstalled
 }
 
 function uninstall_do() {
@@ -5071,9 +6139,9 @@ function uninstall_do() {
 	logEntry
 
 	if ! isRaspiBackupInstalled; then
-		local m="$(getMessageText $MSG_SCRIPT_NOT_INSTALLED)"
-		local t=$(center $WINDOW_COLS "$m")
-		local tt="$(getMessageText $TITLE_INFORMATION)"
+		local m; m="$(getMessageText $MSG_SCRIPT_NOT_INSTALLED)"
+		local t; t=$(center $WINDOW_COLS "$m")
+		local tt; tt="$(getMessageText $TITLE_INFORMATION)"
 		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
 		logExit
 		return
@@ -5081,19 +6149,30 @@ function uninstall_do() {
 
 	#help
 
-	local m="$(getMessageText $MSG_QUESTION_UNINSTALL)"
-	local t=$(center $WINDOW_COLS "$m")
-	local y="$(getMessageText $BUTTON_YES)"
-	local n="$(getMessageText $BUTTON_NO)"
-	local tt="$(getMessageText $TITLE_CONFIRM)"
+	local m; m="$(getMessageText $MSG_QUESTION_UNINSTALL)"
+	local t; t=$(center $WINDOW_COLS "$m")
+	local cols=$WINDOW_COLS
+	local additional
+	additional="$(uninstallAdditionalFiles)"
+	if [[ -n "$additional" ]]; then	# same list as option -u
+		cols=$WINDOW_COLS_WIDE
+		t="$(getMessageText $MSG_UNINSTALL_ALSO_DELETED "$additional")${NL}${NL}$m"
+	fi
+	local y; y="$(getMessageText $BUTTON_YES)"
+	local n; n="$(getMessageText $BUTTON_NO)"
+	local tt; tt="$(getMessageText $TITLE_CONFIRM)"
 
-	if ! whiptail --yesno "$t" --title "$tt" --yes-button "$y" --no-button "$n" --defaultno $ROWS_MSGBOX $WINDOW_COLS 2 3>&1 1>&2 2>&3; then
+	if ! whiptail --yesno "$t" --title "$tt" --yes-button "$y" --no-button "$n" --defaultno $ROWS_MSGBOX $cols 2 3>&1 1>&2 2>&3; then
 		logExit
 		return
 	fi
 
-	UNINSTALL_DESCRIPTION=("Deleting $RASPIBACKUP_NAME extensions ..." "Deleting $RASPIBACKUP_NAME timer configuration ..." "Deleting $RASPIBACKUP_NAME configurations ..."  "Deleting misc files ..." "Deleting $FILE_TO_INSTALL ..." "Deleting $RASPIBACKUP_NAME installer ...")
-	progressbar_do "UNINSTALL_DESCRIPTION" "Uninstalling $RASPIBACKUP_NAME" extensions_uninstall_execute timer_uninstall_execute config_uninstall_execute misc_uninstall_execute uninstall_script_execute uninstall_execute
+	# shellcheck disable=SC2034 # used by name in progressbar_do
+	UNINSTALL_DESCRIPTION=("Deleting $RASPIBACKUP_NAME extensions" "Deleting $RASPIBACKUP_NAME timer configuration" "Uninstalling $PACKAGE_NAME package" "Deleting $RASPIBACKUP_NAME configurations"  "Deleting misc files" "Deleting $FILE_TO_INSTALL" "Deleting $RASPIBACKUP_NAME installer" "Deleting $RASPIBACKUP_NAME apt repository")
+	progressbar_do "UNINSTALL_DESCRIPTION" "Uninstalling $RASPIBACKUP_NAME" extensions_uninstall_execute timer_uninstall_execute package_uninstall_execute config_uninstall_execute misc_uninstall_execute uninstall_script_execute uninstall_execute repository_remove_execute
+
+	PACKAGE_MODE=0
+	isPackageInstalled && PACKAGE_MODE=1
 
 	logExit
 
@@ -5121,13 +6200,13 @@ function cron_timer_menu() {
 	logEntry
 
 	if ! isCrontabConfigInstalled; then
-		INSTALL_DESCRIPTION=("Installing $RASPIBACKUP_NAME crond configurations ..."  )
+		INSTALL_DESCRIPTION=("Installing $RASPIBACKUP_NAME crond configurations"  )
 		progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME crond configuration" cron_install_execute
 	fi
 	if ! isCrontabConfigInstalled; then
-		local m="$(getMessageText $MSG_CRON_NOT_INSTALLED)"
-		local t=$(center $WINDOW_COLS "$m")
-		local tt="$(getMessageText $TITLE_INFORMATION)"
+		local m; m="$(getMessageText $MSG_CRON_NOT_INSTALLED)"
+		local t; t=$(center $WINDOW_COLS "$m")
+		local tt; tt="$(getMessageText $TITLE_INFORMATION)"
 		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
 		logExit
 		return 1
@@ -5142,16 +6221,16 @@ function cron_timer_menu() {
 
 	while :; do
 
-		local b1="$(getMessageText $BUTTON_BACK)"
-		local o1="$(getMessageText $BUTTON_SELECT)"
-		local m="$(getMessageText $MSG_TIMER_NA)"
-		local t=$(center $WINDOW_COLS "$m")
-		local d="$(getMessageText $DESCRIPTION_CRON)"
+		local b1; b1="$(getMessageText $BUTTON_BACK)"
+		local o1; o1="$(getMessageText $BUTTON_SELECT)"
+		local m; m="$(getMessageText $MSG_TIMER_NA)"
+		local t; t=$(center $WINDOW_COLS "$m")
+		local d; d="$(getMessageText $DESCRIPTION_CRON)"
 
 		getMenuText $MENU_REGULARBACKUP_ENABLE ct
 		getMenuText $MENU_CONFIG_DAY m1
 		getMenuText $MENU_CONFIG_TIME m2
-		getMenuText $MENU_CONFIG_TIME tt
+		getMenuText $MENU_CONFIG_REGULAR tt
 
 		if (( $enabled )); then
 			getMenuText $MENU_REGULARBACKUP_DISABLE ct
@@ -5163,6 +6242,7 @@ function cron_timer_menu() {
 			m2=(" " " ")
 		fi
 
+		# shellcheck disable=SC2154 # set by getMenuText
 		FUN=$(whiptail --title "${tt[1]}" --menu "$d" $WT_HEIGHT $WT_WIDTH $((WT_MENU_HEIGHT-5)) --cancel-button "$b1" --ok-button "$o1" \
 			"${ct[@]}" \
 			"${m1[@]}" \
@@ -5174,9 +6254,9 @@ function cron_timer_menu() {
 		elif [ $RET -eq 0 ]; then
 			logItem "$FUN"
 			case "$FUN" in
-				$s1) config_cronday_do; cron_updated=$(( $cron_updated|$? )) ;;
-				$s2) config_crontime_do; cron_updated=$(( $cron_updated|$? )) ;;
-				$ct) CRONTAB_ENABLED=$((!$CRONTAB_ENABLED)); enabled=$((!$enabled)); cron_updated=$(( $old != $enabled || $cron_updated )) ;;
+				"$s1") config_cronday_do; cron_updated=$(( $cron_updated|$? )) ;;
+				"$s2") config_crontime_do; cron_updated=$(( $cron_updated|$? )) ;;
+				"$ct") CRONTAB_ENABLED=$((!$CRONTAB_ENABLED)); enabled=$((!$enabled)); cron_updated=$(( $old != $enabled || $cron_updated )) ;;
 				\ *) whiptail --msgbox "$t" $ROWS_MENU $WINDOW_COLS 1 ;;
 				*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
 			esac || whiptail --msgbox "There was an error running option $FUN" $ROWS_MENU $WINDOW_COLS 1
@@ -5194,13 +6274,13 @@ function systemd_timer_menu() {
 	logEntry
 
 	if ! isSystemdConfigInstalled; then
-		INSTALL_DESCRIPTION=("Installing $RASPIBACKUP_NAME systemd configurations ..."  )
+		INSTALL_DESCRIPTION=("Installing $RASPIBACKUP_NAME systemd configurations"  )
 		progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME" systemd_install_execute
 	fi
 	if ! isSystemdConfigInstalled; then
-		local m="$(getMessageText $MSG_SYSTEMD_NOT_INSTALLED)"
-		local t=$(center $WINDOW_COLS "$m")
-		local tt="$(getMessageText $TITLE_INFORMATION)"
+		local m; m="$(getMessageText $MSG_SYSTEMD_NOT_INSTALLED)"
+		local t; t=$(center $WINDOW_COLS "$m")
+		local tt; tt="$(getMessageText $TITLE_INFORMATION)"
 		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
 		logExit
 		return 1
@@ -5215,11 +6295,11 @@ function systemd_timer_menu() {
 
 	while :; do
 
-		local b1="$(getMessageText $BUTTON_BACK)"
-		local o1="$(getMessageText $BUTTON_SELECT)"
-		local m="$(getMessageText $MSG_TIMER_NA)"
-		local t=$(center $WINDOW_COLS "$m")
-		local d="$(getMessageText $DESCRIPTION_SYSTEMD)"
+		local b1; b1="$(getMessageText $BUTTON_BACK)"
+		local o1; o1="$(getMessageText $BUTTON_SELECT)"
+		local m; m="$(getMessageText $MSG_TIMER_NA)"
+		local t; t=$(center $WINDOW_COLS "$m")
+		local d; d="$(getMessageText $DESCRIPTION_SYSTEMD)"
 
 		getMenuText $MENU_REGULARBACKUP_ENABLE ct
 		getMenuText $MENU_CONFIG_DAY m1
@@ -5247,9 +6327,9 @@ function systemd_timer_menu() {
 		elif [ $RET -eq 0 ]; then
 			logItem "$FUN"
 			case "$FUN" in
-				$s1) config_systemday_do; systemd_updated=$(( $systemd_updated|$? )) ;;
-				$s2) config_systemdtime_do; systemd_updated=$(( $systemd_updated|$? )) ;;
-				$ct) SYSTEMD_ENABLED=$((!$SYSTEMD_ENABLED)); enabled=$((!$enabled)); systemd_updated=$(( $old != $enabled || $systemd_updated )) ;;
+				"$s1") config_systemday_do; systemd_updated=$(( $systemd_updated|$? )) ;;
+				"$s2") config_systemdtime_do; systemd_updated=$(( $systemd_updated|$? )) ;;
+				"$ct") SYSTEMD_ENABLED=$((!$SYSTEMD_ENABLED)); enabled=$((!$enabled)); systemd_updated=$(( $old != $enabled || $systemd_updated )) ;;
 				\ *) whiptail --msgbox "$t" $ROWS_MENU $WINDOW_COLS 1 ;;
 				*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
 			esac || whiptail --msgbox "There was an error running option $FUN" $ROWS_MENU $WINDOW_COLS 1
@@ -5262,147 +6342,294 @@ function systemd_timer_menu() {
 
 }
 
-function install_menu() {
-
-	logEntry
-
-	isInternetAvailable
-	local rc=$?
-	if (( $rc )); then
-		local a="$(getMessageText $MSG_NO_INTERNET_CONNECTION_FOUND $rc)"
-		whiptail --msgbox "$a" --title "Error" $ROWS_MSGBOX $WINDOW_COLS 2
-		logExit
-		return 0
-	fi
-
-	while :; do
-
-		local b1="$(getMessageText $BUTTON_BACK)"
-		local o1="$(getMessageText $BUTTON_SELECT)"
-
-		local d="$(getMessageText $DESCRIPTION_INSTALLATION)"
-
-		getMenuText $MENU_INSTALL_INSTALL m1
-		getMenuText $MENU_INSTALL_EXTENSIONS m2
-		local s1="${m1[0]}"
-		local s2="${m2[0]}"
-		getMenuText $MENU_INSTALL tt
-
-		FUN=$(whiptail --title "${tt[1]}" --menu "$d" $WT_HEIGHT $WT_WIDTH $((WT_MENU_HEIGHT-5)) --cancel-button "$b1" --ok-button "$o1" \
-			"${m1[@]}" \
-			"${m2[@]}" \
-			3>&1 1>&2 2>&3)
-		RET=$?
-		if [ $RET -eq 1 ]; then
-			logExit
-			return 0
-		elif [ $RET -eq 0 ]; then
-			logItem "$FUN"
-			case "$FUN" in
-				$s1) install_do ;;
-				$s2) extensions_install_do ;;
-				*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
-			esac || whiptail --msgbox "There was an error running option $FUN" $ROWS_MENU $WINDOW_COLS 1
-		fi
-	done
-	logExit
-
-}
-
 function update_menu() {
 
 	logEntry
 
-	isInternetAvailable
-	local rc=$?
-	if (( $rc )); then
-		local a="$(getMessageText $MSG_NO_INTERNET_CONNECTION_FOUND $rc)"
-		whiptail --msgbox "$a" --title "$TITLE_ERROR" $ROWS_MSGBOX $WINDOW_COLS 2
-		logExit
-		retrun 0
+	if (( PACKAGE_MODE )); then
+		package_update_menu
+	elif isLegacyInstalled; then	# there are no updates without apt any more
+		migrate_do
 	fi
 
-	while :; do
-
-		local b1=$(getMessageText $BUTTON_BACK)
-		local o1=$(getMessageText $BUTTON_SELECT)
-
-		getMenuText $MENU_UPDATE_SCRIPT m1
-		getMenuText $MENU_UPDATE_INSTALLER m2
-		getMenuText $MENU_UPDATE tt
-		local nua="$(getMessageText $MSG_NO_UPDATE_AVAILABLE)"
-
-		local s1="${m1[0]}"
-		local s2="${m2[0]}"
-
-		if isNewerVersion "$VERSION_CURRENT" "$VERSION_PROPERTY"; then
-			m1[1]="${m1[1]} ($VERSION_CURRENT -> $VERSION_PROPERTY)"
-		else
-			m1[1]="${m1[1]} $nua"
-		fi
-
-		if isNewerVersion "$VERSION_CURRENT_INSTALLER" "$VERSION_PROPERTY_INSTALLER"; then
-			m2[1]="${m2[1]} ($VERSION_CURRENT_INSTALLER -> $VERSION_PROPERTY_INSTALLER)"
-		else
-			m2[1]="${m2[1]} $nua"
-		fi
-
-		FUN=$(whiptail --title "${tt[1]}" --menu "" $WT_HEIGHT $WT_WIDTH $WT_MENU_HEIGHT --cancel-button "$b1" --ok-button "$o1" \
-			"${m1[@]}" \
-			"${m2[@]}" \
-			3>&1 1>&2 2>&3)
-		RET=$?
-		if [ $RET -eq 1 ]; then
-			logExit
-			return 0
-		elif [ $RET -eq 0 ]; then
-			logItem "$FUN"
-			case "$FUN" in
-				$s1) update_script_do ;;
-				$s2) update_installer_do ;;
-				*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
-			esac || whiptail --msgbox "There was an error running option $FUN" $ROWS_MENU $WINDOW_COLS 1
-			parseCurrentVersions
-		fi
-	done
 	logExit
 
 }
 
-function update_script_do() {
+# Steps of the progress bar of the update menu. They run in a subshell, so the results are passed in a file
+PACKAGE_MENU_FILE=""
+
+function package_menu_index_execute() { # checks the internet connection and updates the package index
 
 	logEntry
 
-	if ! isRaspiBackupInstalled; then
-		local m="$(getMessageText $MSG_SCRIPT_NOT_INSTALLED)"
-		local t=$(center $WINDOW_COLS "$m")
-		local y="$(getMessageText $BUTTON_YES)"
-		local n="$(getMessageText $BUTTON_NO)"
-		local tt="$(getMessageText $TITLE_CONFIRM)"
+	isInternetAvailable
+	local rc=$?
+	if (( rc )); then
+		echo "PACKAGE_MENU_INTERNET_RC=$rc" > "$PACKAGE_MENU_FILE"
+	else
+		package_index_update_execute
+	fi
 
-		if ! whiptail --yesno "$t" --title "$tt" --yes-button "$y" --no-button "$n" $ROWS_MSGBOX $WINDOW_COLS 2; then
+	logExit
+
+}
+
+function package_menu_versions_execute() { # determines the versions the update menu offers
+
+	logEntry
+
+	if [[ ! -s "$PACKAGE_MENU_FILE" ]]; then	# otherwise there is no internet connection
+		parsePackageVersions
+		PACKAGE_OTHER_VERSIONS="$(packageOtherVersions)"
+		local v
+		for v in PACKAGE_VERSION_INSTALLED PACKAGE_VERSION_CANDIDATE PACKAGE_VERSION_STABLE PACKAGE_VERSION_PRE_RELEASE PACKAGE_VERSION_PREVIOUS \
+			PACKAGE_OFFER_UPDATE PACKAGE_OFFER_PRE_RELEASE PACKAGE_OFFER_REVERT_PRE_RELEASE PACKAGE_OTHER_VERSIONS; do
+			printf '%s=%q\n' "$v" "${!v}"
+		done > "$PACKAGE_MENU_FILE"
+	fi
+
+	logExit
+
+}
+
+function package_update_menu() { # update, revert, install or revert a beta with apt
+
+	logEntry
+
+	# shellcheck disable=SC2034 # used by name in progressbar_do
+	INDEX_DESCRIPTION=("Updating $RASPIBACKUP_NAME package index" "Determining the available versions of $RASPIBACKUP_NAME")
+	# the first step takes several seconds: apt-get update and the rebuild of apt's cache, the bar moves meanwhile
+	PACKAGE_MENU_INTERNET_RC=0
+	PACKAGE_MENU_FILE="$(mktemp)"
+	getMenuText $MENU_UPDATE tt
+	PROGRESSBAR_MOVE=1 progressbar_do "INDEX_DESCRIPTION" "${tt[1]}" package_menu_index_execute package_menu_versions_execute
+	# shellcheck disable=SC1090 # written by package_menu_versions_execute
+	source "$PACKAGE_MENU_FILE"
+	rm -f "$PACKAGE_MENU_FILE"
+
+	if (( PACKAGE_MENU_INTERNET_RC )); then
+		local a; a="$(getMessageText $MSG_NO_INTERNET_CONNECTION_FOUND $PACKAGE_MENU_INTERNET_RC)"
+		whiptail --msgbox "$a" --title "$(getMessageText $TITLE_ERROR)" $ROWS_MSGBOX $WINDOW_COLS 2
+		logExit
+		return 0
+	fi
+
+	# same versions as options -U, -R, -p and -S
+	local update="$PACKAGE_OFFER_UPDATE" previous="$PACKAGE_VERSION_PREVIOUS" preRelease="$PACKAGE_OFFER_PRE_RELEASE" revertPreRelease="$PACKAGE_OFFER_REVERT_PRE_RELEASE"
+
+	local b1; b1=$(getMessageText $BUTTON_BACK)
+	local o1; o1=$(getMessageText $BUTTON_SELECT)
+
+	getMenuText $MENU_PACKAGE_UPDATE m1
+	getMenuText $MENU_PACKAGE_PREVIOUS m2
+	getMenuText $MENU_PACKAGE_PRE_RELEASE m3
+	getMenuText $MENU_PACKAGE_REVERT_PRE_RELEASE m4
+	m5=()	# only after a migration of an installation without apt
+	if isMigrationRevertible; then
+		getMenuText $MENU_PACKAGE_REVERT_MIGRATION m5
+		packageMenuItem m5 "$(legacyVersion)"
+	fi
+	getMenuText $MENU_PACKAGE_OTHER m6
+
+	local s1="${m1[0]}"
+	local s2="${m2[0]}"
+	local s3="${m3[0]}"
+	local s4="${m4[0]}"
+	local s5="${m5[0]}"
+	local s6="${m6[0]}"
+
+	packageMenuItem m1 "$update"
+	packageMenuItem m2 "$previous"
+	packageMenuItem m3 "$preRelease"
+	packageMenuItem m4 "$revertPreRelease"
+	local others="$PACKAGE_OTHER_VERSIONS"
+	[[ -z "$others" ]] && m6[1]="${m6[1]} $(getMessageText $MSG_PACKAGE_NOT_AVAILABLE)"
+
+	# an entry which isn't available is ignored, the menu stays open with this entry selected
+	local selected="$s1"
+	while :; do
+		FUN=$(whiptail --title "${tt[1]}" --menu "" $WT_HEIGHT $WT_WIDTH $WT_MENU_HEIGHT --cancel-button "$b1" --ok-button "$o1" \
+			--default-item "$selected" \
+			"${m1[@]}" \
+			"${m2[@]}" \
+			"${m3[@]}" \
+			"${m4[@]}" \
+			"${m5[@]}" \
+			"${m6[@]}" \
+			3>&1 1>&2 2>&3)
+		RET=$?
+		(( RET )) && break	# back
+		logItem "$FUN"
+		selected="$FUN"
+		case "$FUN" in
+			"$s1") [[ -z "$update" ]] && continue
+				package_version_do "$update" 0 ;;
+			"$s2") [[ -z "$previous" ]] && continue
+				package_version_do "$previous" 1 ;;
+			"$s3") [[ -z "$preRelease" ]] && continue
+				package_version_do "$preRelease" "$(packageHoldFor "$preRelease")" ;;
+			"$s4") [[ -z "$revertPreRelease" ]] && continue
+				package_version_do "$revertPreRelease" 0 ;;
+			"$s5") migration_revert_do ;;	# returns only if it isn't confirmed
+			"$s6") [[ -z "$others" ]] && continue
+				package_other_version_menu ;;
+			*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
+		esac
+		break	# versions changed or the version menu was left: back to the main menu like before
+	done
+
+	logExit
+
+}
+
+function packageMenuItem() { # menuVarName version - add the version change or not available to the menu text
+	local -n item=$1
+	if [[ -n "$2" ]]; then
+		item[1]="${item[1]} ($PACKAGE_VERSION_INSTALLED -> $2)"
+	else
+		item[1]="${item[1]} $(getMessageText $MSG_PACKAGE_NOT_AVAILABLE)"
+	fi
+}
+
+function package_version_do() { # version hold
+
+	logEntry "$@"
+
+	local m older=0
+	dpkg --compare-versions "$1" lt "$PACKAGE_VERSION_INSTALLED" && older=1
+	if isPackageHeld; then	# same question as options -U, -R, -p, -S and -V
+		if (( $2 && older )); then
+			m="$(getMessageText $MSG_PACKAGE_HELD_REVERT "$PACKAGE_VERSION_INSTALLED" "$1")"
+		else
+			m="$(getMessageText $MSG_PACKAGE_HELD_UPDATE "$PACKAGE_VERSION_INSTALLED" "$1")"
+		fi
+	elif (( $2 && older )); then
+		m="$(getMessageText $MSG_PACKAGE_CONFIRM_PREVIOUS "$PACKAGE_VERSION_INSTALLED" "$1")"
+	else
+		m="$(getMessageText $MSG_PACKAGE_CONFIRM_VERSION "$PACKAGE_VERSION_INSTALLED" "$1")"
+	fi
+	local y; y="$(getMessageText $BUTTON_YES)"
+	local n; n="$(getMessageText $BUTTON_NO)"
+	local tt; tt="$(getMessageText $TITLE_CONFIRM)"
+
+	if ! whiptail --yesno "$m" --title "$tt" --yes-button "$y" --no-button "$n" --defaultno $ROWS_MSGBOX $WINDOW_COLS 2; then
+		logExit
+		return
+	fi
+
+	PACKAGE_TARGET_VERSION="$1"
+	PACKAGE_TARGET_HOLD="$2"
+	INSTALL_DESCRIPTION=("Installing $RASPIBACKUP_NAME $1 with apt" "Updating $RASPIBACKUP_NAME configuration")
+	progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME $1" package_version_execute config_merge_package_execute
+
+	logExit
+	[[ -x "$INSTALLER_ABS_FILE" ]] && exec "$INSTALLER_ABS_FILE" # restart with the installed version, no return
+	exit 0
+
+}
+
+function package_upgrade_execute() { # updates the installed package to the latest version of its suite
+
+	logEntry
+
+	local oldVersion newVersion candidate
+	oldVersion="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+
+	package_index_update_execute
+
+	if isFixVersion "$oldVersion"; then	# replaced by the newest release, never by the candidate of apt, which can be a beta
+		parsePackageVersions
+		if [[ -z "$PACKAGE_OFFER_UPDATE" ]]; then
+			writeToConsole $MSG_PACKAGE_UP_TO_DATE "$oldVersion"
+			logExit
+			return
+		fi
+		package_change_execute "$PACKAGE_OFFER_UPDATE" 0 $MSG_FIX_REPLACE
+		writeToConsole $MSG_PACKAGE_UPGRADED "$oldVersion" "$PACKAGE_TARGET_VERSION"
+		logExit
+		return
+	fi
+
+	parsePackageVersions
+
+	if isPackageHeld; then
+		candidate="$(packageCandidate)"
+		if [[ -z "$candidate" || "$candidate" == "$oldVersion" ]]; then
+			writeToConsole $MSG_PACKAGE_UP_TO_DATE "$oldVersion"
+			logExit
+			return
+		fi
+		if ! askYesNo $MSG_PACKAGE_HELD_UPDATE "$oldVersion" "$candidate"; then
+			writeToConsole $MSG_PACKAGE_HELD "$oldVersion"
 			logExit
 			return
 		fi
 	fi
 
-	INSTALL_DESCRIPTION=("Downloading $FILE_TO_INSTALL ...")
-	progressbar_do "INSTALL_DESCRIPTION" "Updating $FILE_TO_INSTALL" update_script_execute
+	if ! packageInstall -y --only-upgrade "$PACKAGE_NAME"; then
+		unrecoverableError $MSG_PACKAGE_INSTALL_FAILED "$PACKAGE_NAME"
+		logExit
+		return
+	fi
+
+	newVersion="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+	if [[ "$oldVersion" == "$newVersion" ]]; then
+		writeToConsole $MSG_PACKAGE_UP_TO_DATE "$newVersion"
+	else
+		writeToConsole $MSG_PACKAGE_UPGRADED "$oldVersion" "$newVersion"
+	fi
 
 	logExit
 
 }
 
-function update_installer_do() {
+function migrate_execute() { # replaces an installation without apt by the package, config, extensions and timers are kept
 
 	logEntry
 
-	INSTALL_DESCRIPTION=("Downloading $MYSELF ...")
-	progressbar_do "INSTALL_DESCRIPTION" "Updating $MYSELF" update_installer_execute
-
-	exec $INSTALLER_ABS_PATH/$MYSELF # restart installer, no return
+	repository_add_execute
+	package_install_execute		# merges new options into the existing config
 
 	logExit
+
+}
+
+function migrate_do() { # asks to migrate an installation without apt to the package and restarts the configurator of the package
+
+	logEntry
+
+	isInternetAvailable
+	local rc=$?
+	if (( $rc )); then
+		local a; a="$(getMessageText $MSG_NO_INTERNET_CONNECTION_FOUND $rc)"
+		whiptail --msgbox "$a" --title "Error" $ROWS_MSGBOX $WINDOW_COLS 2
+		logExit
+		return 0
+	fi
+
+	local m; m="$(getMessageText $MSG_MIGRATE_QUESTION)"
+	local y; y="$(getMessageText $BUTTON_YES)"
+	local n; n="$(getMessageText $BUTTON_NO)"
+	local tt; tt="$(getMessageText $TITLE_CONFIRM)"
+
+	if ! whiptail --yesno "$m" --title "$tt" --yes-button "$y" --no-button "$n" $ROWS_ABOUT $WINDOW_COLS_WIDE 2; then
+		logExit
+		return 0
+	fi
+
+	# shellcheck disable=SC2034 # used by name in progressbar_do
+	MIGRATE_DESCRIPTION=("Adding $RASPIBACKUP_NAME apt repository" "Installing $PACKAGE_NAME package with apt")
+	progressbar_do "MIGRATE_DESCRIPTION" "Migrating $RASPIBACKUP_NAME to package $PACKAGE_NAME" repository_add_execute package_install_execute
+
+	local v; v="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+	m="$(getMessageText $MSG_MIGRATION_FINISHED "$v")"
+	tt="$(getMessageText $TITLE_INFORMATION)"
+	whiptail --msgbox "$m" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS_WIDE 2
+
+	logExit
+
+	exec "$BIN_DIR/raspiBackupConfig" # continue with the configurator of the package, no return
 
 }
 
@@ -5410,12 +6637,33 @@ function install_do() {
 
 	logEntry
 
-	if isRaspiBackupInstalled; then
-		local m="$(getMessageText $MSG_SCRIPT_ALREADY_INSTALLED)"
-		local t=$(center $WINDOW_COLS "$m")
-		local y="$(getMessageText $BUTTON_YES)"
-		local n="$(getMessageText $BUTTON_NO)"
-		local tt="$(getMessageText $TITLE_CONFIRM)"
+	if (( PACKAGE_MODE )); then
+		packageManagedMsgbox $MSG_PACKAGE_UPDATE
+		logExit
+		return
+	fi
+
+	if isLegacyInstalled; then # keep config and timers, just replace the code by the package
+		migrate_do
+		logExit
+		return
+	fi
+
+	isInternetAvailable
+	local rc=$?
+	if (( $rc )); then
+		local a; a="$(getMessageText $MSG_NO_INTERNET_CONNECTION_FOUND $rc)"
+		whiptail --msgbox "$a" --title "Error" $ROWS_MSGBOX $WINDOW_COLS 2
+		logExit
+		return 0
+	fi
+
+	if isRaspiBackupInstalled; then # installed without apt
+		local m; m="$(getMessageText $MSG_SCRIPT_ALREADY_INSTALLED)"
+		local t; t=$(center $WINDOW_COLS "$m")
+		local y; y="$(getMessageText $BUTTON_YES)"
+		local n; n="$(getMessageText $BUTTON_NO)"
+		local tt; tt="$(getMessageText $TITLE_CONFIRM)"
 
 		if ! whiptail --yesno "$t" --title "$tt" --yes-button "$y" --no-button "$n" $ROWS_MSGBOX $WINDOW_COLS 2; then
 			logExit
@@ -5425,24 +6673,16 @@ function install_do() {
 	INSTALLATION_STARTED=1
 
 	if (( $USE_SYSTEMD )); then
-		INSTALL_DESCRIPTION=("Downloading $FILE_TO_INSTALL ..." "Downloading $RASPIBACKUP_NAME configuration template ..." "Creating default $RASPIBACKUP_NAME configuration ..." "Installing $RASPIBACKUP_NAME systemd config ...")
-		progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME" code_download_execute config_download_execute config_update_execute systemd_install_execute
+		INSTALL_DESCRIPTION=("Adding $RASPIBACKUP_NAME apt repository" "Installing $PACKAGE_NAME package with apt" "Creating default $RASPIBACKUP_NAME configuration" "Installing $RASPIBACKUP_NAME systemd config")
+		progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME" repository_add_execute package_install_execute config_update_execute systemd_install_execute
 	else
-		INSTALL_DESCRIPTION=("Downloading $FILE_TO_INSTALL ..." "Downloading $RASPIBACKUP_NAME configuration template ..." "Creating default $RASPIBACKUP_NAME configuration ..." "Installing $RASPIBACKUP_NAME cron config ...")
-		progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME" code_download_execute config_download_execute config_update_execute cron_install_execute
+		# shellcheck disable=SC2034 # used by name in progressbar_do
+		INSTALL_DESCRIPTION=("Adding $RASPIBACKUP_NAME apt repository" "Installing $PACKAGE_NAME package with apt" "Creating default $RASPIBACKUP_NAME configuration" "Installing $RASPIBACKUP_NAME cron config")
+		progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME" repository_add_execute package_install_execute config_update_execute cron_install_execute
 	fi
 	INSTALLATION_SUCCESSFULL=1
 
-	logExit
-
-}
-
-function config_download_do() {
-
-	logEntry
-
-	DOWNLOAD_DESCRIPTION=("Downloading $RASPIBACKUP_NAME configuration ...")
-	progressbar_do "DOWNLOAD_DESCRIPTION" "Downloading $FILE_TO_INSTALL configuration template" config_download_execute
+	isPackageInstalled && PACKAGE_MODE=1
 
 	logExit
 
@@ -5453,15 +6693,15 @@ function config_update_do() {
 	logEntry
 
 	if ! isConfigInstalled; then
-		local m="$(getMessageText $MSG_CONFIG_NOT_INSTALLED)"
-		local t=$(center $WINDOW_COLS "$m")
-		local tt="$(getMessageText $TITLE_INFORMATION)"
+		local m; m="$(getMessageText $MSG_CONFIG_NOT_INSTALLED)"
+		local t; t=$(center $WINDOW_COLS "$m")
+		local tt; tt="$(getMessageText $TITLE_INFORMATION)"
 		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
 		logExit
 		return
 	fi
 
-	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME configuration ...")
+	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME configuration")
 	progressbar_do "UPDATE_DESCRIPTION" "Updating $RASPIBACKUP_NAME configuration" config_update_execute
 
 	logExit
@@ -5489,15 +6729,15 @@ function cron_update_do() {
 	logEntry
 
 	if ! isCrontabConfigInstalled; then
-		local m="$(getMessageText $MSG_CRON_NOT_INSTALLED)"
-		local t=$(center $WINDOW_COLS "$m")
-		local tt="$(getMessageText $TITLE_INFORMATION)"
+		local m; m="$(getMessageText $MSG_CRON_NOT_INSTALLED)"
+		local t; t=$(center $WINDOW_COLS "$m")
+		local tt; tt="$(getMessageText $TITLE_INFORMATION)"
 		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
 		logExit
 		return
 	fi
 
-	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME crontab configuration ...")
+	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME crontab configuration")
 	progressbar_do "UPDATE_DESCRIPTION" "Updating $RASPIBACKUP_NAME crontab configuration" cron_update_execute
 	logExit
 
@@ -5508,24 +6748,25 @@ function systemd_update_do() {
 	logEntry
 
 	if ! isSystemdConfigInstalled; then
-		local m="$(getMessageText $MSG_SYSTEMD_NOT_INSTALLED)"
-		local t=$(center $WINDOW_COLS "$m")
-		local tt="$(getMessageText $TITLE_INFORMATION)"
+		local m; m="$(getMessageText $MSG_SYSTEMD_NOT_INSTALLED)"
+		local t; t=$(center $WINDOW_COLS "$m")
+		local tt; tt="$(getMessageText $TITLE_INFORMATION)"
 		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
 		logExit
 		return
 	fi
 
-	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME systemd configuration ..." "Configure systemd timer")
+	# shellcheck disable=SC2034 # used by name in progressbar_do
+	UPDATE_DESCRIPTION=("Updating $RASPIBACKUP_NAME systemd configuration" "Configure systemd timer")
 	progressbar_do "UPDATE_DESCRIPTION" "Updating $RASPIBACKUP_NAME systemd configuration" systemd_update_execute systemd_timer_execute
 
 	find "${SYSTEMD_DIR}" -maxdepth 1 -type f -name "${RASPIBACKUP_NAME}.*" -exec systemd-analyze verify {} + &>>"$LOG_FILE"
 
 	local rc=$?
 	if (( $rc )); then
-		local m="$(getMessageText $MSG_SYSTEMD_CONFIG_ERROR $rc)"
-		local t=$(center $WINDOW_COLS "$m")
-		local tt="$(getMessageText $TITLE_ERROR)"
+		local m; m="$(getMessageText $MSG_SYSTEMD_CONFIG_ERROR $rc)"
+		local t; t=$(center $WINDOW_COLS "$m")
+		local tt; tt="$(getMessageText $TITLE_ERROR)"
 		whiptail --msgbox "$t" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
 		logExit
 		exit 1
@@ -5559,9 +6800,9 @@ function config_backupmode_do() {
 	local s2="${m2[0]}"
 
 	getMenuText $MENU_CONFIG_MODE tt
-	local o1="$(getMessageText $BUTTON_OK)"
-	local c1="$(getMessageText $BUTTON_CANCEL)"
-	local d="$(getMessageText $DESCRIPTION_BACKUPMODE)"
+	local o1; o1="$(getMessageText $BUTTON_OK)"
+	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+	local d; d="$(getMessageText $DESCRIPTION_BACKUPMODE)"
 
 	local partitionsUpdated=0
 
@@ -5572,10 +6813,10 @@ function config_backupmode_do() {
 	if [ $? -eq 0 ]; then
 		logItem "Answer: $ANSWER"
 		case "$ANSWER" in
-		$s1) CONFIG_PARTITIONBASED_BACKUP="0"
+		"$s1") CONFIG_PARTITIONBASED_BACKUP="0"
 			CONFIG_PARTITIONS_TO_BACKUP="$DEFAULT_CONFIG_PARTITIONS_TO_BACKUP" # reset default
 			;;
-		$s2) CONFIG_PARTITIONBASED_BACKUP="1"
+		"$s2") CONFIG_PARTITIONBASED_BACKUP="1"
 			config_partitions_do
 			if [ $? -eq 1 ]; then
 				partitionsUpdated=1
@@ -5615,7 +6856,7 @@ function config_message_detail_do() {
 	getMenuText $MENU_CONFIG_MESSAGE_N m1
 	getMenuText $MENU_CONFIG_MESSAGE_V m2
 
-	local d="$(getMessageText $DESCRIPTION_MESSAGEDETAIL)"
+	local d; d="$(getMessageText $DESCRIPTION_MESSAGEDETAIL)"
 	getMenuText $MENU_CONFIG_MESSAGE tt
 
 	local s1="${m1[0]}"
@@ -5628,8 +6869,8 @@ function config_message_detail_do() {
 	if [ $? -eq 0 ]; then
 		logItem "Answer: $ANSWER"
 		case "$ANSWER" in
-			$s1) CONFIG_MSG_LEVEL="0";;
-			$s2) CONFIG_MSG_LEVEL="1" ;;
+			"$s1") CONFIG_MSG_LEVEL="0";;
+			"$s2") CONFIG_MSG_LEVEL="1" ;;
 			*) whiptail --msgbox "Programm error, unrecognized message level $ANSWER" $ROWS_MENU $WINDOW_COLS 2
 				logExit
 				return 1
@@ -5664,9 +6905,9 @@ function config_clone_menu() {
 	while :; do
 
 		getMenuText $MENU_CONFIG_CLONE tt
-		local c1="$(getMessageText $BUTTON_CANCEL)"
-		local o1="$(getMessageText $BUTTON_OK)"
-		local d="$(getMessageText $DESCRIPTION_CLONE_DEVICE)"
+		local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+		local o1; o1="$(getMessageText $BUTTON_OK)"
+		local d; d="$(getMessageText $DESCRIPTION_CLONE_DEVICE)"
 
 		ANSWER=$(whiptail --inputbox "$d" --title "${tt[1]}" $ROWS_MENU $WINDOW_COLS "$current" --ok-button "$o1" --cancel-button "$c1" 3>&1 1>&2 2>&3)
 		if [ $? -eq 0 ]; then
@@ -5676,29 +6917,29 @@ function config_clone_menu() {
 				local device partuuid
 				read -r device partuuid <<< "$ANSWER"
 				if [[ ! -b "$device" ]]; then
-					local m="$(getMessageText $MSG_INVALID_CLONE_DEVICE "$device")"
-					local t=$(center $WINDOW_COLS "$m")
-					local ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
+					local m; m="$(getMessageText $MSG_INVALID_CLONE_DEVICE "$device")"
+					local t; t=$(center $WINDOW_COLS "$m")
+					local ttm; ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
 					whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2
 				elif [[ -z "$partuuid" ]]; then
-					local m="$(getMessageText $MSG_MISSING_PARTUUID "$partuuid")"
-					local t=$(center $WINDOW_COLS "$m")
-					local ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
+					local m; m="$(getMessageText $MSG_MISSING_PARTUUID "$partuuid")"
+					local t; t=$(center $WINDOW_COLS "$m")
+					local ttm; ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
 					whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2
 				else
 					if [[ ! "$partuuid" =~ ^[0-9a-f\-]+$ ]]; then
-						local m="$(getMessageText $MSG_INVALID_PARTUUID "$partuuid")"
-						local t=$(center $WINDOW_COLS "$m")
-						local ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
+						local m; m="$(getMessageText $MSG_INVALID_PARTUUID "$partuuid")"
+						local t; t=$(center $WINDOW_COLS "$m")
+						local ttm; ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
 						whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2 
 					else
 						local partuuidList
-						partuuidList=( $(blkid | grep -E "^$device" | sed -E 's|^(.+)PARTUUID="(.+)"|\2|') )
+						mapfile -t partuuidList < <(blkid | grep -E "^$device" | sed -E 's|^(.+)PARTUUID="(.+)"|\2|')
 						logItem "PARTUUIDs: ${partuuidList[*]} - defined PARTUUID: $partuuid"
 						if ! containsElement "$partuuid" "${partuuidList[@]}"; then
-							local m="$(getMessageText $MSG_PARTUUID_NOT_FOUND "$partuuid" "$device")"
-							local t=$(center $WINDOW_COLS "$m")
-							local ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
+							local m; m="$(getMessageText $MSG_PARTUUID_NOT_FOUND "$partuuid" "$device")"
+							local t; t=$(center $WINDOW_COLS "$m")
+							local ttm; ttm="$(getMessageText $TITLE_VALIDATIONERROR)"
 							whiptail --msgbox "$t" --title "$ttm" $ROWS_MENU $WINDOW_COLS 2
 						else
 							CONFIG_CLONE_DEVICE="$device"
@@ -5742,15 +6983,19 @@ function config_language_do() {
 
 	for l in "${SUPPORTED_LANGUAGES[@]}"; do
 		local menuLang="MENU_CONFIG_LANGUAGE_$l"
+		if [[ -z "${!menuLang}" ]]; then # otherwise getMenuText doesn't set m and the previous language is listed again
+			logItem "No menu entry $menuLang for supported language $l"
+			continue
+		fi
 		getMenuText ${!menuLang} m
 		[[ "$l" == "$CONFIG_LANGUAGE" ]] && state=on || state=off
-		lng+=(${m[@]} $state)
+		lng+=("${m[@]}" "$state")
 	done
 
 	getMenuText $MENU_LANGUAGE tt
-	local o1="$(getMessageText $BUTTON_OK)"
-	local c1="$(getMessageText $BUTTON_CANCEL)"
-	local d="$(getMessageText $DESCRIPTION_LANGUAGE)"
+	local o1; o1="$(getMessageText $BUTTON_OK)"
+	local c1; c1="$(getMessageText $BUTTON_CANCEL)"
+	local d; d="$(getMessageText $DESCRIPTION_LANGUAGE)"
 
 	local listSize=${#SUPPORTED_LANGUAGES[@]}
 	(( $listSize > 7 )) && listSize=7
@@ -5815,163 +7060,6 @@ function compareVersions() { # v1 v2
 	echo $rc
 	logExit $rc
 	return
-}
-
-# 0 -> yes (current is older than actual)
-# 1 -> no (current is actual)
-# 2 -> no (current is newer)
-function isNewerVersion() { # current actual
-
-	logEntry "$1 $2"
-
-	local version="$1"
-	local newVersion="$2"
-	local suffix=""
-	local rc=99
-
-	if [[ -z "$1" || -z "$2" ]]; then
-		rc=1
-		logExit "isNewVersion $1 <-> $2 - RC: $rc"
-		return $rc
-	fi
-
-	local suffix=""
-	if [[ "$version" =~ ^([^-]*)(-(.*))?$ ]]; then
-		version=${BASH_REMATCH[1]}
-		suffix=${BASH_REMATCH[3]}
-	fi
-
-	grep -iq beta <<< "$version"
-	local IS_BETA=$((! $? ))
-	grep -iq dev <<< "$version"
-	local IS_DEV=$((! $? ))
-	grep -iq hotfix <<< "$version"
-	local IS_HOTFIX=$((! $? ))
-
-	if (( $(compareVersions "$version" "$newVersion") < 0 )); then
-		rc=0	# new version available
-	elif (( $(compareVersions "$version" "$newVersion") > 0 )); then
-		rc=2	# current version is a newer version
-	else	    # versions are identical
-		if [[ -z $suffix ]]; then
-			rc=1	# no suffix, current version is latest version
-		else
-			if (( $IS_BETA || $IS_DEV )); then
-				rc=0	# current is beta or development version, replace with final version
-			elif (( $IS_HOTFIX )); then
-				rc=2	# current version is hotfix, keep it until new version is available
-			else
-				rc=1	# current version is latest version
-			fi
-		fi
-	fi
-
-	logExit "isNewVersion $1 <-> $2 - RC: $rc"
-	
-	return $rc
-
-}
-
-#VERSION="0.6.3.1"
-#INCOMPATIBLE=""
-#BETA="0.6.3.2"
-#VERSION_INSTALLER="0.4"
-#INCOMPATIBLE_INSTALLER=""
-#BETA_INSTALLER=""
-
-function parsePropertiesFile() { # propertyFileName
-
-	logEntry
-
-	local properties=$(grep "^VERSION=" "$1" 2>/dev/null)
-	[[ $properties =~ $PROPERTY_REGEX ]] && VERSION_PROPERTY=${BASH_REMATCH[1]}
-	properties=$(grep "^INCOMPATIBLE=" "$1" 2>/dev/null)
-	[[ $properties =~ $PROPERTY_REGEX ]] && INCOMPATIBLE_PROPERTY=${BASH_REMATCH[1]}
-	properties=$(grep "^BETA=" "$1" 2>/dev/null)
-	[[ $properties =~ $PROPERTY_REGEX ]] && BETA_PROPERTY=${BASH_REMATCH[1]}
-	logItem "Script properties: v: $VERSION_PROPERTY i: $INCOMPATIBLE_PROPERTY b: $BETA_PROPERTY"
-
-	local properties=$(grep "^VERSION_INSTALLER=" "$1" 2>/dev/null)
-	[[ $properties =~ $PROPERTY_REGEX ]] && VERSION_PROPERTY_INSTALLER=${BASH_REMATCH[1]}
-	properties=$(grep "^INCOMPATIBLE_INSTALLER=" "$1" 2>/dev/null)
-	[[ $properties =~ $PROPERTY_REGEX ]] && INCOMPATIBLE_PROPERTY_INSTALLER=${BASH_REMATCH[1]}
-	properties=$(grep "^BETA_INSTALLER=" "$1" 2>/dev/null)
-	[[ $properties =~ $PROPERTY_REGEX ]] && BETA_PROPERTY_INSTALLER=${BASH_REMATCH[1]}
-	logItem "Installer properties: v: $VERSION_PROPERTY_INSTALLER i: $INCOMPATIBLE_PROPERTY_INSTALLER b: $BETA_PROPERTY_INSTALLER"
-
-	logExit
-
-}
-
-function parseCurrentVersions() {
-	logEntry
-	[[ -f $FILE_TO_INSTALL_ABS_FILE ]] && VERSION_CURRENT=$(grep -o -E "^VERSION=\".+\"" "$FILE_TO_INSTALL_ABS_FILE" | sed -e "s/VERSION=//" -e "s/\"//g")
-	[[ -f $INSTALLER_ABS_FILE ]] && VERSION_CURRENT_INSTALLER=$(grep -o -E "^VERSION=\".+\"" "$INSTALLER_ABS_FILE" | sed -e "s/VERSION=//" -e "s/\"//g")
-	logItem "Current script version: $VERSION_CURRENT"
-	logItem "Current installer version: $VERSION_CURRENT_INSTALLER"
-	logExit
-}
-
-function downloadPropertiesFile_do() {
-
-	logEntry
-	if shouldRenewDownloadPropertiesFile; then
-		DOWNLOAD_DESCRIPTION=("Updating latest version information ...")
-		progressbar_do "DOWNLOAD_DESCRIPTION" "Downloading version information" downloadPropertiesFile_execute
-	fi
-	logExit
-
-}
-
-function downloadPropertiesFile_execute() {
-
-	logEntry
-
-	NEW_PROPERTIES_FILE=0
-
-	if (( ! $RASPIBACKUP_INSTALL_DEBUG )); then
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_DOWNLOADING_PROPERTYFILE
-		local httpCode
-		httpCode="$(downloadFile "$PROPERTY_URL" "$LATEST_TEMP_PROPERTY_FILE")"
-		if (( ! $? )); then
-			NEW_PROPERTIES_FILE=1
-		else
-			unrecoverableError $MSG_DOWNLOAD_FAILED "$(downloadURL "$PROPERTY_URL")" "$httpCode"
-			logExit
-		fi
-	fi
-
-	logExit "$NEW_PROPERTIES_FILE"
-	return
-}
-
-function shouldRenewDownloadPropertiesFile() {
-
-	logEntry
-
-	local rc
-
-	local lastCheckTime
-
-	if [[ -e $LATEST_TEMP_PROPERTY_FILE ]]; then
-		lastCheckTime=$(stat -c %y $LATEST_TEMP_PROPERTY_FILE | cut -d ' ' -f 1 | sed 's/-//g')
-	else
-		lastCheckTime="00000000"
-	fi
-
-	local currentTime=$(date +%Y%m%d)
-
-	logItem "$currentTime : $lastCheckTime"
-
-	if [[ $currentTime == $lastCheckTime && "$1" != "FORCE" ]]; then
-		logItem "Skip download"
-		rc=1		#  download already done today
-	else
-		rc=0
-	fi
-
-	logExit "$rc"
-	return $rc
 }
 
 function error() {
@@ -6062,7 +7150,7 @@ function masquerade() { # text
 	local e=${t: -1}
 
 	if (( $l < 8 )); then
-		local m="$(yes ${MASQUERADE_STRING:0:1} | head -n $(($l-2)) | tr -d "\n" )"
+		local m; m="$(yes ${MASQUERADE_STRING:0:1} | head -n $(($l-2)) | tr -d "\n" )"
 		echo "$s$m$e"
 	else
 		echo "$s$MASQUERADE_STRING$e$lm"
@@ -6117,57 +7205,51 @@ function uiInstall() {
 
 	calc_wt_size
 
-	local configFound=0
+	# keys of the menus on the first invocation, also for the questions below. The package created the config already
+	# on installation, so a missing config doesn't tell it's the first invocation
+	if [[ ! -f "$NAVIGATION_SHOWN_FILE" ]]; then
+		navigation_do
+		{ mkdir -p "$VAR_LIB_DIRECTORY" && touch "$NAVIGATION_SHOWN_FILE"; } &>>"$LOG_FILE"
+	fi
+
 	if isConfigInstalled; then
 		parseConfig
-		configFound=1
+		config_merge_check_do	# package may have been upgraded with apt without merging the config
 	fi
 
-	if isInternetAvailable; then
-		if existsLocalPropertiesFile; then
-			parsePropertiesFile "$LOCAL_PROPERTY_FILE"
-		else
-			downloadPropertiesFile_do
-			parsePropertiesFile "$LATEST_TEMP_PROPERTY_FILE"
-		fi
-	fi
-
-	parseCurrentVersions
-
-	if (( ! $configFound )); then
-		navigation_do
+	if isLegacyInstalled; then	# no updates without apt, offer the package right away
+		migrate_do
 	fi
 
 	while :; do
 
 		getMenuText $MENU_LANGUAGE m1
-		getMenuText $MENU_INSTALL m2
 		getMenuText $MENU_CONFIGURE m3
 		getMenuText $MENU_UNINSTALL m4
 		getMenuText $MENU_UPDATE m5
 		getMenuText $MENU_ABOUT m9
 
-		local f1="$(getMessageText $BUTTON_FINISH)"
-		local sel1="$(getMessageText $BUTTON_SELECT)"
+		local f1; f1="$(getMessageText $BUTTON_FINISH)"
+		local sel1; sel1="$(getMessageText $BUTTON_SELECT)"
 
 		local s1="${m1[0]}"
-		local s2="${m2[0]}"
 		local s3="${m3[0]}"
 		local s4="${m4[0]}"
 		local s5="${m5[0]}"
 		local s9="${m9[0]}"
 
-		local mx=( 	\
-			"${m1[@]}" \
-			"${m2[@]}" \
-			)
+		local mx=( "${m1[@]}" )
 
 		if isRaspiBackupInstalled; then
-			mx+=("${m3[@]}" "${m4[@]}")
+			mx+=("${m3[@]}")
 		fi
 
 		if isUpdatePossible; then
 			mx+=("${m5[@]}")
+		fi
+
+		if isRaspiBackupInstalled; then
+			mx+=("${m4[@]}")
 		fi
 
 		mx+=("${m9[@]}")
@@ -6182,21 +7264,22 @@ function uiInstall() {
 		elif [ $RET -eq 0 ]; then
 			logItem "$FUN"
 			case "$FUN" in
-				$s1) config_language_do
+				"$s1") config_language_do
 					local r=$?
 					logItem "rc: $r"
-					if (( $r )); then
-						if isConfigInstalled; then
-							config_update_do
-							parseConfig
-						fi
+					if (( r )) && isConfigInstalled; then	# language changed, save it in the configuration
+						# save only the language: changes of M2 the user didn't want to save are still in memory
+						local language="$CONFIG_LANGUAGE"
+						CONFIG_PARSED=0		# parseConfig reads the file only once
+						parseConfig
+						CONFIG_LANGUAGE="$language"
+						config_update_do
 					fi
 					;;
-				$s2) install_menu ;;
-				$s3) config_menu ;;
-				$s4) uninstall_menu ;;
-				$s5) update_menu ;;
-				$s9) about_do ;;
+				"$s3") config_menu ;;
+				"$s4") uninstall_do ;;
+				"$s5") update_menu ;;
+				"$s9") about_do ;;
 				\ *) : ;;
 				*) whiptail --msgbox "Programm error: unrecognized option $FUN" $ROWS_MENU $WINDOW_COLS 1 ;;
 			esac || whiptail --msgbox "There was an error running option $FUN" $ROWS_MENU $WINDOW_COLS 1
@@ -6212,33 +7295,87 @@ function unattendedInstall() {
 
 	logEntry
 
-	if (( MODE_INSTALL )); then
+	if (( PACKAGE_MODE )) && (( MODE_INSTALL )); then
+		echo "$(getMessageText $MSG_PACKAGE_ALREADY_INSTALLED "$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")")"
+		exit 1
+	fi
+
+	if (( MODE_MERGE )); then
+		if (( PACKAGE_MODE )); then
+			config_merge_package_execute
+		fi
+	elif (( MODE_REVERT_MIGRATION )); then
+		migration_revert_option_execute
+	elif (( MODE_FIX )); then
+		if (( ! PACKAGE_MODE )); then
+			writeToConsole $MSG_LEVEL_MINIMAL $MSG_PACKAGE_REQUIRED "-F"
+			exit 1
+		fi
 		check4InternetAvailable
-		code_download_execute
-		config_download_execute
+		package_fix_execute "$FIX_BRANCH"
+		config_merge_package_execute
+	elif (( MODE_REVERT || MODE_PRE_RELEASE || MODE_REVERT_PRE_RELEASE || MODE_VERSION )); then
+		if (( ! PACKAGE_MODE )); then
+			local option="-R"
+			(( MODE_PRE_RELEASE )) && option="-p"
+			(( MODE_REVERT_PRE_RELEASE )) && option="-S"
+			(( MODE_VERSION )) && option="-V"
+			writeToConsole $MSG_LEVEL_MINIMAL $MSG_PACKAGE_REQUIRED "$option"
+			exit 1
+		fi
+		check4InternetAvailable
+		if (( MODE_REVERT )); then
+			package_revert_execute
+		elif (( MODE_VERSION )); then
+			package_version_option_execute "$VERSION_TARGET"
+		elif (( MODE_PRE_RELEASE )); then
+			package_pre_release_execute
+		else
+			package_revert_pre_release_execute
+		fi
+		config_merge_package_execute
+	elif (( PACKAGE_MODE )) && (( MODE_UPDATE )); then
+		check4InternetAvailable
+		package_upgrade_execute
+		config_merge_package_execute
+	elif (( MODE_INSTALL || MODE_UPDATE )) && isLegacyInstalled; then	# keep config and timers of the installation without apt
+		check4InternetAvailable
+		migrate_execute
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_MIGRATION_FINISHED "$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+	elif (( MODE_INSTALL )); then
+		check4InternetAvailable
+		repository_add_execute
+		package_install_execute
 		config_update_execute
 		if (( $USE_SYSTEMD )); then
 			systemd_install_execute
 		else
 			cron_install_execute
 		fi
-		if (( MODE_EXTENSIONS )); then
-			extensions_install_execute
-		fi
 		writeToConsole $MSG_LEVEL_MINIMAL $MSG_INSTALLATION_FINISHED $RASPIBACKUP_NAME
-	elif (( MODE_UPDATE )); then
-		check4InternetAvailable
-		update_installer_execute
-	elif (( MODE_EXTENSIONS )); then
-		check4InternetAvailable
-		extensions_install_execute
+	elif (( MODE_UPDATE )); then	# neither the package nor an installation without apt
+		writeToConsole $MSG_NOT_INSTALLED "$RASPIBACKUP_NAME"
+		logExit
+		exit 1
 	else # uninstall
+		local additional
+		additional="$(uninstallAdditionalFiles)"
+		if [[ -n "$additional" ]]; then
+			writeToConsole $MSG_UNINSTALL_ALSO_DELETED "$additional"
+		fi
+		if ! askYesNo $MSG_QUESTION_UNINSTALL; then
+			logExit
+			exit 1
+		fi
 		extensions_uninstall_execute
 		systemd_uninstall_execute
 		cron_uninstall_execute
+		package_uninstall_execute
 		config_uninstall_execute
+		misc_uninstall_execute
 		uninstall_script_execute
 		uninstall_execute
+		repository_remove_execute
 	fi
 	logExit
 
@@ -6246,90 +7383,106 @@ function unattendedInstall() {
 
 function first_steps() {
 	logEntry
-	local a="$(getMessageText $MSG_FIRST_STEPS)"
-	local t=$(center $WINDOW_COLS_WIDE "$a")
-	local tt="$(getMessageText $TITLE_FIRST_STEPS)"
+	local a; a="$(getMessageText $MSG_FIRST_STEPS)"
+	local t; t=$(center $WINDOW_COLS_WIDE "$a")
+	local tt; tt="$(getMessageText $TITLE_FIRST_STEPS)"
 	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 	logExit
 }
 
 function show_help() {
 	echo $GIT_CODEVERSION
-	echo "$MYSELF ( -i [-e]? | -u | -U | -t [crond|systemd] )"
-	echo "-d: Install raspiBackup from <url>"
-	echo "-e: unattended (re)install of $RASPIBACKUP_NAME extensions"
-	echo "-i: unattended (re)install of $RASPIBACKUP_NAME"
+	# -f (ignored), -m (called by postinst), -s (menu without questions) and -t (timer) work, but aren't shown: only installation and versions
+	echo "$MYSELF [-y] ( -F <branch> | -i | -M | -p | -R | -S | -u | -U | -V <version> )"
+	echo "$MYSELF -h | --version"
+	echo "-p: unattended install or update of the most current pre-release (release candidate or beta) of $RASPIBACKUP_NAME newer than the latest release with apt. Asks before changing a held release"
+	echo "-F <branch>: unattended install of the newest fix of a fix branch for testing, e.g. -F m_972. It's held until it's reverted to the release with -R or updated to the release with the fix with -U"
+	echo "-i: unattended install of $RASPIBACKUP_NAME with apt"
 	echo "-h: display this help"
-	echo "-U: unattended update of $MYSELF"
-	echo "-u: unattended uninstall of $RASPIBACKUP_NAME"
-	echo "-t: use either crond or systemd for backup timer"
+	echo "-M: revert the migration of $RASPIBACKUP_NAME installed without apt to the Debian package $PACKAGE_NAME: removes the package, its apt repository and $MYSELF and restores the former installation with its configuration, extensions and timer. Asks before"
+	echo "-R: unattended revert of $RASPIBACKUP_NAME with apt to the previous release, which is held until it's updated with -U or the update menu. Asks before reverting a held release again"
+	echo "-S: unattended revert of a pre-release (release candidate or beta) of $RASPIBACKUP_NAME with apt to the current release. Asks before changing a held release"
+	echo "-U: unattended update of $RASPIBACKUP_NAME with apt, migrates an installation without apt to the Debian package $PACKAGE_NAME. Asks before updating a held release"
+	echo "    $RASPIBACKUP_NAME installed without apt is migrated to Debian package $PACKAGE_NAME, its configuration, extensions and timer are kept"
+	echo "-V <version>: unattended install of version <version> of $RASPIBACKUP_NAME with apt, e.g. -V 0.7.4 or -V 0.7.5-beta1. It's held unless it's the latest release or the latest pre-release newer than it, -U updates it. The update menu M3 (P5) lists the versions"
+	echo "-u: uninstall of $RASPIBACKUP_NAME with apt. Lists the files deleted in addition to the package, e.g. own extensions, and asks before"
+	echo "-y: answer the questions of the options with yes, e.g. for -u in scripts. Without -y and without a terminal they are answered with no"
+	echo "--version: display the version"
 }
 
-function askYesNo() { # message message_parms
+function askYesNo() { # messagenumber messageparms - asks on the console, default is no, true if answered with yes
 
-	local yes_no=$(getMessage $MSG_QUERY_CHARS_YES_NO)
-	local addtlMsg=0
+	local q; q="$(getMessageText "$@") $(getMessageText $MSG_QUERY_CHARS_YES_NO)"
+	local answer=""
 
-	if (( $# > 1 )); then
-		local m="$1"
-		shift
-		addtlMsg=1
-		local args="$@"
-	fi
-
-	local answer
-
-	if (( $addtlMsg )); then
-		noNL=1
-		writeToConsole $MSG_LEVEL_MINIMAL $m "$args" "$yes_no"
+	echo "MSG: $q" >>"$LOG_FILE"
+	if (( ASSUME_YES )); then
+		echo "$q $(getMessageText $MSG_ANSWER_CHARS_YES | cut -c1)"
+		answer="$(getMessageText $MSG_ANSWER_CHARS_YES)"
+	elif [[ -t 0 ]]; then
+		read -r -p "$q " answer
 	else
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_ARE_YOU_SURE "$yes_no"
+		echo "$q"	# no terminal to ask, e.g. called by cron, so answer no
 	fi
+	logItem "Answer: $answer"
 
-	if (( $NO_YES_QUESTION )); then
-		answer=$(getMessage $MSG_ANSWER_CHARS_YES)
-	else
-		read answer
-	fi
-
-	answer=${answer:0:1}	# first char only
-	answer=${answer:-"n"}	# set default no
-
-	local yes=$(getMessage $MSG_ANSWER_CHARS_YES)
-	if [[ ! $yes =~ $answer ]]; then
-		return 1
-	else
-		return 0
-	fi
+	answer="${answer:0:1}"
+	[[ -n "$answer" && "$(getMessageText $MSG_ANSWER_CHARS_YES)" == *"$answer"* ]]
 }
 
 CALLING_USER="$(findUser)"
 
 INVOCATIONPARMS=""			# save passed opts for logging
-invocationParms=()			# and restart
 for (( i=1; i<=$#; i++ )); do
 	p=${!i}
 	INVOCATIONPARMS="$INVOCATIONPARMS $p"
 done
 
-CLEANUP_LOG=0
 
 MODE_SILENT=0
 MODE_UNATTENDED=0
 MODE_UNINSTALL=0
 MODE_INSTALL=0
 MODE_UPDATE=0 # force install
-MODE_EXTENSIONS=0
+MODE_REVERT=0 # revert the package to the previous release and hold it
+MODE_REVERT_MIGRATION=0 # restore the installation without apt the package replaced
+MODE_VERSION=0 # install a version of the repository, held unless it's the latest release or beta
+VERSION_TARGET="" # version of option -V
+MODE_PRE_RELEASE=0 # install or update the most current pre-release of the package
+MODE_REVERT_PRE_RELEASE=0 # revert a beta of the package to the current release
+MODE_FIX=0 # install the newest fix of a branch for testing and hold it
+FIX_BRANCH=""
+MODE_MERGE=0 # merge the config template of the package into the config, called by postinst
 MODE_FORCE_TIMER=0 # flag that option -t was used to override default behavior
 
 USE_SYSTEMD=$SYSTEMD_DETECTED # use SYTEMD if detected
 
-UPDATE_POSSIBLE=-1 # -1 -> check whether update possible, 0 -> no, 1 -> yes
+
+# used by the maintainer scripts of the package: prints a message in the system language, nothing else is done.
+# Before the checks below, they write the log into the current directory, under dpkg that's /
+if (( ! INCLUDE_ONLY )) && [[ $1 == "--package-message" ]]; then
+	case "$2" in
+		installed) getMessageText $MSG_PACKAGE_INSTALLED ;;
+		updated) getMessageText $MSG_PACKAGE_UPDATED ;;
+		migrated) getMessageText $MSG_PACKAGE_MIGRATED "$3" ;;
+		*) exit 1 ;;
+	esac
+	exit 0
+fi
 
 CONFIG_PARSED=0
 
+PACKAGE_MODE=0
+if isPackageInstalled || isPackageConfiguring; then
+	PACKAGE_MODE=1
+fi
+
 if isCrontabConfigInstalled; then # use cron if already installed
 	USE_SYSTEMD=0
+fi
+
+if (( INCLUDE_ONLY )); then	# sourced by a test
+	return 0
 fi
 
 if [[ $1 == "--version" ]]; then
@@ -6337,40 +7490,52 @@ if [[ $1 == "--version" ]]; then
 	exit
 fi
 
-while getopts "t:h?usUeid:" opt; do
+ASSUME_YES=0 # -y answers questions of the options with yes
+
+while getopts "t:h?pfmMusSUiRyF:V:" opt; do
     case "$opt" in
 	 h|\?)
        show_help
        exit 0
        ;;
+    f) # ignored, kept for compatibility: the package index of the repository is updated on every call
+       ;;
     i) MODE_INSTALL=1
 		 MODE_UNATTENDED=1
        ;;
-    e) MODE_EXTENSIONS=1
-		 MODE_UNATTENDED=1
-		 ;;
     U) MODE_UPDATE=1
 		 MODE_UNATTENDED=1
 		 ;;
-    u) MODE_UNINSTALL=1
+    R) MODE_REVERT=1
 		 MODE_UNATTENDED=1
 		 ;;
+    p) MODE_PRE_RELEASE=1
+		 MODE_UNATTENDED=1
+		 ;;
+    S) MODE_REVERT_PRE_RELEASE=1
+		 MODE_UNATTENDED=1
+		 ;;
+    F) MODE_FIX=1
+		 FIX_BRANCH="$OPTARG"
+		 MODE_UNATTENDED=1
+		 ;;
+    V) MODE_VERSION=1
+		 VERSION_TARGET="$OPTARG"
+		 MODE_UNATTENDED=1
+		 ;;
+    m) MODE_MERGE=1
+		 MODE_UNATTENDED=1
+		 ;;
+    M) MODE_REVERT_MIGRATION=1
+		 MODE_UNATTENDED=1
+		 ;;
+    u) # shellcheck disable=SC2034 # -u is the else branch of unattendedInstall
+		 MODE_UNINSTALL=1
+		 MODE_UNATTENDED=1
+		 ;;
+    y) ASSUME_YES=1
+		 ;;
 	s) MODE_SILENT=1
-		;;
-	d) if [[ -z $OPTARG ]]; then		# reset downloadurl to default (github) with empty argument "" to -d
-			updateDownloadURLs "$DOWNLOAD_URL_PREFIX"
-			CONFIG_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX"
-		else		
-			updateDownloadURLs "$OPTARG" # use https://cdn.jsdelivr.net/gh/framps/raspiBackup@master/published for example in China
-			CONFIG_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX"
-		fi
-		if grep -q "DEFAULT_DOWNLOAD_URL=" "$CONFIG_ABS_FILE"; then
-			sed -i -E "s|^(#?\s?)?DEFAULT_DOWNLOAD_URL=.*$|DEFAULT_DOWNLOAD_URL=\"$CONFIG_DOWNLOAD_URL\"|" "$CONFIG_ABS_FILE"
-		else
-			echo "" >> "$CONFIG_ABS_FILE"
-			echo "# Use a different download URL for raspiBackup other than github, e.g. https://cdn.jsdelivr.net/gh/framps/raspiBackup@master/published for example in China" >> "$CONFIG_ABS_FILE"
-			echo "DEFAULT_DOWNLOAD_URL=\"$CONFIG_DOWNLOAD_URL\"" >> "$CONFIG_ABS_FILE"
-		fi
 		;;
 
 	 t) case $OPTARG in
@@ -6404,6 +7569,9 @@ fi
 trapWithArg cleanup SIGINT SIGTERM EXIT
 
 writeToConsole $MSG_VERSION "$GIT_CODEVERSION"
+
+# merge is called by postinst, maybe while raspiBackupConfig runs apt, so don't delete the log of that instance
+(( MODE_MERGE )) && LOG_FILE="/tmp/${MYNAME}_merge.log"
 
 rm $LOG_FILE &>/dev/null
 logItem "$GIT_CODEVERSION"

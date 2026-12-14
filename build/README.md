@@ -619,7 +619,7 @@ Take it from at least two places, e.g. this page and the website, and don't cont
 Don't trust the green *Verified* badge on GitHub: it is shown for any key added to the
 GitHub account and for commits made in the web interface (signed by GitHub's key).
 
-1. Get the key independent of GitHub, from the website of the maintainer or from keys.openpgp.org,
+1. Get the key independent of GitHub, from the website of framp or from keys.openpgp.org,
    and check its fingerprint:
 
    ```

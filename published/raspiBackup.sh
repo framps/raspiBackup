@@ -49,34 +49,15 @@ fi
 MYSELF="$(basename "$(test -L "$0" && readlink "$0" || echo "$0")")"					# use linked script name if the link is used
 MYNAME=${MYSELF%.*}
 RASPIBACKUP_ABS_LOCATION="$0"								# to invoke myself for clone
-VERSION="0.7.4.2"  									# -beta, -hotfix or -dev suffixes possible
+VERSION="0.7.4-m_972"   									# -beta, -hotfix or -dev suffixes possible
 VERSION_SCRIPT_CONFIG="0.1.11"           					# required config version for script
 
-VERSION_VARNAME="VERSION"									# has to match above var names
 VERSION_CONFIG_VARNAME="VERSION_.*CONF.*"					# used to lookup VERSION_CONFIG in config files
 
 BRANCH="${URLBRANCH:-master}"
 
-# Note: No debug stmts possible
-# Set the download URLs to either github or any other download location
-function updateDownloadURLs() { # url
-	DOWNLOAD_URL_PREFIX="${1%/}"
-	DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/raspiBackup.sh"
-	CONFIG_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/raspiBackup_\$lang\.conf" # used in eval for late binding of URLTAGRET
-	BETA_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/beta/raspiBackup.sh"
-	BETA_CONFIG_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/beta/raspiBackup_\$lang\.conf" # used in eval for late binding of URLTAGRET
-	PROPERTIES_DOWNLOAD_URL="$DOWNLOAD_URL_PREFIX${URLTARGET}/raspiBackup.properties"
-}
-
-# default, may be overwritten by config option DEFAULT_DOWNLOAD_URL
-
-DOWNLOAD_URL_SUFFIX="framps/raspiBackup/$BRANCH/published"
-GITHUB_DOWNLOAD_URL="https://raw.githubusercontent.com"
-DOWNLOAD_URL_PREFIX="$GITHUB_DOWNLOAD_URL/$DOWNLOAD_URL_SUFFIX"
-
-updateDownloadURLs "$DOWNLOAD_URL_PREFIX"
-
-VERSION_PAGE="https://github.com/framps/raspiBackup/releases"
+# standard download location
+MYHOMEURL="https://raw.githubusercontent.com/framps/raspiBackup/$BRANCH/published"
 
 if [[ -n $URLBRANCH ]]; then
 	echo "===> URLBRANCH: $URLBRANCH"
@@ -86,7 +67,7 @@ if [[ -n $URLTARGET ]]; then
 	echo "===> URLTARGET: $URLTARGET"
 	URLTARGET="/$URLTARGET"
 	# don't pollute github with test data
-	DOWNLOAD_URL_PREFIX="https://www.linux-tips-and-tricks.de/raspiBackup"
+	MYHOMEURL="https://www.linux-tips-and-tricks.de/raspiBackup"
 fi
 
 [ "$(kill -l | grep -c SIG)" -eq 0 ] && printf "\n\033[1;35m Don't call script with leading \"sh\"! \033[m\n\n"  >&2 && exit 255
@@ -110,19 +91,19 @@ if [[ -e /bin/grep ]]; then
 	export PATH="$PATH"
 fi
 
-IS_BETA=$(( ! $(grep -iqE "alpha|beta" <<< "$VERSION"; echo $?) ))
+IS_PRE_RELEASE=$(( ! $(grep -iqE "beta|-rc" <<< "$VERSION"; echo $?) ))	# all pre-releases, e.g. 0.7.5-beta1, 0.7.5-rc1
 IS_DEV=$(( ! $(grep -iq dev <<< "$VERSION"; echo $?) ))
 IS_HOTFIX=$(( ! $(grep -iqE "hotfix|-m_" <<< "$VERSION"; echo $?) ))
 
 # Expressions don't expand in single quotes, use double quotes for that.
 # shellcheck disable=SC2016
-GIT_DATE='2026-12-13 20:34:01 +0100'
+GIT_DATE='2026-12-14 22:33:55 +0100'
 GIT_DATE_ONLY=${GIT_DATE/: /}
-GIT_DATE_ONLY=$(cut -f 1 -d ' ' <<< "$GIT_DATE")
-GIT_TIME_ONLY=$(cut -f 2 -d ' ' <<< "$GIT_DATE" | sed 's/\$//')
+GIT_DATE_ONLY=$(cut -f 2 -d ' ' <<< "$GIT_DATE")
+GIT_TIME_ONLY=$(cut -f 3 -d ' ' <<< "$GIT_DATE")
 # Expressions don't expand in single quotes, use double quotes for that.
 # shellcheck disable=SC2016
-GIT_COMMIT='2b02fdc'
+GIT_COMMIT='738e137'
 GIT_COMMIT_ONLY=$(cut -f 2 -d ' ' <<< "$GIT_COMMIT" | sed 's/\$//')
 
 GIT_CODEVERSION="$MYSELF $VERSION, $GIT_DATE_ONLY/$GIT_TIME_ONLY - $GIT_COMMIT_ONLY"
@@ -145,15 +126,23 @@ DATE=$(date +%Y%m%d-%H%M%S)
 HOSTNAME=$(hostname)
 NL=$'\n'
 CURRENT_DIR=$(pwd)
-SCRIPT_DIR=$( cd "$( dirname "${BASH_SOURCE[0]}")"; pwd | xargs readlink -f)
 
 # Smileys used in eMail subject to notify about news/events
 
 SMILEY_WARNING="O.o"
 SMILEY_UPDATE_POSSIBLE=";-)"
-SMILEY_BETA_AVAILABLE=":-D"
+SMILEY_PRE_RELEASE_AVAILABLE=":-D"
 SMILEY_RESTORETEST_REQUIRED="8-)"
 SMILEY_VERSION_DEPRECATED=":-("
+
+# URLs and temp filenames used
+
+PROPERTIES_DOWNLOAD_URL="$MYHOMEURL${URLTARGET}/raspiBackup.properties"
+VERSION_PAGE="https://github.com/framps/raspiBackup/releases"
+
+# dd warning website
+#DD_WARNING_URL_DE="$MYHOMEURL/de/raspibackupcategorie/579-raspibackup-warum-sollte-man-dd-als-backupmethode-besser-nicht-benutzen/"
+#DD_WARNING_URL_EN="$MYHOMEURL/en/all-pages-about-raspibackup/581-raspibackup-why-shouldn-t-you-use-dd-as-backup-method/"
 
 CALLING_USER="$(findUser)"
 CALLING_HOME="$(eval echo "~${CALLING_USER}")"
@@ -163,8 +152,16 @@ LATEST_TEMP_PROPERTY_FILE="/tmp/$PROPERTY_FILE"
 VAR_LIB_DIRECTORY="/var/lib/$MYNAME"
 RESTORE_REMINDER_FILE="restore.reminder"
 REPORT_COUNTER_FILE="report.counter"
-UPDATE_REMINDER_FILE="update.reminder"
 UPDATE_REMINDER_MAX=3
+PACKAGE_UPDATE_REMINDER_FILE="package.reminder"			# version and count of the last reported package update
+PACKAGE_PRE_RELEASE_REMINDER_FILE="prerelease.reminder"	# version and count of the last pre-release reported to users of a release
+PACKAGE_INDEX_TIMESTAMP_FILE="package.index"				# time of the last refresh of the package index
+PACKAGE_INDEX_MAX_AGE=$(( 24*60*60 ))						# refresh the package index once a day
+PACKAGE_NAME="raspibackup"									# Debian package, updates are detected with apt if it's installed
+PACKAGE_SOURCES="/etc/apt/sources.list.d/${PACKAGE_NAME}.sources"
+PACKAGE_SUITE="stable"
+PACKAGE_PRE_RELEASE_SUITE="prerelease"
+PACKAGE_INSTALLER_URL="https://framps.github.io/raspiBackup/raspiBackupInstall.sh"	# migrates installations without apt to the Debian package
 VARS_FILE="/tmp/$MYNAME.vars"
 TEMPORARY_MOUNTPOINT_ROOT="/tmp/${MYNAME}_mnt"
 
@@ -316,7 +313,7 @@ EMOJI_OK="$(echo -ne "\xe2\x9c\x94\xef\xb8\x8f\x0a")"  # ✔️
 EMOJI_WARNING="$(echo -ne "\xe2\x9a\xa0\xef\xb8\x8f\x0a")"  # ⚠️
 EMOJI_FAILED="$(echo -ne "\xe2\x9d\x8c\x0a")" # ❌
 EMOJI_UPDATE_POSSIBLE="$(echo -ne "\xf0\x9f\x98\x89\x0a")" # 😉
-EMOJI_BETA_AVAILABLE="$(echo -ne "\xf0\x9f\x98\x83\x0a")" # 😃
+EMOJI_PRE_RELEASE_AVAILABLE="$(echo -ne "\xf0\x9f\x98\x83\x0a")" # 😃
 EMOJI_RESTORETEST_REQUIRED="$(echo -ne "\xf0\x9f\x94\x94\x0a")" # 🔔
 EMOJI_VERSION_DEPRECATED="$(echo -ne "\xf0\x9f\x92\x80\x0a")" # 💀
 
@@ -344,7 +341,7 @@ SLACK_EMOJI_OK=":white_check_mark:"  # ✔️
 SLACK_EMOJI_WARNING=":warning:"  # ⚠️
 SLACK_EMOJI_FAILED=":x:" # ❌
 SLACK_EMOJI_UPDATE_POSSIBLE=":smirk:" # 😉
-SLACK_EMOJI_BETA_AVAILABLE=":laughing:" # 😃
+SLACK_EMOJI_PRE_RELEASE_AVAILABLE=":laughing:" # 😃
 SLACK_EMOJI_RESTORETEST_REQUIRED=":bell:" # 🔔
 SLACK_EMOJI_VERSION_DEPRECATED=":skull:" # 💀
 
@@ -382,7 +379,7 @@ COLORING_MAIL="M"
 COLORING_VALID_OPTIONS="$COLORING_CONSOLE$COLORING_MAIL"
 
 NEWS_AVAILABLE=0
-BETA_AVAILABLE=0
+PRE_RELEASE_AVAILABLE=0
 FORCE_MESSAGE=0
 LOG_INDENT=0
 WARNING_MESSAGE_WRITTEN=0
@@ -396,16 +393,8 @@ SHARED_BOOT_DIRECTORY=0
 BOOT_TAR_EXT="tmg"
 BOOT_DD_EXT="img"
 
-CONFIG_DIR="/usr/local/etc"
-ORIG_CONFIG="$CONFIG_DIR/raspiBackup.conf"
-NEW_CONFIG="$CONFIG_DIR/raspiBackup.conf.new"
-MERGED_CONFIG="$CONFIG_DIR/raspiBackup.conf.merged"
-BACKUP_CONFIG="$CONFIG_DIR/raspiBackup.conf.bak"
-
 PERSISTENT_JOURNAL="var/log/journal"
 
-NEW_OPTION_TRAILER="# >>>>> NEW OPTION added in config version %s <<<<< "
-DELETED_OPTION_TRAILER="# >>>>> OPTION DELETED in config version %s <<<<< "
 
 TWO_TB=$((1024*1024*1024*1024*2))			# disks > 2TB reuquire gpt instead of mbr
 
@@ -426,7 +415,7 @@ declare -A REQUIRED_COMMANDS=( \
 		)
 
 declare -A REQUIRED_COMMANDS_BTRFS=( \
-	["btrfs"]="btrfs-tools"
+	["btrfs"]="btrfs-progs"
 )
 
 declare -A REQUIRED_COMMANDS_F2FS=( \
@@ -464,12 +453,12 @@ RC_MISSING_PARTITION=125
 #RC_INCOMPLETE_PARMS=127
 #RC_CONFIGVERSION_MISMATCH=128
 #RC_TELEGRAM_ERROR=129
-RC_FILE_OPERATION_ERROR=130
+#RC_FILE_OPERATION_ERROR=130
 RC_MOUNT_FAILED=131
 RC_UNSUPPORTED_ENVIRONMENT=132
 RC_RESTORE_EXTENSION_FAILS=133
 RC_BACKUP_EXTENSION_FAILS=134
-RC_DOWNLOAD_FAILED=135
+#RC_DOWNLOAD_FAILED=135
 RC_BACKUP_DIRNAME_ERROR=136
 RC_RESTORE_IMPOSSIBLE=137
 RC_INVALID_BOOTDEVICE=138
@@ -871,14 +860,6 @@ MSG_FR[$MSG_MAILPROGRAM_NOT_INSTALLED]="RBK0039E: Le programme de messagerie %s 
 MSG_ZH[$MSG_MAILPROGRAM_NOT_INSTALLED]="RBK0039E: 未安装用于发送邮件的邮件程序 %s"
 MSG_ES[$MSG_MAILPROGRAM_NOT_INSTALLED]="RBK0039E: El programa de correo %s para enviar correos no está instalado"
 MSG_IT[$MSG_MAILPROGRAM_NOT_INSTALLED]="RBK0039E: Il programma di posta %s per inviare eMail non è installato"
-MSG_INCOMPATIBLE_UPDATE=40
-MSG_EN[$MSG_INCOMPATIBLE_UPDATE]="RBK0040W: New version %s has some incompatibilities to previous versions. Please read %s and use option -S together with option -U to update script"
-MSG_DE[$MSG_INCOMPATIBLE_UPDATE]="RBK0040W: Die neue Version %s hat inkompatible Änderungen zu vorhergehenden Versionen. Bitte %s lesen und dann die Option -S zusammen mit -U benutzen um das Script zu updaten"
-MSG_FI[$MSG_INCOMPATIBLE_UPDATE]="RBK0040W: Uusi versio %s ei ole täysin yhteensopiva edellisen version kanssa. Ole hyvä ja lue %s ja käytä valintaa -S yhdessä valinnan -U kanssa päivittääksesi skriptin"
-MSG_FR[$MSG_INCOMPATIBLE_UPDATE]="RBK0040W: La nouvelle version %s présente des incompatibilités avec les versions précédentes. Veuillez lire %s et utiliser les options -S et -U pour mettre à jour le script"
-MSG_ZH[$MSG_INCOMPATIBLE_UPDATE]="RBK0040W: 新版本 %s 与之前的版本有不兼容的更改. 请阅读 %s, 然后同时使用选项 -S 和 -U 来更新脚本"
-MSG_ES[$MSG_INCOMPATIBLE_UPDATE]="RBK0040W: La nueva versión %s tiene algunas incompatibilidades con versiones anteriores. Lea %s y use la opción -S junto con la opción -U para actualizar el script"
-MSG_IT[$MSG_INCOMPATIBLE_UPDATE]="RBK0040W: La nuova versione %s presenta alcune incompatibilità con le versioni precedenti. Leggere %s e usare l'opzione -S insieme all'opzione -U per aggiornare lo script"
 MSG_TITLE_OK=41
 MSG_EN[$MSG_TITLE_OK]="%s: %s finished successfully"
 MSG_DE[$MSG_TITLE_OK]="%s: %s erfolgreich beendet"
@@ -1004,14 +985,6 @@ MSG_FR[$MSG_DEPLOYMENT_PARMS_ERROR]="RBK0056E: Paramètres de déploiement inval
 MSG_ZH[$MSG_DEPLOYMENT_PARMS_ERROR]="RBK0056E: 无效的部署参数. 要求的格式: <hostname>@<username>"
 MSG_ES[$MSG_DEPLOYMENT_PARMS_ERROR]="RBK0056E: Parámetros de despliegue incorrectos. Use <hostname>@<username>"
 MSG_IT[$MSG_DEPLOYMENT_PARMS_ERROR]="RBK0056E: Parametri di distribuzione errati. Usare <hostname>@<username>"
-MSG_DOWNLOADING=57
-MSG_EN[$MSG_DOWNLOADING]="RBK0057I: Downloading file %s from %s"
-MSG_DE[$MSG_DOWNLOADING]="RBK0057I: Datei %s wird von %s heruntergeladen"
-MSG_FI[$MSG_DOWNLOADING]="RBK0057I: Ladataan tiedostoa %s kohteesta %s"
-MSG_FR[$MSG_DOWNLOADING]="RBK0057I: Téléchargement du fichier %s depuis %s"
-MSG_ZH[$MSG_DOWNLOADING]="RBK0057I: 正在下载文件 %s, 来源 %s"
-MSG_ES[$MSG_DOWNLOADING]="RBK0057I: Descargando el archivo %s desde %s"
-MSG_IT[$MSG_DOWNLOADING]="RBK0057I: Download del file %s da %s"
 MSG_INVALID_MSG_LEVEL=58
 MSG_EN[$MSG_INVALID_MSG_LEVEL]="RBK0058E: Invalid parameter '%s' for option -m detected"
 MSG_DE[$MSG_INVALID_MSG_LEVEL]="RBK0058E: Ungültiger Parameter '%s' für Option -m eingegeben"
@@ -1121,30 +1094,6 @@ MSG_FR[$MSG_QUERY_CHARS_YES_NO]="o/N"
 MSG_ZH[$MSG_QUERY_CHARS_YES_NO]="y/N"
 MSG_ES[$MSG_QUERY_CHARS_YES_NO]="s/N"
 MSG_IT[$MSG_QUERY_CHARS_YES_NO]="s/N"
-MSG_SCRIPT_UPDATE_OK=72
-MSG_EN[$MSG_SCRIPT_UPDATE_OK]="RBK0072I: %s updated from version %s to version %s. Previous version saved as %s. Don't forget to test backup and restore with the new version now"
-MSG_DE[$MSG_SCRIPT_UPDATE_OK]="RBK0072I: %s von Version %s durch die aktuelle Version %s ersetzt. Die vorherige Version wurde als %s gesichert. Nicht vergessen den Backup und Restore mit der neuen Version zu testen"
-MSG_FI[$MSG_SCRIPT_UPDATE_OK]="RBK0072I: %s on päivitetty versiosta %s versioon %s. Edellinen versio on tallennettu nimellä %s. Muista testata varmuuskopiointi ja palautus uudella versiolla"
-MSG_FR[$MSG_SCRIPT_UPDATE_OK]="RBK0072I: %s mis à jour de la version %s à la version %s. La version précédente a été sauvée sous %s. N'oubliez pas de tester une sauvegarde suivie d'une restauration avec cette version"
-MSG_ZH[$MSG_SCRIPT_UPDATE_OK]="RBK0072I: %s 已从版本 %s 替换为当前版本 %s. 之前的版本已保存为 %s. 请不要忘记使用新版本测试备份和恢复"
-MSG_ES[$MSG_SCRIPT_UPDATE_OK]="RBK0072I: %s actualizado de la versión %s a la versión %s. La versión anterior se ha guardado como %s. No olvide probar ahora la copia de seguridad y la restauración con la nueva versión"
-MSG_IT[$MSG_SCRIPT_UPDATE_OK]="RBK0072I: %s aggiornato dalla versione %s alla versione %s. Versione precedente salvata come %s. Non dimenticare di testare ora backup e ripristino con la nuova versione"
-MSG_SCRIPT_UPDATE_NOT_NEEDED=73
-MSG_EN[$MSG_SCRIPT_UPDATE_NOT_NEEDED]="RBK0073I: %s already current with version %s"
-MSG_DE[$MSG_SCRIPT_UPDATE_NOT_NEEDED]="RBK0073I: %s bereits auf der aktuellen Version %s"
-MSG_FI[$MSG_SCRIPT_UPDATE_NOT_NEEDED]="RBK0073I: %s on jo ajantasalla version %s kanssa"
-MSG_FR[$MSG_SCRIPT_UPDATE_NOT_NEEDED]="RBK0073I: %s est déjà à jour avec la version %s"
-MSG_ZH[$MSG_SCRIPT_UPDATE_NOT_NEEDED]="RBK0073I: %s 已是当前版本 %s"
-MSG_ES[$MSG_SCRIPT_UPDATE_NOT_NEEDED]="RBK0073I: %s ya está actualizado con la versión %s"
-MSG_IT[$MSG_SCRIPT_UPDATE_NOT_NEEDED]="RBK0073I: %s è già aggiornato alla versione %s"
-MSG_SCRIPT_UPDATE_FAILED=74
-MSG_EN[$MSG_SCRIPT_UPDATE_FAILED]="RBK0074E: Failed to update %s"
-MSG_DE[$MSG_SCRIPT_UPDATE_FAILED]="RBK0074E: %s konnte nicht aktualisiert werden"
-MSG_FI[$MSG_SCRIPT_UPDATE_FAILED]="RBK0074E: %s päivitys epäonnistui"
-MSG_FR[$MSG_SCRIPT_UPDATE_FAILED]="RBK0074E: Échec de la mise à jour de %s"
-MSG_ZH[$MSG_SCRIPT_UPDATE_FAILED]="RBK0074E: 无法更新 %s"
-MSG_ES[$MSG_SCRIPT_UPDATE_FAILED]="RBK0074E: No se ha podido actualizar %s"
-MSG_IT[$MSG_SCRIPT_UPDATE_FAILED]="RBK0074E: Aggiornamento di %s non riuscito"
 MSG_LINK_BOOTPARTITIONFILES=75
 MSG_EN[$MSG_LINK_BOOTPARTITIONFILES]="RBK0075I: Using hardlinks to reuse bootpartition backups"
 MSG_DE[$MSG_LINK_BOOTPARTITIONFILES]="RBK0075I: Hardlinks werden genutzt um Bootpartitionsbackups wiederzuverwenden"
@@ -1186,13 +1135,13 @@ MSG_ZH[$MSG_UNKNOWN_BACKUPTYPE_FOR_ZIP]="RBK0079E: 备份类型 %s 不允许使�
 MSG_ES[$MSG_UNKNOWN_BACKUPTYPE_FOR_ZIP]="RBK0079E: La opción -z no está permitida con el tipo de copia de seguridad %s"
 MSG_IT[$MSG_UNKNOWN_BACKUPTYPE_FOR_ZIP]="RBK0079E: Opzione -z non consentita con il tipo di backup %s"
 MSG_NEW_VERSION_AVAILABLE=80
-MSG_EN[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE There is a new version %s of $MYNAME available for download. You are running version %s and now can use option -U to upgrade your local version"
-MSG_DE[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE Es gibt eine neue Version %s von $MYNAME zum downloaden. Die momentan benutzte Version ist %s und es kann mit der Option -U die lokale Version aktualisiert werden"
-MSG_FI[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE Uusi $MYNAME-versio %s on ladattavissa. Käytät versiota %s ja voit nyt päivittää paikallisen version valinnalla -U"
-MSG_FR[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE Une nouvelle version %s de $MYNAME est disponible en téléchargement. Vous exécutez la version %s et pouvez maintenant utiliser l'option -U pour la mettre à niveau"
-MSG_ZH[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE 有新版本 %s 的 $MYNAME 可供下载. 当前使用的版本是 %s, 可以使用选项 -U 更新本地版本"
-MSG_ES[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE Hay una nueva versión %s de $MYNAME disponible para descargar. Está usando la versión %s y ahora puede usar la opción -U para actualizar su versión local"
-MSG_IT[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE È disponibile per il download una nuova versione %s di $MYNAME. Si sta usando la versione %s e ora è possibile usare l'opzione -U per aggiornare la versione locale"
+MSG_EN[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE There is a new version %s of $MYNAME available. You are running version %s. Update it with 'sudo raspiBackupConfig -U' or in menu M3 (P1) of 'sudo raspiBackupConfig'"
+MSG_DE[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE Es gibt eine neue Version %s von $MYNAME. Die momentan benutzte Version ist %s. Aktualisiere sie mit 'sudo raspiBackupConfig -U' oder im Menü M3 (P1) von 'sudo raspiBackupConfig'"
+MSG_FI[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE Uusi versio %s kohteesta $MYNAME on saatavilla. Käytät versiota %s. Päivitä se komennolla 'sudo raspiBackupConfig -U' tai komennon 'sudo raspiBackupConfig' valikossa M3 (P1)"
+MSG_FR[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE Une nouvelle version %s de $MYNAME est disponible. Vous exécutez la version %s. Mettez-la à jour avec 'sudo raspiBackupConfig -U' ou dans le menu M3 (P1) de 'sudo raspiBackupConfig'"
+MSG_ZH[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE 有新版本 %s 的 $MYNAME 可用. 当前使用的版本是 %s. 请使用 'sudo raspiBackupConfig -U' 或在 'sudo raspiBackupConfig' 的菜单 M3 (P1) 中更新"
+MSG_ES[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE Hay una nueva versión %s de $MYNAME disponible. Está usando la versión %s. Actualícela con 'sudo raspiBackupConfig -U' o en el menú M3 (P1) de 'sudo raspiBackupConfig'"
+MSG_IT[$MSG_NEW_VERSION_AVAILABLE]="RBK0080I: $SMILEY_UPDATE_POSSIBLE È disponibile una nuova versione %s di $MYNAME. Si sta usando la versione %s. Aggiornarla con 'sudo raspiBackupConfig -U' o nel menu M3 (P1) di 'sudo raspiBackupConfig'"
 MSG_BACKUP_TARGET=81
 MSG_EN[$MSG_BACKUP_TARGET]="RBK0081I: Creating backup of type %s in %s"
 MSG_DE[$MSG_BACKUP_TARGET]="RBK0081I: Backup vom Typ %s wird in %s erstellt"
@@ -1475,62 +1424,6 @@ MSG_FR[$MSG_INCLUDED_CONFIG]="RBK0116I: Utilisation en cours du fichier de confi
 MSG_ZH[$MSG_INCLUDED_CONFIG]="RBK0116I: 使用配置文件 %s"
 MSG_ES[$MSG_INCLUDED_CONFIG]="RBK0116I: Usando el archivo de configuración %s"
 MSG_IT[$MSG_INCLUDED_CONFIG]="RBK0116I: Utilizzo del file di configurazione %s"
-MSG_CURRENT_SCRIPT_VERSION=117
-MSG_EN[$MSG_CURRENT_SCRIPT_VERSION]="RBK0117I: Current script version: %s"
-MSG_DE[$MSG_CURRENT_SCRIPT_VERSION]="RBK0117I: Aktuelle Scriptversion: %s"
-MSG_FI[$MSG_CURRENT_SCRIPT_VERSION]="RBK0117I: Nykyisen skriptin versio: %s"
-MSG_FR[$MSG_CURRENT_SCRIPT_VERSION]="RBK0117I: Version actuelle du script: %s"
-MSG_ZH[$MSG_CURRENT_SCRIPT_VERSION]="RBK0117I: 当前脚本版本: %s"
-MSG_ES[$MSG_CURRENT_SCRIPT_VERSION]="RBK0117I: Versión actual del script: %s"
-MSG_IT[$MSG_CURRENT_SCRIPT_VERSION]="RBK0117I: Versione attuale dello script: %s"
-MSG_AVAILABLE_VERSIONS_HEADER=118
-MSG_EN[$MSG_AVAILABLE_VERSIONS_HEADER]="RBK0118I: Available versions:"
-MSG_DE[$MSG_AVAILABLE_VERSIONS_HEADER]="RBK0118I: Verfügbare Scriptversionen:"
-MSG_FI[$MSG_AVAILABLE_VERSIONS_HEADER]="RBK0118I: Saatavilla olevat versiot:"
-MSG_FR[$MSG_AVAILABLE_VERSIONS_HEADER]="RBK0118I: Versions disponibles:"
-MSG_ZH[$MSG_AVAILABLE_VERSIONS_HEADER]="RBK0118I: 可用的脚本版本:"
-MSG_ES[$MSG_AVAILABLE_VERSIONS_HEADER]="RBK0118I: Versiones disponibles:"
-MSG_IT[$MSG_AVAILABLE_VERSIONS_HEADER]="RBK0118I: Versioni disponibili:"
-MSG_AVAILABLE_VERSIONS=119
-MSG_EN[$MSG_AVAILABLE_VERSIONS]="RBK0119I: %s: %s"
-MSG_DE[$MSG_AVAILABLE_VERSIONS]="RBK0119I: %s: %s"
-MSG_FI[$MSG_AVAILABLE_VERSIONS]="RBK0119I: %s: %s"
-MSG_FR[$MSG_AVAILABLE_VERSIONS]="RBK0119I: %s: %s"
-MSG_ZH[$MSG_AVAILABLE_VERSIONS]="RBK0119I: %s: %s"
-MSG_ES[$MSG_AVAILABLE_VERSIONS]="RBK0119I: %s: %s"
-MSG_IT[$MSG_AVAILABLE_VERSIONS]="RBK0119I: %s: %s"
-MSG_SAVING_ACTUAL_VERSION=120
-MSG_EN[$MSG_SAVING_ACTUAL_VERSION]="RBK0120I: Saving current version %s to %s"
-MSG_DE[$MSG_SAVING_ACTUAL_VERSION]="RBK0120I: Aktuelle Version %s wird in %s gesichert"
-MSG_FI[$MSG_SAVING_ACTUAL_VERSION]="RBK0120I: Tallennetaan nykyinen versio %s nimellä %s"
-MSG_FR[$MSG_SAVING_ACTUAL_VERSION]="RBK0120I: Enregistrement de la version actuelle %s dans %s"
-MSG_ZH[$MSG_SAVING_ACTUAL_VERSION]="RBK0120I: 正在将当前版本 %s 保存到 %s"
-MSG_ES[$MSG_SAVING_ACTUAL_VERSION]="RBK0120I: Guardando la versión actual %s en %s"
-MSG_IT[$MSG_SAVING_ACTUAL_VERSION]="RBK0120I: Salvataggio della versione attuale %s in %s"
-MSG_RESTORING_PREVIOUS_VERSION=121
-MSG_EN[$MSG_RESTORING_PREVIOUS_VERSION]="RBK0121I: Restoring previous version %s to %s"
-MSG_DE[$MSG_RESTORING_PREVIOUS_VERSION]="RBK0121I: Vorherige Version %s wird in %s wiederhergestellt"
-MSG_FI[$MSG_RESTORING_PREVIOUS_VERSION]="RBK0121I: Palautetaan edellinen versio %s nimellä %s"
-MSG_FR[$MSG_RESTORING_PREVIOUS_VERSION]="RBK0121I: Restauration de la version précédente %s vers %s"
-MSG_ZH[$MSG_RESTORING_PREVIOUS_VERSION]="RBK0121I: 正在将之前的版本 %s 恢复到 %s"
-MSG_ES[$MSG_RESTORING_PREVIOUS_VERSION]="RBK0121I: Restaurando la versión anterior %s en %s"
-MSG_IT[$MSG_RESTORING_PREVIOUS_VERSION]="RBK0121I: Ripristino della versione precedente %s in %s"
-MSG_SELECT_VERSION=122
-MSG_EN[$MSG_SELECT_VERSION]="RBK0122I: Select version to restore (%s-%s)"
-MSG_DE[$MSG_SELECT_VERSION]="RBK0122I: Auswahl der Version die wiederhergestellt werden soll (%s-%s)"
-MSG_FI[$MSG_SELECT_VERSION]="RBK0122I: Valitse palautettava versio (%s-%s)"
-MSG_FR[$MSG_SELECT_VERSION]="RBK0122I: Sélectionnez la version à restaurer (%s-%s)"
-MSG_ZH[$MSG_SELECT_VERSION]="RBK0122I: 选择要恢复的版本 (%s-%s)"
-MSG_ES[$MSG_SELECT_VERSION]="RBK0122I: Seleccione la versión que desea restaurar (%s-%s)"
-MSG_IT[$MSG_SELECT_VERSION]="RBK0122I: Selezionare la versione da ripristinare (%s-%s)"
-MSG_NO_PREVIOUS_VERSIONS_AVAILABLE=123
-MSG_EN[$MSG_NO_PREVIOUS_VERSIONS_AVAILABLE]="RBK0123E: No version to restore available"
-MSG_DE[$MSG_NO_PREVIOUS_VERSIONS_AVAILABLE]="RBK0123E: Keine Version zum Restore verfügbar"
-MSG_FI[$MSG_NO_PREVIOUS_VERSIONS_AVAILABLE]="RBK0123E: Ei aiempia versioita palautettavaksi"
-MSG_FR[$MSG_NO_PREVIOUS_VERSIONS_AVAILABLE]="RBK0123E: Aucune version à restaurer disponible"
-MSG_ZH[$MSG_NO_PREVIOUS_VERSIONS_AVAILABLE]="RBK0123E: 没有可恢复的版本"
-MSG_ES[$MSG_NO_PREVIOUS_VERSIONS_AVAILABLE]="RBK0123E: No hay ninguna versión disponible para restaurar"
-MSG_IT[$MSG_NO_PREVIOUS_VERSIONS_AVAILABLE]="RBK0123E: Nessuna versione disponibile da ripristinare"
 MSG_FAKE_MODE_ON=124
 MSG_EN[$MSG_FAKE_MODE_ON]="RBK0124W: Fake mode on"
 MSG_DE[$MSG_FAKE_MODE_ON]="RBK0124W: Simulationsmodus an"
@@ -1844,27 +1737,27 @@ MSG_FR[$MSG_HARDLINK_ERROR]="RBK0164E: Les liens physiques ne peuvent pas être 
 MSG_ZH[$MSG_HARDLINK_ERROR]="RBK0164E: 无法在 %s 上创建硬链接. RC %s"
 MSG_ES[$MSG_HARDLINK_ERROR]="RBK0164E: No se pueden crear enlaces duros en %s. RC %s"
 MSG_IT[$MSG_HARDLINK_ERROR]="RBK0164E: Impossibile creare hardlink su %s. RC %s"
-MSG_INTRO_BETA_MESSAGE=165
-MSG_EN[$MSG_INTRO_BETA_MESSAGE]="RBK0165W: =========> NOTE  <========= \
-${NL}!!! RBK0165W: This is a betaversion and should not be used in production. \
+MSG_INTRO_PRE_RELEASE_MESSAGE=165
+MSG_EN[$MSG_INTRO_PRE_RELEASE_MESSAGE]="RBK0165W: =========> NOTE  <========= \
+${NL}!!! RBK0165W: This is a pre-release and should not be used in production. \
 ${NL}!!! RBK0165W: =========> NOTE <========="
-MSG_DE[$MSG_INTRO_BETA_MESSAGE]="RBK0165W: =========> HINWEIS <========= \
-${NL}!!! RBK0165W: Dieses ist eine Betaversion welche nicht in Produktion benutzt werden sollte. \
+MSG_DE[$MSG_INTRO_PRE_RELEASE_MESSAGE]="RBK0165W: =========> HINWEIS <========= \
+${NL}!!! RBK0165W: Dieses ist eine Vorabversion welche nicht in Produktion benutzt werden sollte. \
 ${NL}!!! RBK0165W: =========> HINWEIS <========="
-MSG_FI[$MSG_INTRO_BETA_MESSAGE]="RBK0165W: =========> HUOM <========= \
-${NL}!!! RBK0165W: Tämä on betaversio, jota ei tule käyttää tuotannossa. \
+MSG_FI[$MSG_INTRO_PRE_RELEASE_MESSAGE]="RBK0165W: =========> HUOM <========= \
+${NL}!!! RBK0165W: Tämä on esijulkaisu, jota ei tule käyttää tuotannossa. \
 ${NL}!!! RBK0165W: =========> HUOM <========="
-MSG_FR[$MSG_INTRO_BETA_MESSAGE]="RBK0165W: =========> REMARQUE <========= \
-${NL}!!! RBK0165W: Ceci est une version bêta qui ne doit pas être utilisée en production. \
+MSG_FR[$MSG_INTRO_PRE_RELEASE_MESSAGE]="RBK0165W: =========> REMARQUE <========= \
+${NL}!!! RBK0165W: Ceci est une préversion qui ne doit pas être utilisée en production. \
 ${NL}!!! RBK0165W: =========> REMARQUE <========="
-MSG_ZH[$MSG_INTRO_BETA_MESSAGE]="RBK0165W: =========> 注意 <========= \
-${NL}!!! RBK0165W: 这是一个Beta版本, 不应在生产环境中使用. \
+MSG_ZH[$MSG_INTRO_PRE_RELEASE_MESSAGE]="RBK0165W: =========> 注意 <========= \
+${NL}!!! RBK0165W: 这是一个预发布版本, 不应在生产环境中使用. \
 ${NL}!!! RBK0165W: =========> 注意 <========="
-MSG_ES[$MSG_INTRO_BETA_MESSAGE]="RBK0165W: =========> NOTA  <========= \
-${NL}!!! RBK0165W: Esta es una versión beta y no debe usarse en producción. \
+MSG_ES[$MSG_INTRO_PRE_RELEASE_MESSAGE]="RBK0165W: =========> NOTA  <========= \
+${NL}!!! RBK0165W: Esta es una versión preliminar y no debe usarse en producción. \
 ${NL}!!! RBK0165W: =========> NOTA <========="
-MSG_IT[$MSG_INTRO_BETA_MESSAGE]="RBK0165W: =========> NOTA  <========= \
-${NL}!!! RBK0165W: Questa è una versione beta e non deve essere usata in produzione. \
+MSG_IT[$MSG_INTRO_PRE_RELEASE_MESSAGE]="RBK0165W: =========> NOTA  <========= \
+${NL}!!! RBK0165W: Questa è una versione preliminare e non deve essere usata in produzione. \
 ${NL}!!! RBK0165W: =========> NOTA <========="
 MSG_UMOUNT_ERROR=166
 MSG_EN[$MSG_UMOUNT_ERROR]="RBK0166E: Umount for %s failed. RC %s. Maybe mounted somewhere else?"
@@ -1882,14 +1775,14 @@ MSG_FR[$MSG_SENDING_EMAIL]="RBK0167I: Envoi d'un e-mail"
 MSG_ZH[$MSG_SENDING_EMAIL]="RBK0167I: 正在发送邮件"
 MSG_ES[$MSG_SENDING_EMAIL]="RBK0167I: Enviando correo electrónico"
 MSG_IT[$MSG_SENDING_EMAIL]="RBK0167I: Invio dell'email"
-MSG_BETAVERSION_AVAILABLE=168
-MSG_EN[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE $MYSELF beta version %s is available. Any help to test this beta is appreciated. Just upgrade to the new beta version with option -U. Restore to the previous version with option -V"
-MSG_DE[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE $MYSELF Beta Version %s ist verfügbar. Hilfe beim Testen dieser Beta ist sehr willkommen. Einfach auf die neue Beta Version mit der Option -U upgraden. Die vorhergehende Version kann mit der Option -V wiederhergestellt werden"
-MSG_FI[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE $MYSELF betaversio %s on saatavilla. Betatestaajien apua arvostetaan. Päivitä uuteen betaversioon valinnalla -U. Palaa edelliseen versioon valinnalla -V"
-MSG_FR[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE La version bêta %s de $MYSELF est disponible. Une aide pour tester cette version bêta est la bienvenue. Passez simplement à la nouvelle version bêta avec l'option -U. La version précédente peut être restaurée avec l'option -V"
-MSG_ZH[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE $MYSELF Beta版本 %s 已可用. 非常欢迎帮助测试此Beta版本. 只需使用选项 -U 升级到新的Beta版本. 可以使用选项 -V 恢复之前的版本"
-MSG_ES[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE La versión beta %s de $MYSELF está disponible. Cualquier ayuda para probar esta versión beta es bienvenida. Actualice a la nueva versión beta con la opción -U. Vuelva a la versión anterior con la opción -V"
-MSG_IT[$MSG_BETAVERSION_AVAILABLE]="RBK0168I: $SMILEY_BETA_AVAILABLE È disponibile la versione beta %s di $MYSELF. Qualsiasi aiuto per testare questa beta è benvenuto. Basta aggiornare alla nuova versione beta con l'opzione -U. Ripristinare la versione precedente con l'opzione -V"
+MSG_PRE_RELEASE_AVAILABLE=168
+MSG_EN[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE $MYSELF pre-release %s (beta or release candidate) is available. Any help to test this pre-release is appreciated. Install it with 'sudo raspiBackupConfig -p' or in menu M3 (P3) of 'sudo raspiBackupConfig'. Revert to the current release with 'sudo raspiBackupConfig -S' or in menu M3 (P4)"
+MSG_DE[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE $MYSELF Vorabversion %s (Beta oder Release Candidate) ist verfügbar. Hilfe beim Testen dieser Vorabversion ist sehr willkommen. Installiere sie mit 'sudo raspiBackupConfig -p' oder im Menü M3 (P3) von 'sudo raspiBackupConfig'. Zurück zum aktuellen Release geht es mit 'sudo raspiBackupConfig -S' oder im Menü M3 (P4)"
+MSG_FI[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE $MYSELF esijulkaisu %s (beta tai julkaisuehdokas) on saatavilla. Apua tämän esijulkaisun testaamisessa arvostetaan. Asenna se komennolla 'sudo raspiBackupConfig -p' tai komennon 'sudo raspiBackupConfig' valikossa M3 (P3). Palaa nykyiseen julkaisuun komennolla 'sudo raspiBackupConfig -S' tai valikossa M3 (P4)"
+MSG_FR[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE La préversion %s (bêta ou release candidate) de $MYSELF est disponible. Une aide pour tester cette préversion est la bienvenue. Installez-la avec 'sudo raspiBackupConfig -p' ou dans le menu M3 (P3) de 'sudo raspiBackupConfig'. Revenez à la version actuelle avec 'sudo raspiBackupConfig -S' ou dans le menu M3 (P4)"
+MSG_ZH[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE $MYSELF 预发布版本 %s (Beta 或候选发布版) 已可用. 非常欢迎帮助测试此预发布版本. 请使用 'sudo raspiBackupConfig -p' 或在 'sudo raspiBackupConfig' 的菜单 M3 (P3) 中安装. 可以使用 'sudo raspiBackupConfig -S' 或在菜单 M3 (P4) 中恢复到当前版本"
+MSG_ES[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE La versión preliminar %s (beta o release candidate) de $MYSELF está disponible. Cualquier ayuda para probar esta versión preliminar es bienvenida. Instálela con 'sudo raspiBackupConfig -p' o en el menú M3 (P3) de 'sudo raspiBackupConfig'. Vuelva a la versión actual con 'sudo raspiBackupConfig -S' o en el menú M3 (P4)"
+MSG_IT[$MSG_PRE_RELEASE_AVAILABLE]="RBK0168I: $SMILEY_PRE_RELEASE_AVAILABLE È disponibile la versione preliminare %s (beta o release candidate) di $MYSELF. Qualsiasi aiuto per testare questa versione preliminare è benvenuto. Installarla con 'sudo raspiBackupConfig -p' o nel menu M3 (P3) di 'sudo raspiBackupConfig'. Tornare alla versione attuale con 'sudo raspiBackupConfig -S' o nel menu M3 (P4)"
 MSG_ROOT_PARTITION_NOT_FOUND=169
 MSG_EN[$MSG_ROOT_PARTITION_NOT_FOUND]="RBK0169E: Target root partition %s does not exist"
 MSG_DE[$MSG_ROOT_PARTITION_NOT_FOUND]="RBK0169E: Ziel Rootpartition %s existiert nicht"
@@ -1952,14 +1845,6 @@ MSG_FR[$MSG_TOOL_ERROR_SKIP]="RBK0174I: L'erreur de l'outil de sauvegarde %s (%s
 MSG_ZH[$MSG_TOOL_ERROR_SKIP]="RBK0174I: 已忽略备份程序 %s 的错误 %s. 错误消息请查看日志文件"
 MSG_ES[$MSG_TOOL_ERROR_SKIP]="RBK0174I: Se ha ignorado el error de la herramienta de copia de seguridad %s: %s. Los mensajes de error se encuentran en el archivo de registro"
 MSG_IT[$MSG_TOOL_ERROR_SKIP]="RBK0174I: Strumento di backup %s: errore %s ignorato. Per i messaggi di errore vedere il file di log"
-MSG_SCRIPT_UPDATE_NOT_REQUIRED=175
-MSG_EN[$MSG_SCRIPT_UPDATE_NOT_REQUIRED]="RBK0175I: %s version %s is newer than version %s"
-MSG_DE[$MSG_SCRIPT_UPDATE_NOT_REQUIRED]="RBK0175I: %s Version %s ist aktueller als Version %s"
-MSG_FI[$MSG_SCRIPT_UPDATE_NOT_REQUIRED]="RBK0175I: %s:n versio %s on uudempi kuin versio %s"
-MSG_FR[$MSG_SCRIPT_UPDATE_NOT_REQUIRED]="RBK0175I: %s version %s est plus récente que la version %s"
-MSG_ZH[$MSG_SCRIPT_UPDATE_NOT_REQUIRED]="RBK0175I: %s 版本 %s 比版本 %s 更新"
-MSG_ES[$MSG_SCRIPT_UPDATE_NOT_REQUIRED]="RBK0175I: %s en la versión %s es más reciente que la versión %s"
-MSG_IT[$MSG_SCRIPT_UPDATE_NOT_REQUIRED]="RBK0175I: %s versione %s è più recente della versione %s"
 MSG_RSYNC_DOES_NOT_SUPPORT_PROGRESS=176
 MSG_EN[$MSG_RSYNC_DOES_NOT_SUPPORT_PROGRESS]="RBK0176E: rsync version %s doesn't support progress information"
 MSG_DE[$MSG_RSYNC_DOES_NOT_SUPPORT_PROGRESS]="RBK0176E: rsync Version %s unterstützt keine Fortschrittsanzeige"
@@ -2050,30 +1935,6 @@ MSG_FR[$MSG_DETAILED_ROOT_CHECKING]="RBK0187W: La partition Root %s sera vérifi
 MSG_ZH[$MSG_DETAILED_ROOT_CHECKING]="RBK0187W: 格式化root分区 %s 时将检查坏块. 这将需要较长时间. 请耐心等待"
 MSG_ES[$MSG_DETAILED_ROOT_CHECKING]="RBK0187W: Durante el formateo se comprobará si la partición root %s tiene bloques defectuosos. Esto tardará un poco. Tenga paciencia"
 MSG_IT[$MSG_DETAILED_ROOT_CHECKING]="RBK0187W: Durante la formattazione la partizione root %s verrà controllata per individuare blocchi danneggiati. Questo richiederà del tempo. Attendere prego"
-MSG_UPDATE_TO_BETA=188
-MSG_EN[$MSG_UPDATE_TO_BETA]="RBK0188I: There is a Beta version of $MYSELF available. Upgrading current version %s to %s"
-MSG_DE[$MSG_UPDATE_TO_BETA]="RBK0188I: Es ist eine Betaversion von $MYSELF verfügbar. Die momentane Version %s wird auf %s aktualisiert"
-MSG_FI[$MSG_UPDATE_TO_BETA]="RBK0188I: $MYSELF betaversio on saatavilla. Päivitetään nykyinen versio %s versioon %s"
-MSG_FR[$MSG_UPDATE_TO_BETA]="RBK0188I: Une version bêta de $MYSELF est disponible. Mise à niveau de la version actuelle %s vers %s"
-MSG_ZH[$MSG_UPDATE_TO_BETA]="RBK0188I: $MYSELF 有可用的Beta版本. 当前版本 %s 将更新到 %s"
-MSG_ES[$MSG_UPDATE_TO_BETA]="RBK0188I: Hay una versión beta de $MYSELF disponible. Actualizando la versión actual %s a %s"
-MSG_IT[$MSG_UPDATE_TO_BETA]="RBK0188I: È disponibile una versione beta di $MYSELF. Aggiornamento della versione attuale %s a %s"
-MSG_UPDATE_ABORTED=189
-MSG_EN[$MSG_UPDATE_ABORTED]="RBK0189I: Version upgrade aborted"
-MSG_DE[$MSG_UPDATE_ABORTED]="RBK0189I: Versionsupgrade abgebrochen"
-MSG_FI[$MSG_UPDATE_ABORTED]="RBK0189I: Versiopäivitys keskeytetty"
-MSG_FR[$MSG_UPDATE_ABORTED]="RBK0189I: Mise à niveau de version annulée"
-MSG_ZH[$MSG_UPDATE_ABORTED]="RBK0189I: 版本升级已中止"
-MSG_ES[$MSG_UPDATE_ABORTED]="RBK0189I: Actualización de versión cancelada"
-MSG_IT[$MSG_UPDATE_ABORTED]="RBK0189I: Aggiornamento della versione interrotto"
-MSG_UPDATE_TO_VERSION=190
-MSG_EN[$MSG_UPDATE_TO_VERSION]="RBK0190I: Upgrading $MYSELF from version %s to %s"
-MSG_DE[$MSG_UPDATE_TO_VERSION]="RBK0190I: $MYSELF wird von Version %s auf Version %s aktualisiert"
-MSG_FI[$MSG_UPDATE_TO_VERSION]="RBK0190I: Päivitetään $MYSELF versiosta %s versioon %s"
-MSG_FR[$MSG_UPDATE_TO_VERSION]="RBK0190I: Mise à niveau de $MYSELF de la version %s à la version %s"
-MSG_ZH[$MSG_UPDATE_TO_VERSION]="RBK0190I: $MYSELF 将从版本 %s 更新到版本 %s"
-MSG_ES[$MSG_UPDATE_TO_VERSION]="RBK0190I: Actualizando $MYSELF de la versión %s a %s"
-MSG_IT[$MSG_UPDATE_TO_VERSION]="RBK0190I: Aggiornamento di $MYSELF dalla versione %s a %s"
 MSG_ADJUSTING_DISABLED=191
 MSG_EN[$MSG_ADJUSTING_DISABLED]="RBK0191E: Target %s with %s is smaller than backup source with %s. root partition resizing is disabled"
 MSG_DE[$MSG_ADJUSTING_DISABLED]="RBK0191E: Ziel %s mit %s ist kleiner als die Backupquelle mit %s. Verkleinern der root Partition ist ausgeschaltet"
@@ -2120,14 +1981,6 @@ MSG_FR[$MSG_MISSING_PACKAGES]="RBK0194E: Paquets requis manquants. Installez-les
 MSG_ZH[$MSG_MISSING_PACKAGES]="RBK0194E: 未安装必需的软件包. 请使用 'sudo apt-get install %s' 安装"
 MSG_ES[$MSG_MISSING_PACKAGES]="RBK0194E: Faltan los paquetes necesarios. Instálelos con 'sudo apt-get install %s'"
 MSG_IT[$MSG_MISSING_PACKAGES]="RBK0194E: Pacchetti richiesti mancanti. Installarli con 'sudo apt-get install %s'"
-MSG_FORCE_UPDATE=195
-MSG_EN[$MSG_FORCE_UPDATE]="RBK0195I: Update $MYSELF to version %s"
-MSG_DE[$MSG_FORCE_UPDATE]="RBK0195I: $MYSELF auf %s aktualisieren"
-MSG_FI[$MSG_FORCE_UPDATE]="RBK0195I: Päivitä $MYSELF versioon %s"
-MSG_FR[$MSG_FORCE_UPDATE]="RBK0195I: Mettez à jour $MYSELF vers la version %s"
-MSG_ZH[$MSG_FORCE_UPDATE]="RBK0195I: 将 $MYSELF 更新到 %s"
-MSG_ES[$MSG_FORCE_UPDATE]="RBK0195I: Actualizar $MYSELF a la versión %s"
-MSG_IT[$MSG_FORCE_UPDATE]="RBK0195I: Aggiornamento di $MYSELF alla versione %s"
 #MSG_NO_HARDLINKS_USED=196
 #MSG_EN[$MSG_NO_HARDLINKS_USED]="RBK0196W: No hardlinks supported on %s"
 #MSG_DE[$MSG_NO_HARDLINKS_USED]="RBK0196W: %s unterstützt keine Hardlinks"
@@ -2435,120 +2288,16 @@ MSG_IT[$MSG_INVALID_TRUE_FALSE_OPTION]="RBK0235E: Rilevata opzione true/false %s
 #MSG_DE[$MSG_PARTITION_MODE_NO_LONGER_SUPPORTED]="RBK0236W: Partitionsorientierter Modus wird nicht mehr weiter gewartet und irgendwann in Zukunft nicht mehr verfügbar sein"
 #MSG_FI[$MSG_PARTITION_MODE_NO_LONGER_SUPPORTED]="RBK0236W: Osio-orientoitua varmuuskopiota ei enää tueta ja poistetaan kokonaan käytöstä tulevaisuudessa"
 #MSG_FR[$MSG_PARTITION_MODE_NO_LONGER_SUPPORTED]="RBK0236W: La sauvegarde orientée partition ne sera plus maintenue et sera désactivée quelque part dans le futur""
-MSG_UPDATE_TO_LATEST_BETA=237
-MSG_EN[$MSG_UPDATE_TO_LATEST_BETA]="RBK0237I: Upgrading current version %s to latest version"
-MSG_DE[$MSG_UPDATE_TO_LATEST_BETA]="RBK0237I: Die momentane Version %s wird auf die aktuellste Version aktualisiert"
-MSG_FI[$MSG_UPDATE_TO_LATEST_BETA]="RBK0237I: Päivitetään nykyinen versio %s viimeisimpään versioon"
-MSG_FR[$MSG_UPDATE_TO_LATEST_BETA]="RBK0237I: Mise à niveau de la version actuelle %s vers la dernière version"
-MSG_ZH[$MSG_UPDATE_TO_LATEST_BETA]="RBK0237I: 当前版本 %s 将更新到最新版本"
-MSG_ES[$MSG_UPDATE_TO_LATEST_BETA]="RBK0237I: Actualizando la versión actual %s a la última versión"
-MSG_IT[$MSG_UPDATE_TO_LATEST_BETA]="RBK0237I: Aggiornamento della versione attuale %s alla versione più recente"
 #MSG_JUST_TEXT=238
 #MSG_EN[$MSG_JUST_TEXT]="%s"
 #MSG_DE[$MSG_JUST_TEXT]="%s"
 #MSG_FI[$MSG_JUST_TEXT]="%s"
 #MSG_FR[$MSG_JUST_TEXT]="%s"
-MSG_DOWNLOAD_FAILED=239
-MSG_EN[$MSG_DOWNLOAD_FAILED]="RBK0239E: Download of %s failed. HTTP code: %s. RC: %s"
-MSG_DE[$MSG_DOWNLOAD_FAILED]="RBK0239E: %s kann nicht aus dem Netz geladen werden. HTTP code: %s. RC: %s"
-MSG_FI[$MSG_DOWNLOAD_FAILED]="RBK0239E: Kohteen %s lataus epäonnistui. HTTP-koodi: %s. RC: %s"
-MSG_FR[$MSG_DOWNLOAD_FAILED]="RBK0239E: Le téléchargement de %s a échoué. Code HTTP : %s. RC:%s"
-MSG_ZH[$MSG_DOWNLOAD_FAILED]="RBK0239E: 无法从网络下载 %s. HTTP code: %s. RC: %s"
-MSG_ES[$MSG_DOWNLOAD_FAILED]="RBK0239E: La descarga de %s ha fallado. Código HTTP: %s. RC: %s"
-MSG_IT[$MSG_DOWNLOAD_FAILED]="RBK0239E: Download di %s non riuscito. Codice HTTP: %s. RC: %s"
-MSG_SAVING_CURRENT_CONFIGURATION=240
-MSG_EN[$MSG_SAVING_CURRENT_CONFIGURATION]="RBK0240I: Saving current configuration %s to %s"
-MSG_DE[$MSG_SAVING_CURRENT_CONFIGURATION]="RBK0240I: Aktuelle Konfiguration %s wird in %s gesichert"
-MSG_FI[$MSG_SAVING_CURRENT_CONFIGURATION]="RBK0240I: Tallennetaan nykyiset asetukset %s kohteeseen %s"
-MSG_FR[$MSG_SAVING_CURRENT_CONFIGURATION]="RBK0240I: Enregistrement de la configuration actuelle %s dans %s"
-MSG_ZH[$MSG_SAVING_CURRENT_CONFIGURATION]="RBK0240I: 正在将当前配置 %s 保存到 %s"
-MSG_ES[$MSG_SAVING_CURRENT_CONFIGURATION]="RBK0240I: Guardando la configuración actual %s en %s"
-MSG_IT[$MSG_SAVING_CURRENT_CONFIGURATION]="RBK0240I: Salvataggio della configurazione attuale %s in %s"
-MSG_MERGING_VERSION=241
-MSG_EN[$MSG_MERGING_VERSION]="RBK0241I: Merging current configuration %s with new configuration %s into %s"
-MSG_DE[$MSG_MERGING_VERSION]="RBK0241I: Aktuelle Konfiguration %s wird mit der neuen Konfiguration %s in %s zusammengefügt"
-MSG_FI[$MSG_MERGING_VERSION]="RBK0241I: Yhdistetään nykyiset asetukset %s uusiin asetuksiin %s kohteeksi %s"
-MSG_FR[$MSG_MERGING_VERSION]="RBK0241I: La configuration actuelle %s sera fusionnée avec la nouvelle configuration %s dans %s"
-MSG_ZH[$MSG_MERGING_VERSION]="RBK0241I: 正在将当前配置 %s 与新配置 %s 合并到 %s"
-MSG_ES[$MSG_MERGING_VERSION]="RBK0241I: Fusionando la configuración actual %s con la nueva configuración %s en %s"
-MSG_IT[$MSG_MERGING_VERSION]="RBK0241I: Unione della configurazione attuale %s con la nuova configurazione %s in %s"
-MSG_MERGE_SUCCESSFULL=242
-MSG_EN[$MSG_MERGE_SUCCESSFULL]="RBK0242I: Configuration merge finished successfully but not activated."
-MSG_DE[$MSG_MERGE_SUCCESSFULL]="RBK0242I: Konfigurationszusammenfügung wurde erfolgreich beendet aber nicht aktiviert."
-MSG_FI[$MSG_MERGE_SUCCESSFULL]="RBK0242I: Asetukset yhdistetty onnistuneesti, mutta niitä ei ole aktivoitu."
-MSG_FR[$MSG_MERGE_SUCCESSFULL]="RBK0242I: La fusion de la configuration s'est terminée avec succès mais n'a pas été activée."
-MSG_ZH[$MSG_MERGE_SUCCESSFULL]="RBK0242I: 配置合并已成功完成, 但尚未激活."
-MSG_ES[$MSG_MERGE_SUCCESSFULL]="RBK0242I: La fusión de la configuración ha finalizado correctamente, pero no se ha activado."
-MSG_IT[$MSG_MERGE_SUCCESSFULL]="RBK0242I: Unione della configurazione completata con successo ma non attivata."
-MSG_COPIED_FILE=243
-MSG_EN[$MSG_COPIED_FILE]="RBK0243I: Merged configuration %s copied to %s and activated."
-MSG_DE[$MSG_COPIED_FILE]="RBK0243I: Zusammengefügte Konfiguration %s nach %s kopiert und aktiviert."
-MSG_FI[$MSG_COPIED_FILE]="RBK0243I: Yhdistetyt asetukset %s kopioitiin kohteeseen %s ja ne aktivoitiin."
-MSG_FR[$MSG_COPIED_FILE]="RBK0243I: Configuration fusionnée %s copiée dans %s et activée."
-MSG_ZH[$MSG_COPIED_FILE]="RBK0243I: 合并后的配置 %s 已复制到 %s 并已激活."
-MSG_ES[$MSG_COPIED_FILE]="RBK0243I: La configuración fusionada %s se ha copiado en %s y se ha activado."
-MSG_IT[$MSG_COPIED_FILE]="RBK0243I: Configurazione unita %s copiata in %s e attivata."
-MSG_UPDATE_CONFIG=244
-MSG_EN[$MSG_UPDATE_CONFIG]="RBK0244W: Backup current configuration in %s and activate updated configuration? %s "
-MSG_DE[$MSG_UPDATE_CONFIG]="RBK0244W: Soll die aktuelle Konfiguration in %s gesichert werden und die aktualisierte Konfiguration aktiviert werden? %s "
-MSG_FI[$MSG_UPDATE_CONFIG]="RBK0244W: Varmuuskopioidaanko nykyiset asetukset kohteeseen %s ja aktivoidaan päivitetyt asetukset? %s "
-MSG_FR[$MSG_UPDATE_CONFIG]="RBK0244W: Sauvegarder la configuration actuelle dans %s et activer la configuration mise à jour ? %s "
-MSG_ZH[$MSG_UPDATE_CONFIG]="RBK0244W: 是否将当前配置备份到 %s 并激活更新后的配置? %s "
-MSG_ES[$MSG_UPDATE_CONFIG]="RBK0244W: ¿Guardar una copia de la configuración actual en %s y activar la configuración actualizada? %s "
-MSG_IT[$MSG_UPDATE_CONFIG]="RBK0244W: Salvare la configurazione attuale in %s e attivare la configurazione aggiornata? %s "
-MSG_NO_CONFIGUPDATE_REQUIRED=245
-MSG_EN[$MSG_NO_CONFIGUPDATE_REQUIRED]="RBK0245I: Local configuration version v%s does not require an update."
-MSG_DE[$MSG_NO_CONFIGUPDATE_REQUIRED]="RBK0245I: Die lokale Konfigurationsversion v%s benötigt keine Aktualisierung."
-MSG_FI[$MSG_NO_CONFIGUPDATE_REQUIRED]="RBK0245I: Paikallinen asetustiedoston versio v%s ei vaadi päivitystä."
-MSG_FR[$MSG_NO_CONFIGUPDATE_REQUIRED]="RBK0245I: La version de configuration locale v%s ne nécessite pas de mise à jour."
-MSG_ZH[$MSG_NO_CONFIGUPDATE_REQUIRED]="RBK0245I: 本地配置版本 v%s 不需要更新."
-MSG_ES[$MSG_NO_CONFIGUPDATE_REQUIRED]="RBK0245I: La versión de configuración local v%s no requiere ninguna actualización."
-MSG_IT[$MSG_NO_CONFIGUPDATE_REQUIRED]="RBK0245I: La versione della configurazione locale v%s non richiede un aggiornamento."
 #MSG_CONFIG_VERSIONS=246
 #MSG_EN[$MSG_CONFIG_VERSIONS]="RBK0246I: Current configuration version: v%s. Required configuration version: v%s"
 #MSG_DE[$MSG_CONFIG_VERSIONS]="RBK0246I: Lokale Konfigurationsversion: v%s. Erforderliche Konfigurationsversion: v%s"
 #MSG_FI[$MSG_CONFIG_VERSIONS]="RBK0246I: Nykyisten asetusten versio: v%s. Vaaditaan versio v%s"
 #MSG_FR[$MSG_CONFIG_VERSIONS]="RBK0246I: Version de configuration actuelle : v%s. Version de configuration requise : v%s"
-MSG_ACTIVATE_CONFIG=247
-MSG_EN[$MSG_ACTIVATE_CONFIG]="RBK0247I: Now review %s and copy the configuration file to %s to finish the configuration update"
-MSG_DE[$MSG_ACTIVATE_CONFIG]="RBK0247I: Nun die zusammengefügte Konfigurationsdatei %s überprüfen und nach %s kopieren um den Konfigurationsupdate zu beenden"
-MSG_FI[$MSG_ACTIVATE_CONFIG]="RBK0247I: Tarkista %s ja kopioi asetustiedosto kohteeseen %s viimeistelläksesi asetusten päivitykset"
-MSG_FR[$MSG_ACTIVATE_CONFIG]="RBK0247I: Vérifiez maintenant le fichier de configuration fusionné %s et copiez-le dans %s pour terminer la mise à jour de la configuration"
-MSG_ZH[$MSG_ACTIVATE_CONFIG]="RBK0247I: 现在请检查合并后的配置文件 %s 并将其复制到 %s 以完成配置更新"
-MSG_ES[$MSG_ACTIVATE_CONFIG]="RBK0247I: Revise ahora %s y copie el archivo de configuración en %s para finalizar la actualización de la configuración"
-MSG_IT[$MSG_ACTIVATE_CONFIG]="RBK0247I: Ora controllare %s e copiare il file di configurazione in %s per completare l'aggiornamento della configurazione"
-MSG_ADDED_CONFIG_OPTION=248
-MSG_EN[$MSG_ADDED_CONFIG_OPTION]="RBK0248I: Added option %s=%s"
-MSG_DE[$MSG_ADDED_CONFIG_OPTION]="RBK0248I: Option %s=%s wurde zugefügt"
-MSG_FI[$MSG_ADDED_CONFIG_OPTION]="RBK0248I: Lisättiin valinta %s=%s"
-MSG_FR[$MSG_ADDED_CONFIG_OPTION]="RBK0248I: Ajout de l'option %s=%s"
-MSG_ZH[$MSG_ADDED_CONFIG_OPTION]="RBK0248I: 已添加选项 %s=%s"
-MSG_ES[$MSG_ADDED_CONFIG_OPTION]="RBK0248I: Opción añadida %s=%s"
-MSG_IT[$MSG_ADDED_CONFIG_OPTION]="RBK0248I: Aggiunta l'opzione %s=%s"
-MSG_DELETED_CONFIG_OPTION=249
-MSG_EN[$MSG_DELETED_CONFIG_OPTION]="RBK0249I: Deleted option %s=%s"
-MSG_DE[$MSG_DELETED_CONFIG_OPTION]="RBK0249I: Option %s=%s wurde gelöscht"
-MSG_FI[$MSG_DELETED_CONFIG_OPTION]="RBK0249I: Poistettiin valinta %s=%s"
-MSG_FR[$MSG_DELETED_CONFIG_OPTION]="RBK0249I: Option supprimée %s=%s"
-MSG_ZH[$MSG_DELETED_CONFIG_OPTION]="RBK0249I: 已删除选项 %s=%s"
-MSG_ES[$MSG_DELETED_CONFIG_OPTION]="RBK0249I: Opción borrada %s=%s"
-MSG_IT[$MSG_DELETED_CONFIG_OPTION]="RBK0249I: Eliminata l'opzione %s=%s"
-MSG_CONFIG_BACKUP_FAILED=250
-MSG_EN[$MSG_CONFIG_BACKUP_FAILED]="RBK0250E: Backup creation of %s failed"
-MSG_DE[$MSG_CONFIG_BACKUP_FAILED]="RBK0250E: Backuperstellung von %s fehlerhaft"
-MSG_FI[$MSG_CONFIG_BACKUP_FAILED]="RBK0250E: Varmuuskopion luonti kohteesta %s epäonnistui"
-MSG_FR[$MSG_CONFIG_BACKUP_FAILED]="RBK0250E: La création de la sauvegarde de %s a échoué"
-MSG_ZH[$MSG_CONFIG_BACKUP_FAILED]="RBK0250E: 创建 %s 的备份失败"
-MSG_ES[$MSG_CONFIG_BACKUP_FAILED]="RBK0250E: La creación de la copia de seguridad de %s ha fallado"
-MSG_IT[$MSG_CONFIG_BACKUP_FAILED]="RBK0250E: Creazione del backup di %s non riuscita"
-MSG_CHMOD_FAILED=251
-MSG_EN[$MSG_CHMOD_FAILED]="RBK0251E: chmod of %s failed"
-MSG_DE[$MSG_CHMOD_FAILED]="RBK0251E: chmod von %s nicht möglich"
-MSG_FI[$MSG_CHMOD_FAILED]="RBK0251E: Kohteen %s chmod epäonnistui"
-MSG_FR[$MSG_CHMOD_FAILED]="RBK0251E: chmod pour %s a échoué"
-MSG_ZH[$MSG_CHMOD_FAILED]="RBK0251E: 无法对 %s 执行chmod"
-MSG_ES[$MSG_CHMOD_FAILED]="RBK0251E: chmod de %s ha fallado"
-MSG_IT[$MSG_CHMOD_FAILED]="RBK0251E: chmod di %s non riuscito"
 MSG_EMAIL_COLORING_NOT_SUPPORTED=252
 MSG_EN[$MSG_EMAIL_COLORING_NOT_SUPPORTED]="RBK0252E: Invalid eMail coloring %s. Using $EMAIL_COLORING_SUBJECT. Supported are %s"
 MSG_DE[$MSG_EMAIL_COLORING_NOT_SUPPORTED]="RBK0252E: Ungültige eMail Färbung %s. Benutze $EMAIL_COLORING_SUBJECT. Unterstützt sind %s"
@@ -2889,14 +2638,6 @@ MSG_FR[$MSG_NO_PARTUUID_SYNCHRONIZED]="RBK0293W: Aucune PARTUUID mise à jour da
 MSG_ZH[$MSG_NO_PARTUUID_SYNCHRONIZED]="RBK0293W: 无法在 %s 中为 %s 更新PARTUUID. 备份可能无法正确启动"
 MSG_ES[$MSG_NO_PARTUUID_SYNCHRONIZED]="RBK0293W: No se ha actualizado ninguna PARTUUID en %s para %s. Es posible que la copia de seguridad no arranque correctamente"
 MSG_IT[$MSG_NO_PARTUUID_SYNCHRONIZED]="RBK0293W: Nessun PARTUUID aggiornato in %s per %s. Il backup potrebbe non avviarsi correttamente"
-MSG_CURRENT_CONFIGURATION_UPDATE_REQUIRED=294
-MSG_EN[$MSG_CURRENT_CONFIGURATION_UPDATE_REQUIRED]="RBK0294I: Current configuration version %s has to be be updated to %s"
-MSG_DE[$MSG_CURRENT_CONFIGURATION_UPDATE_REQUIRED]="RBK0294I: Aktuelle Konfigurationsversion %s muss auf Version %s upgraded werden"
-MSG_FI[$MSG_CURRENT_CONFIGURATION_UPDATE_REQUIRED]="RBK0294I: Nykyinen asetusversio %s on päivitettävä versioon %s"
-MSG_FR[$MSG_CURRENT_CONFIGURATION_UPDATE_REQUIRED]="RBK0294I: La version de configuration actuelle %s doit être mise à jour vers %s"
-MSG_ZH[$MSG_CURRENT_CONFIGURATION_UPDATE_REQUIRED]="RBK0294I: 当前配置版本 %s 必须升级到版本 %s"
-MSG_ES[$MSG_CURRENT_CONFIGURATION_UPDATE_REQUIRED]="RBK0294I: La versión de configuración actual %s debe actualizarse a %s"
-MSG_IT[$MSG_CURRENT_CONFIGURATION_UPDATE_REQUIRED]="RBK0294I: La versione attuale della configurazione %s deve essere aggiornata a %s"
 MSG_SYNC=295
 MSG_EN[$MSG_SYNC]="RBK0295I: Synchronizing %s"
 MSG_DE[$MSG_SYNC]="RBK0295I: %s wird synchronisiert"
@@ -3339,8 +3080,6 @@ MSG_EN[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: Configured PARTUUID %s does not 
 #shellcheck disable=SC2034
 MSG_DE[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: Konfigurierte PARTUUID %s stimmt mit keiner PARTUUID von %s überein"
 #shellcheck disable=SC2034
-MSG_DE[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: Konfigurierte PARTUUID %s stimmt mit keiner PARTUUID von %s überein"
-#shellcheck disable=SC2034
 MSG_FI[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: Määritetty PARTUUID %s ei vastaa mitään laitteen %s PARTUUID:ta"
 #shellcheck disable=SC2034
 MSG_FR[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: La PARTUUID configurée %s ne correspond à aucune PARTUUID de %s"
@@ -3350,6 +3089,63 @@ MSG_ZH[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: 配置的PARTUUID %s 与 %s 的�
 MSG_ES[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: La PARTUUID configurada %s no coincide con ninguna PARTUUID de %s"
 #shellcheck disable=SC2034
 MSG_IT[$MSG_CLONE_NO_PARTUUID_MATCH]="RBK0364E: Il PARTUUID configurato %s non corrisponde a nessun PARTUUID di %s"
+MSG_OPTION_NO_LONGER_SUPPORTED=365
+MSG_EN[$MSG_OPTION_NO_LONGER_SUPPORTED]="RBK0365E: Option %s is no longer supported. Use 'sudo raspiBackupConfig' to update $MYNAME and its configuration"
+#shellcheck disable=SC2034
+MSG_DE[$MSG_OPTION_NO_LONGER_SUPPORTED]="RBK0365E: Option %s wird nicht mehr unterstützt. Mit 'sudo raspiBackupConfig' werden $MYNAME und seine Konfiguration aktualisiert"
+#shellcheck disable=SC2034
+MSG_FI[$MSG_OPTION_NO_LONGER_SUPPORTED]="RBK0365E: Valitsinta %s ei enää tueta. Päivitä $MYNAME ja sen asetukset komennolla 'sudo raspiBackupConfig'"
+#shellcheck disable=SC2034
+MSG_FR[$MSG_OPTION_NO_LONGER_SUPPORTED]="RBK0365E: L'option %s n'est plus prise en charge. Utilisez 'sudo raspiBackupConfig' pour mettre à jour $MYNAME et sa configuration"
+#shellcheck disable=SC2034
+MSG_ZH[$MSG_OPTION_NO_LONGER_SUPPORTED]="RBK0365E: 选项 %s 已不再支持. 请使用 'sudo raspiBackupConfig' 更新 $MYNAME 及其配置"
+#shellcheck disable=SC2034
+MSG_ES[$MSG_OPTION_NO_LONGER_SUPPORTED]="RBK0365E: La opción %s ya no está soportada. Use 'sudo raspiBackupConfig' para actualizar $MYNAME y su configuración"
+#shellcheck disable=SC2034
+MSG_IT[$MSG_OPTION_NO_LONGER_SUPPORTED]="RBK0365E: L'opzione %s non è più supportata. Usare 'sudo raspiBackupConfig' per aggiornare $MYNAME e la sua configurazione"
+MSG_NEW_PACKAGE_VERSION_INSTALL=366
+MSG_EN[$MSG_NEW_PACKAGE_VERSION_INSTALL]="RBK0366I: $SMILEY_UPDATE_POSSIBLE There is a new version %s of $MYNAME available. You are running version %s, which isn't updated automatically. Install the new version with 'sudo raspiBackupConfig -U' or in menu M3 (P1) of 'sudo raspiBackupConfig'"
+#shellcheck disable=SC2034
+MSG_DE[$MSG_NEW_PACKAGE_VERSION_INSTALL]="RBK0366I: $SMILEY_UPDATE_POSSIBLE Es gibt eine neue Version %s von $MYNAME. Die momentan benutzte Version %s wird nicht automatisch aktualisiert. Installiere die neue Version mit 'sudo raspiBackupConfig -U' oder im Menü M3 (P1) von 'sudo raspiBackupConfig'"
+#shellcheck disable=SC2034
+MSG_FI[$MSG_NEW_PACKAGE_VERSION_INSTALL]="RBK0366I: $SMILEY_UPDATE_POSSIBLE Uusi versio %s kohteesta $MYNAME on saatavilla. Käyttämääsi versiota %s ei päivitetä automaattisesti. Asenna uusi versio komennolla 'sudo raspiBackupConfig -U' tai komennon 'sudo raspiBackupConfig' valikossa M3 (P1)"
+#shellcheck disable=SC2034
+MSG_FR[$MSG_NEW_PACKAGE_VERSION_INSTALL]="RBK0366I: $SMILEY_UPDATE_POSSIBLE Une nouvelle version %s de $MYNAME est disponible. La version %s que vous exécutez n'est pas mise à jour automatiquement. Installez la nouvelle version avec 'sudo raspiBackupConfig -U' ou dans le menu M3 (P1) de 'sudo raspiBackupConfig'"
+#shellcheck disable=SC2034
+MSG_ZH[$MSG_NEW_PACKAGE_VERSION_INSTALL]="RBK0366I: $SMILEY_UPDATE_POSSIBLE 有新版本 %s 的 $MYNAME 可用. 当前使用的版本 %s 不会自动更新. 请使用 'sudo raspiBackupConfig -U' 或在 'sudo raspiBackupConfig' 的菜单 M3 (P1) 中安装新版本"
+#shellcheck disable=SC2034
+MSG_ES[$MSG_NEW_PACKAGE_VERSION_INSTALL]="RBK0366I: $SMILEY_UPDATE_POSSIBLE Hay una nueva versión %s de $MYNAME disponible. La versión %s que está usando no se actualiza automáticamente. Instale la nueva versión con 'sudo raspiBackupConfig -U' o en el menú M3 (P1) de 'sudo raspiBackupConfig'"
+#shellcheck disable=SC2034
+MSG_IT[$MSG_NEW_PACKAGE_VERSION_INSTALL]="RBK0366I: $SMILEY_UPDATE_POSSIBLE È disponibile una nuova versione %s di $MYNAME. La versione %s in uso non viene aggiornata automaticamente. Installare la nuova versione con 'sudo raspiBackupConfig -U' o nel menu M3 (P1) di 'sudo raspiBackupConfig'"
+MSG_MIGRATE_TO_PACKAGE=367
+MSG_EN[$MSG_MIGRATE_TO_PACKAGE]="RBK0367W: $SMILEY_UPDATE_POSSIBLE $MYNAME isn't installed as Debian package and doesn't get any updates. Migrate to the Debian package with 'curl -fsSLO $PACKAGE_INSTALLER_URL && bash ${PACKAGE_INSTALLER_URL##*/}'. The configuration and the backup timer are kept"
+#shellcheck disable=SC2034
+MSG_DE[$MSG_MIGRATE_TO_PACKAGE]="RBK0367W: $SMILEY_UPDATE_POSSIBLE $MYNAME ist nicht als Debian Paket installiert und erhält keine Aktualisierungen. Mit 'curl -fsSLO $PACKAGE_INSTALLER_URL && bash ${PACKAGE_INSTALLER_URL##*/}' wird auf das Debian Paket umgestellt. Die Konfiguration und der Backup Timer bleiben erhalten"
+#shellcheck disable=SC2034
+MSG_FI[$MSG_MIGRATE_TO_PACKAGE]="RBK0367W: $SMILEY_UPDATE_POSSIBLE $MYNAME ei ole asennettu Debian-pakettina eikä saa päivityksiä. Siirry Debian-pakettiin komennolla 'curl -fsSLO $PACKAGE_INSTALLER_URL && bash ${PACKAGE_INSTALLER_URL##*/}'. Asetukset ja varmuuskopioinnin ajastin säilyvät"
+#shellcheck disable=SC2034
+MSG_FR[$MSG_MIGRATE_TO_PACKAGE]="RBK0367W: $SMILEY_UPDATE_POSSIBLE $MYNAME n'est pas installé en tant que paquet Debian et ne reçoit aucune mise à jour. Passez au paquet Debian avec 'curl -fsSLO $PACKAGE_INSTALLER_URL && bash ${PACKAGE_INSTALLER_URL##*/}'. La configuration et le minuteur de sauvegarde sont conservés"
+#shellcheck disable=SC2034
+MSG_ZH[$MSG_MIGRATE_TO_PACKAGE]="RBK0367W: $SMILEY_UPDATE_POSSIBLE $MYNAME 未作为Debian软件包安装, 不会获得任何更新. 请使用 'curl -fsSLO $PACKAGE_INSTALLER_URL && bash ${PACKAGE_INSTALLER_URL##*/}' 迁移到Debian软件包. 配置和备份定时器将被保留"
+#shellcheck disable=SC2034
+MSG_ES[$MSG_MIGRATE_TO_PACKAGE]="RBK0367W: $SMILEY_UPDATE_POSSIBLE $MYNAME no está instalado como paquete Debian y no recibe actualizaciones. Migre al paquete Debian con 'curl -fsSLO $PACKAGE_INSTALLER_URL && bash ${PACKAGE_INSTALLER_URL##*/}'. La configuración y el temporizador de copia de seguridad se conservan"
+#shellcheck disable=SC2034
+MSG_IT[$MSG_MIGRATE_TO_PACKAGE]="RBK0367W: $SMILEY_UPDATE_POSSIBLE $MYNAME non è installato come pacchetto Debian e non riceve aggiornamenti. Migrare al pacchetto Debian con 'curl -fsSLO $PACKAGE_INSTALLER_URL && bash ${PACKAGE_INSTALLER_URL##*/}'. La configurazione e il timer del backup vengono mantenuti"
+MSG_DEPRECATED_REVERT=368
+MSG_EN[$MSG_DEPRECATED_REVERT]="RBK0368I: There is no version of $MYNAME without this bug yet. Revert to version %s with 'sudo raspiBackupConfig %s' or in menu M3 (%s) of 'sudo raspiBackupConfig'"
+#shellcheck disable=SC2034
+MSG_DE[$MSG_DEPRECATED_REVERT]="RBK0368I: Es gibt noch keine Version von $MYNAME ohne diesen Fehler. Gehe mit 'sudo raspiBackupConfig %2' oder im Menü M3 (%3) von 'sudo raspiBackupConfig' auf Version %1 zurück"
+#shellcheck disable=SC2034
+MSG_FI[$MSG_DEPRECATED_REVERT]="RBK0368I: Kohteesta $MYNAME ei ole vielä versiota ilman tätä virhettä. Palaa versioon %1 komennolla 'sudo raspiBackupConfig %2' tai komennon 'sudo raspiBackupConfig' valikossa M3 (%3)"
+#shellcheck disable=SC2034
+MSG_FR[$MSG_DEPRECATED_REVERT]="RBK0368I: Il n'existe pas encore de version de $MYNAME sans ce bogue. Revenez à la version %1 avec 'sudo raspiBackupConfig %2' ou dans le menu M3 (%3) de 'sudo raspiBackupConfig'"
+#shellcheck disable=SC2034
+MSG_ZH[$MSG_DEPRECATED_REVERT]="RBK0368I: 目前还没有不含此错误的 $MYNAME 版本. 请使用 'sudo raspiBackupConfig %2' 或在 'sudo raspiBackupConfig' 的菜单 M3 (%3) 中恢复到版本 %1"
+#shellcheck disable=SC2034
+MSG_ES[$MSG_DEPRECATED_REVERT]="RBK0368I: Todavía no hay ninguna versión de $MYNAME sin este error. Vuelva a la versión %1 con 'sudo raspiBackupConfig %2' o en el menú M3 (%3) de 'sudo raspiBackupConfig'"
+#shellcheck disable=SC2034
+MSG_IT[$MSG_DEPRECATED_REVERT]="RBK0368I: Non esiste ancora una versione di $MYNAME senza questo errore. Tornare alla versione %1 con 'sudo raspiBackupConfig %2' o nel menu M3 (%3) di 'sudo raspiBackupConfig'"
+
 
 declare -A MSG_HEADER=( ['I']="---" ['W']="!!!" ['E']="???" )
 
@@ -3898,55 +3694,6 @@ function isSupportedEnvironment() {
 	logExit $rc
 	return $rc
 
-}
-
-# Create a backupfile FILE.bak from FILE. If this file already exists rename this file to FILE.n.bak when n is next backup number
-# return filename created and error if a backup file cannot be created
-function createBackupVersion() { # file
-
-	logEntry
-
-	local file="$1"
-	local rc
-
-	if [[ ! -f "$file" ]]; then
-		logExit 1
-		return 1
-	fi
-
-	if [[ -f "$file.bak" ]]; then												# .bak exists already
-		local versions
-
-		# Double quote to prevent globbing and word splitting.
-		# shellcheck disable=SC2086
-		versions="$(ls $file\.*\.bak -1 2>/dev/null)"
-
-		if [[ -z $versions ]]; then												# no backup version detected
-			versionNumber=1															# start with version 1
-		else
-			local last lastFile lastVersionNumber
-			last="$(tail -n 1 <<< "$versions")" 								# extract highest version number
-			lastFile="$(basename "$last")"
-			lastVersionNumber="$(sed -E 's/.*([0-9]+)\.bak$/\1/' <<< $lastFile )"
-			(( versionNumber = lastVersionNumber+1 ))							# use next version number
-		fi
-
-		local backupFile="$file.${versionNumber}.bak"
-		logItem "Create version $backupFile"
-
-		if ! mv "$file.bak" "$backupFile"; then
-			logExit 1
-			return 1
-		fi
-	fi
-
-	cp -a "$file" "$file.bak"
-	rc=$?
-
-	echo "$file.bak"
-
-	logExit "rc: $rc - $file.bak"
-	return $rc	# return status of cp command
 }
 
 # Borrowed from http://unix.stackexchange.com/questions/44040/a-standard-tool-to-convert-a-byte-count-into-human-kib-mib-etc-like-du-ls1
@@ -4643,37 +4390,9 @@ function dynamic_mount() { # mountpoint
 
 }
 
-function isUpdatePossible() {
+function downloadPropertiesFile() {
 
 	logEntry
-
-	local versions version_rc latestVersion newVersion oldVersion
-
-	# Prefer mapfile or read -a to split command output (or quote to avoid splitting).
-	#shellcheck disable=SC2207
-	versions=( $(isNewVersionAvailable) )
-	version_rc=$?
-	if [[ $version_rc == 0 ]]; then			# new version available
-		if updateUpdateReminder; then		# update message counter still not zero
-			NEWS_AVAILABLE=1
-			UPDATE_POSSIBLE=1
-			FORCE_MESSAGE=1
-			latestVersion="${versions[0]}"
-			newVersion="${versions[1]}"
-			oldVersion="${versions[2]}"
-
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_NEW_VERSION_AVAILABLE "$newVersion" "$oldVersion"
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_VISIT_VERSION_HISTORY_PAGE "$(getMessage $MSG_VERSION_HISTORY_PAGE)"
-		fi
-	fi
-
-	logExit
-
-}
-
-function downloadPropertiesFile() { # FORCE
-
-	logEntry "$1"
 
 	NEW_PROPERTIES_FILE=0
 
@@ -4704,19 +4423,19 @@ function downloadPropertiesFile() { # FORCE
 			local statsURL="$MYSTATSURL/raspiBackup.properties?version=$VERSION&type=$type&mode=$mode&keep=$keep&func=$func&srs=$srs&os=$os"
 		fi
 
-		local dlHttpCode dlRC
-		dlHttpCode=$(downloadFile "$downloadURL" "$LATEST_TEMP_PROPERTY_FILE")
-		dlRC=$?
-		if (( $dlRC != 0 )); then
-			if [[ $1 == "FORCE" ]]; then
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_DOWNLOAD_FAILED "$(sed "s/\?.*$//" <<< "$downloadURL")" "$dlHttpCode" $dlRC
-				exitError $RC_DOWNLOAD_FAILED
-			else
-				: # silently ignore download error of property file
-			fi
+		# the package gets new versions from the signed apt repository, a deprecated one is removed there, see reportPackageNews
+		if isPackageInstalled; then
+			logItem "Package installed, $downloadURL not needed"
 		else
-			NEW_PROPERTIES_FILE=1
-			parsePropertiesFile "$LATEST_TEMP_PROPERTY_FILE"
+			local dlHttpCode dlRC
+			dlHttpCode=$(downloadFile "$downloadURL" "$LATEST_TEMP_PROPERTY_FILE")
+			dlRC=$?
+			if (( $dlRC != 0 )); then
+				logItem "Download of $downloadURL failed: $dlHttpCode $dlRC"	# silently ignore download error of property file
+			else
+				NEW_PROPERTIES_FILE=1
+				parsePropertiesFile "$LATEST_TEMP_PROPERTY_FILE"
+			fi
 		fi
 
 		# send some statistics data
@@ -4730,10 +4449,9 @@ function downloadPropertiesFile() { # FORCE
 	return
 }
 
-#VERSION="0.6.3.1"
-#INCOMPATIBLE=""
+# Only DEPRECATED is used and only without the package: the package gets new and deprecated versions from the
+# signed apt repository. VERSION, BETA, ... are still read by installations without apt, see published/raspiBackup.properties
 #DEPRECATED=""
-#BETA="0.6.3.2"
 
 function parsePropertiesFile() { # propertyFileName
 
@@ -4741,19 +4459,10 @@ function parsePropertiesFile() { # propertyFileName
 
 	local properties
 
-	properties="$(grep "^VERSION=" "$1" 2>/dev/null)"
-	[[ $properties =~ $PROPERTY_REGEX ]] && VERSION_PROPERTY=${BASH_REMATCH[1]}
-
-	properties="$(grep "^INCOMPATIBLE=" "$1" 2>/dev/null)"
-	[[ $properties =~ $PROPERTY_REGEX ]] && INCOMPATIBLE_PROPERTY=${BASH_REMATCH[1]}
-
 	properties="$(grep "^DEPRECATED=" "$1" 2>/dev/null)"
 	[[ $properties =~ $PROPERTY_REGEX ]] && DEPRECATED_PROPERTY=${BASH_REMATCH[1]}
 
-	properties="$(grep "^BETA=" "$1" 2>/dev/null)"
-	[[ $properties =~ $PROPERTY_REGEX ]] && BETA_PROPERTY=${BASH_REMATCH[1]}
-
-	logItem "Properties: v: $VERSION_PROPERTY i: $INCOMPATIBLE_PROPERTY d: $DEPRECATED_PROPERTY b: $BETA_PROPERTY"
+	logItem "Properties: d: $DEPRECATED_PROPERTY"
 
 	logExit
 
@@ -4765,14 +4474,14 @@ function isVersionDeprecated() { # versionNumber
 
 	local rc=1	# no/failure
 
-	local deprecatedVersions=( "$DEPRECATED_PROPERTY" )
-	if containsElement "$1" "${deprecatedVersions[@]}"; then
+	if isPackageInstalled; then	# removed from the apt repository, see reportPackageNews
+		isPackageVersionDeprecated "$1" && rc=0
+	elif isVersionInList "$1" "$DEPRECATED_PROPERTY"; then
 		rc=0
 		logItem "Version $1 is deprecated"
 	fi
 
-	local skip=( "$SKIP_DEPRECATED" )
-	if containsElement "$1" "${skip[@]}"; then
+	if isVersionInList "$1" "$SKIP_DEPRECATED"; then
 		rc=1
 		logItem "Version $1 is deprecated but message is disabled"
 	fi
@@ -4826,7 +4535,7 @@ function downloadFile() { # url, targetFileName
 					httpCode="404"
 					rc=101
 			elif [[ ${httpCode:0:1} == "2" ]]; then
-				if head -n 1 "$f" | grep -q "^<!DOCTYPE html>"; then
+				if grep -q "^<!DOCTYPE html>" <<< "$(head -n 1 "$f")"; then	# no pipe: with pipefail grep -q can fail the pipe (SC2337)
 					httpCode="404"
 					rc=101
 				fi
@@ -4848,33 +4557,16 @@ function downloadFile() { # url, targetFileName
 		return 0
 }
 
-function askYesNo() { # message message_parms
+function askYesNo() {
 
 	local yes_no yes
 
 	yes_no=$(getMessage $MSG_QUERY_CHARS_YES_NO)
-	local addtlMsg=0
-
-	if (( $# > 1 )); then
-		local m="$1"
-		shift
-		addtlMsg=1
-		# Variable was used as an array but is now assigned a string.
-		#shellcheck disable=SC2178,SC2124
-		local args="$@"
-	fi
 
 	local answer
 
 	if (( ! $NO_YES_QUESTION )); then
-		if (( $addtlMsg )); then
-			noNL=1
-			#Expanding an array without an index only gives the element in the index 0.
-			#shellcheck disable=SC2128
-			writeToConsole $MSG_LEVEL_MINIMAL "$m" "$args" "$yes_no"
-		else
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_ARE_YOU_SURE "$yes_no"
-		fi
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_ARE_YOU_SURE "$yes_no"
 		yes=$(getMessage $MSG_ANSWER_CHARS_YES)
 		read answer
 
@@ -4889,59 +4581,6 @@ function askYesNo() { # message message_parms
 	else
 		return 0
 	fi
-
-}
-
-function isNewVersionAvailable() {
-
-	logEntry
-
-	local newVersion="0.0"
-	local latestVersion="0.0"
-
-	local rc=99			# update not possible
-
-	local version="$VERSION"
-	local suffix=""
-	if [[ "$VERSION" =~ ^([^-]*)(-(.*))?$ ]]; then
-		version=${BASH_REMATCH[1]}
-		suffix=${BASH_REMATCH[3]}
-	fi
-
-	logItem "Versionsplit: $version - $suffix"
-
-	if (( $NEW_PROPERTIES_FILE )); then
-		local newVersion=$VERSION_PROPERTY
-		latestVersion=$(echo -e "$newVersion\n$version" | sort -V | tail -1)
-		logItem "new: $newVersion runtime: $version latest: $latestVersion"
-
-		if (( $(compareVersions $version $newVersion) < 0 )); then # $version < $newVersion
-			rc=0	# new version available
-		elif (( $(compareVersions $version $newVersion) > 0 )); then  # $version > $newVersion
-			rc=2	# current version is a newer version
-		else	    # versions are identical
-			if [[ -z $suffix ]]; then
-				rc=1	# no suffix, current version is latest version
-			else
-				if (( $IS_BETA || $IS_DEV )); then
-					rc=0	# current is beta or development version, replace with final version
-				elif (( $IS_HOTFIX )); then
-					rc=2	# current version is hotfix, keep it until new version is available
-				else
-					rc=1	# current version is latest version
-				fi
-			fi
-		fi
-	fi
-
-	result="$latestVersion $newVersion $VERSION"
-	echo "$result"
-
-	logItem "Returning: $result"
-
-	logExit "$rc"
-
-	return $rc
 
 }
 
@@ -5056,118 +4695,11 @@ function extractVersionFromFile() { # fileName type (VERSION|VERSION_CONFIG)
 	logExit "$v"
 }
 
-# update script with latest version
-
-function updateScript() {
-
-	logEntry
-
-	local rc versions latestVersion newVersion oldVersion newName betaVersion properties
-	local updateNow=0
-
-	if (( $NEW_PROPERTIES_FILE )) ; then
-
-		# Prefer mapfile or read -a to split command output (or quote to avoid splitting).
-		#shellcheck disable=SC2207
-		versions=( $(isNewVersionAvailable) )
-		rc=$?										# need rc so no map usage possible
-
-		latestVersion=${versions[0]}
-		newVersion=${versions[1]}
-		oldVersion=${versions[2]}
-
-		logItem "$rc - $latestVersion - $newVersion - $oldVersion"
-
-		if (( ! $FORCE_UPDATE )) ; then
-			local incompatibleVersions=( "$INCOMPATIBLE_PROPERTY" )
-			if containsElement "$newVersion" "${incompatibleVersions[@]}"; then
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_INCOMPATIBLE_UPDATE "$newVersion" "$(getMessage $MSG_VERSION_HISTORY_PAGE)"
-				exitNormal
-			fi
-		fi
-
-		betaVersion=$(isBetaAvailable)
-
-		if [[ -n $betaVersion ]]; then
-			if (( ! $FORCE_UPDATE )) && [[ "${betaVersion}-beta" > $oldVersion ]]; then 			# beta version available
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_UPDATE_TO_BETA "$oldVersion" "${betaVersion}-beta"
-				if askYesNo; then
-					DOWNLOAD_URL="$BETA_DOWNLOAD_URL"
-					newVersion="${betaVersion}-beta"
-					updateNow=1
-				fi
-			elif (( $FORCE_UPDATE )) && [[ "${betaVersion}-beta" == "$oldVersion" ]]; then		# refresh current beta with latest version
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_UPDATE_TO_LATEST_BETA "${betaVersion}-beta"
-				if askYesNo; then
-					DOWNLOAD_URL="$BETA_DOWNLOAD_URL"
-					newVersion="${betaVersion}-beta"
-					updateNow=1
-				fi
-			fi
-		fi
-
-		if [[ $rc == 0 ]] && (( ! $updateNow )); then							# new version available
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_UPDATE_TO_VERSION "$oldVersion" "$newVersion"
-			if ! askYesNo; then
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_UPDATE_ABORTED
-				exitNormal
-			fi
-			updateNow=1
-		elif [[ $rc == 1 || $rc == 2 ]] && (( ! $IS_BETA )) && (( ! $updateNow && $FORCE_UPDATE )); then		# no beta version, same or upper version (maybe development version) but force update
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_FORCE_UPDATE "$newVersion"
-			if askYesNo; then
-				updateNow=1
-			fi
-		fi
-
-		if (( $updateNow )); then
-			local tmpFile="/tmp/${MYSELF}~"
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_DOWNLOADING "$MYSELF" "$DOWNLOAD_URL_PREFIX"
-
-			local dlHttpCode dlRC
-			dlHttpCode="$(downloadFile "$DOWNLOAD_URL" "${tmpFile}")"
-			dlRC=$?
-			if (( $dlRC != 0 )); then
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_DOWNLOAD_FAILED "$DOWNLOAD_URL" "$dlHttpCode" $dlRC
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_SCRIPT_UPDATE_FAILED "$MYSELF"
-				exitError $RC_DOWNLOAD_FAILED
-			fi
-			newName="$SCRIPT_DIR/$MYNAME.$oldVersion.sh"
-			mv $SCRIPT_DIR/$MYSELF $newName
-			mv $tmpFile $SCRIPT_DIR/$MYSELF
-			chown --reference=$newName $SCRIPT_DIR/$MYSELF
-			chmod --reference=$newName $SCRIPT_DIR/$MYSELF
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_SCRIPT_UPDATE_OK "$SCRIPT_DIR/$MYSELF" "$oldVersion" "$newVersion" "$newName"
-			# refresh version information from updated script
-			properties="$(grep "^VERSION=" "$SCRIPT_DIR/$MYSELF" 2>/dev/null)"
-			[[ $properties =~ $PROPERTY_REGEX ]] && VERSION=${BASH_REMATCH[1]}
-			logItem "Updating VERSION from updated script to $VERSION"
-			properties="$(grep "^VERSION_SCRIPT_CONFIG=" "$SCRIPT_DIR/$MYSELF" 2>/dev/null)"
-			[[ $properties =~ $PROPERTY_REGEX ]] && VERSION_SCRIPT_CONFIG=${BASH_REMATCH[1]}
-			logItem "Updating VERSION_SCRIPT_CONFIG from updated script to $VERSION_SCRIPT_CONFIG"
-		else
-			rm $MYSELF~ &>/dev/null
-			if [[ $rc == 1 ]]; then
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_SCRIPT_UPDATE_NOT_NEEDED "$SCRIPT_DIR/$MYSELF" "$newVersion"
-			elif [[ $rc == 2 ]]; then
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_SCRIPT_UPDATE_NOT_REQUIRED "$SCRIPT_DIR/$MYSELF" "$oldVersion" "$newVersion"
-			else
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_SCRIPT_UPDATE_FAILED "$MYSELF"
-			fi
-		fi
-	fi
-
-	logExit $updateNow
-
-	return $updateNow
-
-}
-
 function hasDefaultACLs() { # directory
 	local rc=2	# getfacl not found
 	logEntry "$1"
 	if hash "getfacl" 2>/dev/null; then
-		getfacl -p $1 | grep -q -E "^default" &>>$LOG_FILE
+		grep -q -E "^default" < <(getfacl -p $1) &>>$LOG_FILE	# no pipe: with pipefail grep -q can fail the pipe (SC2337)
 		rc=$?
 	else
 		logItem "getfacl not found"
@@ -5490,11 +5022,6 @@ function readConfigParameters() {
 			CURRENTDIR_CONFIG_FILE_VERSION="$(extractVersionFromFile "$CURRENTDIR_CONFIG_FILE" "$VERSION_CONFIG_VARNAME" )"
 			logItem "Read config ${CURRENTDIR_CONFIG_FILE} : ${HOME_CONFIG_FILE_VERSION}$NL$(egrep -v '^\s*$|^#' $CURRENTDIR_CONFIG_FILE)"
 		fi
-	fi
-
-	# use configured downloadurl
-	if [[ -n $DEFAULT_DOWNLOAD_URL ]]; then
-		updateDownloadURLs "$DEFAULT_DOWNLOAD_URL"
 	fi
 
 	logExit
@@ -6060,8 +5587,8 @@ function sendTelegramm() { # subject
 			if (( $UPDATE_POSSIBLE )); then
 				smiley="$EMOJI_UPDATE_POSSIBLE ${smiley}"
 			fi
-			if (( $BETA_AVAILABLE )); then
-				smiley="$EMOJI_BETA_AVAILABLE ${smiley}"
+			if (( $PRE_RELEASE_AVAILABLE )); then
+				smiley="$EMOJI_PRE_RELEASE_AVAILABLE ${smiley}"
 			fi
 			if (( $RESTORETEST_REQUIRED )); then
 				smiley="$EMOJI_RESTORETEST_REQUIRED ${smiley}"
@@ -6198,8 +5725,8 @@ function sendSlack() { # subject sucess/failure
 		if (( $UPDATE_POSSIBLE )); then
 			smiley="$SLACK_EMOJI_UPDATE_POSSIBLE ${smiley}"
 		fi
-		if (( $BETA_AVAILABLE )); then
-			smiley="$SLACK_EMOJI_BETA_AVAILABLE ${smiley}"
+		if (( $PRE_RELEASE_AVAILABLE )); then
+			smiley="$SLACK_EMOJI_PRE_RELEASE_AVAILABLE ${smiley}"
 		fi
 		if (( $RESTORETEST_REQUIRED )); then
 			smiley="$SLACK_EMOJI_RESTORETEST_REQUIRED ${smiley}"
@@ -6305,8 +5832,8 @@ function sendEMail() { # content subject
 			if (( $UPDATE_POSSIBLE )); then
 				smiley="$SMILEY_UPDATE_POSSIBLE ${smiley}"
 			fi
-			if (( $BETA_AVAILABLE )); then
-				smiley="$SMILEY_BETA_AVAILABLE ${smiley}"
+			if (( $PRE_RELEASE_AVAILABLE )); then
+				smiley="$SMILEY_PRE_RELEASE_AVAILABLE ${smiley}"
 			fi
 			if (( $RESTORETEST_REQUIRED )); then
 				smiley="$SMILEY_RESTORETEST_REQUIRED ${smiley}"
@@ -6773,7 +6300,7 @@ function cleanup() { # trap
 				writeToConsole $MSG_LEVEL_MINIMAL $MSG_BACKUP_FAILED
 			fi
 
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_STOPPED "$HOSTNAME" "$MYSELF" "$VERSION" "$GIT_DATE_ONLY" "$GIT_COMMIT_ONLY" "$(date)" "$rc"
+			writeToConsole $MSG_LEVEL_MINIMAL $MSG_STOPPED "$HOSTNAME" "$MYSELF" "$VERSION" "$GIT_DATE_ONLY $GIT_TIME_ONLY" "$GIT_COMMIT_ONLY" "$(date)" "$rc"
 			logger -t $MYNAME "Stopped $VERSION ($GIT_COMMIT_ONLY). rc $rc"
 
 			if (( ! $INTERACTIVE || $FAKE || $FORCE_EMAIL )); then
@@ -6813,7 +6340,7 @@ function cleanup() { # trap
 			writeToConsole $MSG_LEVEL_MINIMAL $MSG_BACKUP_OK
 		fi
 
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_STOPPED "$HOSTNAME" "$MYSELF" "$VERSION" "$GIT_DATE_ONLY" "$GIT_COMMIT_ONLY" "$(date)" "$rc"
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_STOPPED "$HOSTNAME" "$MYSELF" "$VERSION" "$GIT_DATE_ONLY $GIT_TIME_ONLY" "$GIT_COMMIT_ONLY" "$(date)" "$rc"
 		logger -t $MYNAME "Stopped $VERSION ($GIT_COMMIT_ONLY). rc $rc"
 
 		if (( ! $INTERACTIVE || $FAKE | $FORCE_EMAIL )); then
@@ -6920,98 +6447,304 @@ function cleanupRestore() { # trap
 
 }
 
-function revertScriptVersion() {
+function debianVersion() { # version - the version as used by the Debian package, see build/makePackage.sh: 0.7.5-beta1 -> 0.7.5~beta1
+	sed -E -e 's/_/-/g' -e 's/-(beta|rc)/~\L\1/I' <<< "$1"
+}
+
+function isVersionInList() { # version list - true if version is in the list separated by blanks or commas, e.g. DEPRECATED
+	# An entry includes all versions derived from it (entry or entry[!0-9]*): 1.2.3 matches 1.2.3, 1.2.3~1, 1.2.3-rc1,
+	# 1.2.3-beta, 1.2.3-1, 1.2.3-m1, 1.2.3-m1+m972.1, 1.2.3.1, ... but not 1.2.30
+	local version entry
+	version="$(debianVersion "$1")"
+	for entry in ${2//,/ }; do
+		entry="${entry//\"/}"
+		[[ -z "$entry" ]] && continue
+		entry="$(debianVersion "$entry")"
+		[[ "$version" == "$entry" || "$version" == "$entry"[!0-9]* ]] && return 0
+	done
+	return 1
+}
+
+function isPackageInstalled() {
+	# a held package has the status "hold ok installed"
+	[[ "$(dpkg-query -W -f '${Status}' "$PACKAGE_NAME" 2>/dev/null)" =~ ^(install|hold)\ ok\ installed$ ]]
+}
+
+# Version checked against DEPRECATED: the version of the installed package, VERSION otherwise.
+# A minor fix (DEB_REVISION of makePackage.sh, e.g. 0.7.5-1) keeps VERSION of the version it fixes (0.7.5),
+# so a deprecated minor fix can't be detected with VERSION.
+function runningVersion() {
+	local version=""
+	isPackageInstalled && version="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+	echo "${version:-$VERSION}"
+}
+
+# raspiBackup was installed and updated without apt, e.g. with raspiBackupInstallUI.sh, install.sh or
+# manually, and isn't replaced by the Debian package yet. Development versions and regression tests aren't nagged.
+function isLegacyInstallation() {
+	(( ! IS_DEV && ! REGRESSION_TEST )) && ! isPackageInstalled
+}
+
+function isPackageHeld() {
+	grep -qx "$PACKAGE_NAME" < <(apt-mark showhold "$PACKAGE_NAME" 2>/dev/null)	# no pipe: with pipefail grep -q can fail the pipe (SC2337)
+}
+
+function refreshPackageIndex() { # updates the package index of the raspiBackup repository once a day, errors are ignored
 
 	logEntry
 
-	local currentVersion version sortedVersions existingVersionFiles
+	local stamp="$VAR_LIB_DIRECTORY/$PACKAGE_INDEX_TIMESTAMP_FILE" age emptyDir
 
-	#shellcheck disable=SC2207
-	# (warning): Prefer mapfile or read -a to split command output (or quote to avoid splitting).
-	local existingVersionFiles=( $(ls $SCRIPT_DIR/$MYNAME.*sh) )
-
-	if [[ ! -e "$SCRIPT_DIR/$MYSELF" ]]; then
-		assertionFailed $LINENO "$SCRIPT_DIR/$MYSELF not found"
-	fi
-
-	currentVersion="$(extractVersionFromFile "$SCRIPT_DIR/$MYSELF" "$VERSION_VARNAME")"
-	if [[ -z "$currentVersion" ]]; then
-		assertionFailed $LINENO "Current version not found"
-	fi
-
-	writeToConsole $MSG_LEVEL_MINIMAL $MSG_CURRENT_SCRIPT_VERSION "$currentVersion"
-
-	declare -A versionsOfFiles
-
-	local version
-	for versionFile in "${existingVersionFiles[@]}"; do
-		version="$(extractVersionFromFile "$versionFile" "$VERSION_VARNAME" )"
-		if [[ -n "$version" ]]; then
-			if [[ $version != "$currentVersion" ]]; then
-				versionsOfFiles+=([$version]=$versionFile)
-			fi
+	if [[ -f "$stamp" ]]; then
+		age=$(( $(date +%s) - $(stat -c %Y "$stamp") ))
+		if (( age >= 0 && age < PACKAGE_INDEX_MAX_AGE )); then
+			logItem "Package index refreshed ${age}s ago"
+			logExit
+			return
 		fi
-	done
+	fi
 
-	for version in "${!versionsOfFiles[@]}"; do
-		logItem "$version: ${versionsOfFiles[$version]}"
-	done
-
-	#shellcheck disable=SC2207
-	# (warning): Prefer mapfile or read -a to split command output (or quote to avoid splitting).
-	local sortedVersions=( $(echo -e "${!versionsOfFiles[@]}" | sed -e 's/ /\n/g' | sort) )
-
-	local min=0
-	local max=$(( ${#sortedVersions[@]} - 1))
-
-	if [[ $max == -1 ]]; then
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_NO_PREVIOUS_VERSIONS_AVAILABLE
+	if [[ ! -f "$PACKAGE_SOURCES" ]]; then
+		logItem "$PACKAGE_SOURCES not found"
+		logExit
 		return
 	fi
 
-	writeToConsole $MSG_LEVEL_MINIMAL $MSG_AVAILABLE_VERSIONS_HEADER
-	for version in "${!sortedVersions[@]}"; do
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_AVAILABLE_VERSIONS "$version" "${sortedVersions[$version]}"
-	done
-
-	local selection
-	local valid=0
-	while (( ! $valid )); do
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_SELECT_VERSION "$min" "$max"
-		read selection
-		if (( "$selection" < $min || "$selection" > $max )); then
-			continue
-		fi
-
-		version=${sortedVersions[$selection]}
-		valid=1
-	done
-
-	writeToConsole $MSG_LEVEL_MINIMAL $MSG_SAVING_ACTUAL_VERSION "$currentVersion" "$MYNAME.$currentVersion.sh"
-	logItem "mv $SCRIPT_DIR/$MYNAME.sh $SCRIPT_DIR/$MYNAME.$currentVersion.sh"
-	mv "$SCRIPT_DIR/$MYNAME.sh" "$SCRIPT_DIR/$MYNAME.$currentVersion.sh"
-
-	writeToConsole $MSG_LEVEL_MINIMAL $MSG_RESTORING_PREVIOUS_VERSION "$version" "$MYNAME.sh"
-	logItem "cp -a ${versionsOfFiles[$version]} $SCRIPT_DIR/$MYNAME.sh"
-	cp -a "${versionsOfFiles[$version]}" "$SCRIPT_DIR/$MYNAME.sh"
+	# refresh the raspiBackup repository only, it's small and fast
+	emptyDir="$(mktemp -d)"
+	if timeout 120 apt-get update -o Dir::Etc::sourcelist="$PACKAGE_SOURCES" -o Dir::Etc::sourceparts="$emptyDir" -o APT::Get::List-Cleanup=0 &>>"$LOG_FILE"; then
+		mkdir -p "$VAR_LIB_DIRECTORY" &>>"$LOG_FILE" && touch "$stamp" &>>"$LOG_FILE"
+	else
+		logItem "apt-get update of $PACKAGE_SOURCES failed"	# no internet, apt locked, ... - use the index as it is
+	fi
+	rmdir "$emptyDir" &>/dev/null
 
 	logExit
 
 }
 
-function isBetaAvailable() {
+function packageSuiteVersions() { # suite - versions of the package available in the suite
+	apt-cache madison "$PACKAGE_NAME" 2>>"$LOG_FILE" \
+		| awk -F'|' -v suite="$1" '{ gsub(/ /, "", $2); split($3, a, " "); split(a[2], s, "/"); if (s[1] == suite) print $2 }'
+}
+
+function highestVersion() { # [lowerLimit] - highest version read from stdin, optionally only versions higher than lowerLimit
+	local version highest=""
+	while read -r version; do
+		[[ -z "$version" ]] && continue
+		[[ -n "${1:-}" ]] && ! dpkg --compare-versions "$version" gt "$1" && continue
+		if [[ -z "$highest" ]] || dpkg --compare-versions "$version" gt "$highest"; then
+			highest="$version"
+		fi
+	done
+	echo "$highest"
+}
+
+function withoutDebianRevision() { # version - version without the Debian revision of a package only fix: 0.7.5-1 -> 0.7.5, 0.7.5-m1-2 -> 0.7.5-m1
+	sed -E 's/-[0-9]+$//' <<< "$1"
+}
+
+# A version with a severe bug is removed from the signed apt repository (build/publishRepo.sh --remove), so the installed
+# version is deprecated if the package index doesn't list it any more. Never deprecated: a fix of a branch for one tester
+# (-F, e.g. 0.7.5-m1+m972.1), it's in no suite, a pre-release older than a release, it's outdated and the release is
+# reported at every run, and any version if the index lists no version at all, e.g. it was never updated.
+function withdrawnPackageVersion() { # installed stableVersions preReleaseVersions - the installed version if it was removed
+	local installed="$1" listed
+	listed="$(printf '%s\n%s\n' "$2" "$3" | grep -v '^$')"
+	[[ -z "$installed" || -z "$listed" ]] && return
+	[[ "$installed" =~ \+m[0-9]+\.[0-9]+$ ]] && return
+	grep -qxF -- "$installed" <<< "$listed" && return
+	[[ -n "$(preReleaseKind "$installed")" && -n "$(highestVersion "$installed" <<< "$2")" ]] && return
+	echo "$installed"
+}
+
+function isPackageVersionDeprecated() { # version - true if it's the installed version and was removed from the apt repository, see reportPackageNews
+	[[ -n "$1" && "$1" == "$DEPRECATED_PACKAGE_VERSION" ]]
+}
+
+function versionsLowerThan() { # version - versions read from stdin which are lower than version
+	local v
+	while read -r v; do
+		[[ -n "$v" ]] && dpkg --compare-versions "$v" lt "$1" && echo "$v"
+	done
+}
+
+function updatePackageReminder() { # version [file] - true if the version should be reported, at most UPDATE_REMINDER_MAX times
+	# the update and the pre-release offered to users of a release are counted in separate files, both can be reported in a run
+
+	logEntry "$@"
+
+	local reminderFile="$VAR_LIB_DIRECTORY/${2:-$PACKAGE_UPDATE_REMINDER_FILE}" count=0 rc=1
+	local -a reminder=()
+
+	if [[ ! -d "$VAR_LIB_DIRECTORY" ]] && ! mkdir -p "$VAR_LIB_DIRECTORY" &>>"$LOG_FILE"; then
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_UNABLE_TO_CREATE_DIRECTORY "$VAR_LIB_DIRECTORY"
+		exitError "$RC_CREATE_ERROR"
+	fi
+
+	[[ -f "$reminderFile" ]] && read -r -a reminder < "$reminderFile"
+	if [[ "${reminder[0]:-}" == "$1" && "${reminder[1]:-}" =~ ^[0-9]+$ ]]; then	# a new version resets the counter
+		count="${reminder[1]}"
+	fi
+
+	if (( count < UPDATE_REMINDER_MAX )); then
+		echo "$1 $(( count + 1 ))" > "$reminderFile"
+		rc=0
+	fi
+	logItem "Reminder: $1 count: $count"
+
+	logExit "$rc"
+	return $rc
+
+}
+
+# Reports new versions in the apt repository, used if raspiBackup is installed as Debian package.
+# Versions with a severe bug are removed from the apt repository, so they are never reported.
+# Minor fixes of the installed version (0.7.5 -> 0.7.5-1) aren't reported, apt upgrade installs them.
+#   - releases and hotfixes in suite stable for all users, also for the tester of a fix of a branch
+#     (raspiBackupConfig -F, e.g. 0.7.5-m1+m972.1). The fixes are in no suite, so they are never reported.
+#   - newer pre-releases and the following release for pre-release testers (installed version is in suite prerelease)
+#   - a beta newer than the latest release for all others
+function preReleaseKind() { # debianVersion - beta or rc for a pre-release, empty for a release. There are no alphas, a beta is the first pre-release
+	[[ "$1" =~ ~(beta|rc) ]] && echo "${BASH_REMATCH[1]}"
+}
+
+function isReportedPreRelease() { # version installedVersion - betas are reported to everybody, rcs to users of a pre-release
+	case "$(preReleaseKind "$1")" in
+		beta) return 0 ;;
+		rc) [[ -n "$(preReleaseKind "$2")" ]] ;;
+		*) return 1 ;;
+	esac
+}
+
+function reportedPreReleases() { # installedVersion - pre-releases read from stdin which are reported to users of the installed version
+	local version
+	while read -r version; do
+		[[ -z "$version" ]] && continue
+		isReportedPreRelease "$version" "$1" && echo "$version"
+	done
+}
+
+function reportPackageNews() {
 
 	logEntry
 
-	local betaVersion=""
+	(( ! REGRESSION_TEST )) && refreshPackageIndex
 
-	if (( $NEW_PROPERTIES_FILE )); then
-		betaVersion=${BETA_PROPERTY//\"/}
+	local installed candidate stableVersions preReleaseVersions update latestRelease preRelease newestPreRelease isPreReleaseTester=0
+	local releaseForPreRelease=0
+
+	installed="$(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
+	candidate="$(apt-cache policy "$PACKAGE_NAME" 2>>"$LOG_FILE" | awk '$1 == "Candidate:" { print $2 }')"
+	stableVersions="$(packageSuiteVersions "$PACKAGE_SUITE")"
+	preReleaseVersions="$(packageSuiteVersions "$PACKAGE_PRE_RELEASE_SUITE")"
+	DEPRECATED_PACKAGE_VERSION="$(withdrawnPackageVersion "$installed" "$stableVersions" "$preReleaseVersions")"	# also used by isVersionDeprecated after the news
+	logItem "deprecated: $DEPRECATED_PACKAGE_VERSION"
+
+	# a pre-release removed from the repository because of a severe bug is still one, it's reverted to the release with -S
+	if grep -qxF -- "$installed" <<< "$preReleaseVersions" \
+		|| [[ -n "$(preReleaseKind "$installed")" && "$installed" == "$DEPRECATED_PACKAGE_VERSION" ]]; then
+		isPreReleaseTester=1
+		# a new release first, pre-releases only if there is none: newer betas and rcs. raspiBackupConfig P3 offers the most current pre-release
+		update="$(highestVersion "$installed" <<< "$stableVersions")"
+		if [[ -z "$update" ]]; then
+			update="$(reportedPreReleases "$installed" <<< "$preReleaseVersions" | highestVersion "$installed")"
+			# a pre-release only if it's the newest one, apt upgrade installs the newest one
+			newestPreRelease="$(highestVersion "$installed" <<< "$preReleaseVersions")"
+			if [[ -n "$update" && "$update" != "$newestPreRelease" ]]; then
+				logItem "Not reporting $update, the newer pre-release $newestPreRelease isn't reported"
+				update=""
+			fi
+		fi
+	else
+		update="$(highestVersion "$installed" <<< "$stableVersions")"
 	fi
 
-	echo $betaVersion
+	logItem "installed: $installed candidate: $candidate preReleaseTester: $isPreReleaseTester update: $update"
 
-	logExit "$betaVersion"
+	# a minor fix of the installed version (DEB_REVISION of makePackage.sh, e.g. 0.7.5 -> 0.7.5-1) isn't reported,
+	# apt upgrade installs it anyway. It's reported if the installed version is deprecated.
+	if [[ -n "$update" && "$(withoutDebianRevision "$update")" == "$(withoutDebianRevision "$installed")" ]] \
+		&& ! isPackageVersionDeprecated "$installed"; then
+		logItem "Ignoring minor fix $update"
+		update=""
+	fi
+
+	# a release for a user of a pre-release (beta, rc), also if the pre-release was removed from the repository
+	if [[ -n "$update" && -n "$(preReleaseKind "$installed")" && -z "$(preReleaseKind "$update")" ]]; then
+		releaseForPreRelease=1
+	fi
+	logItem "release for pre-release: $releaseForPreRelease"
+
+	# the update is reported every time while the installed version is deprecated and if it's a release for a user of a
+	# pre-release, otherwise at most UPDATE_REMINDER_MAX times
+	if [[ -n "$update" ]] && { isVersionDeprecated "$installed" || (( releaseForPreRelease )) || updatePackageReminder "$update"; }; then
+		NEWS_AVAILABLE=1
+		UPDATE_POSSIBLE=1
+		FORCE_MESSAGE=1
+		if [[ "$update" == "$candidate" ]] && ! isPackageHeld; then
+			writeToConsole $MSG_LEVEL_MINIMAL $MSG_NEW_VERSION_AVAILABLE "$update" "$installed"
+		else	# apt upgrade doesn't install it: package is held or apt would install a deprecated version, raspiBackupConfig -U does
+			writeToConsole $MSG_LEVEL_MINIMAL $MSG_NEW_PACKAGE_VERSION_INSTALL "$update" "$installed"
+		fi
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_VISIT_VERSION_HISTORY_PAGE "$(getMessage $MSG_VERSION_HISTORY_PAGE)"
+	fi
+
+	if (( ! isPreReleaseTester )); then
+		# pre-releases older than the latest release, even a deprecated one, are outdated
+		latestRelease="$(printf '%s\n%s\n' "$installed" "$stableVersions" | highestVersion)"
+		preRelease="$(highestVersion "$latestRelease" <<< "$preReleaseVersions")"
+		logItem "latest release: $latestRelease pre-release: $preRelease"
+		if [[ -n "$preRelease" ]] && ! isReportedPreRelease "$preRelease" "$installed"; then	# users of a release get betas only, no rcs
+			logItem "Not reporting pre-release $preRelease"
+			preRelease=""
+		fi
+		# at most UPDATE_REMINDER_MAX times like an update, a newer pre-release is reported again
+		if [[ -n "$preRelease" ]] && updatePackageReminder "$preRelease" "$PACKAGE_PRE_RELEASE_REMINDER_FILE"; then
+			writeToConsole $MSG_LEVEL_MINIMAL $MSG_PRE_RELEASE_AVAILABLE "$preRelease"
+			writeToConsole $MSG_LEVEL_MINIMAL $MSG_VISIT_VERSION_HISTORY_PAGE "$(getMessage $MSG_VERSION_HISTORY_PAGE)"
+			NEWS_AVAILABLE=1
+			PRE_RELEASE_AVAILABLE=1
+		fi
+	fi
+
+	# no version without the bug of the installed deprecated version: reportDeprecatedVersion offers to revert,
+	# the same version raspiBackupConfig offers: the release for a pre-release (-S), the previous release otherwise (-R)
+	PACKAGE_REVERT_VERSION="" PACKAGE_REVERT_OPTION="" PACKAGE_REVERT_MENU=""
+	if [[ -z "$update" ]] && isVersionDeprecated "$installed"; then
+		PACKAGE_REVERT_VERSION="$(versionsLowerThan "$installed" <<< "$stableVersions" | highestVersion)"
+		if (( isPreReleaseTester )); then
+			PACKAGE_REVERT_OPTION="-S" PACKAGE_REVERT_MENU="P4"
+		else
+			PACKAGE_REVERT_OPTION="-R" PACKAGE_REVERT_MENU="P2"
+		fi
+		logItem "revert deprecated $installed to: $PACKAGE_REVERT_VERSION $PACKAGE_REVERT_OPTION"
+	fi
+
+	logExit
+
+}
+
+# Warns users of a deprecated version (DEPRECATED of the properties file, or marked in the apt repository for the package).
+# Users of the package are told how to get rid of it: the update reported by reportPackageNews, or the revert to the version
+# without the bug if there is no update.
+function reportDeprecatedVersion() {
+
+	logEntry
+
+	if isVersionDeprecated "$RUNNING_VERSION"; then
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_SCRIPT_IS_DEPRECATED "$RUNNING_VERSION"
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_SCRIPT_IS_DEPRECATED "$RUNNING_VERSION"
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_SCRIPT_IS_DEPRECATED "$RUNNING_VERSION"
+		if [[ -n "$PACKAGE_REVERT_VERSION" ]]; then
+			writeToConsole $MSG_LEVEL_MINIMAL $MSG_DEPRECATED_REVERT "$PACKAGE_REVERT_VERSION" "$PACKAGE_REVERT_OPTION" "$PACKAGE_REVERT_MENU"
+		fi
+		VERSION_DEPRECATED=1
+		NEWS_AVAILABLE=1
+		FORCE_MESSAGE=1
+	fi
+
+	logExit
 
 }
 
@@ -9036,7 +8769,7 @@ function inspect4Backup() {
 	logCommand "ls -1 /dev/sd*"
 	logCommand "ls -1 /dev/nvme*"
 
-	if mount | grep -q "^overlay.* on / type"; then
+	if grep -q "^overlay.* on / type" < <(mount); then	# no pipe: with pipefail grep -q can fail the pipe (SC2337)
 		writeToConsole $MSG_LEVEL_MINIMAL $OVERLAY_FILESYSTEM_NOT_SUPPORTED
 		exitError $RC_NOT_SUPPORTED
 	fi
@@ -9256,18 +8989,21 @@ function reportNews() {
 
 	logEntry
 
-	isUpdatePossible
-
-	if (( ! $IS_BETA )); then
-		local betaVersion
-		betaVersion=$(isBetaAvailable)
-		if [[ -n "$betaVersion" && "$VERSION" != "$betaVersion" ]]; then
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_BETAVERSION_AVAILABLE "$betaVersion"
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_VISIT_VERSION_HISTORY_PAGE "$(getMessage $MSG_VERSION_HISTORY_PAGE)"
-			NEWS_AVAILABLE=1
-			BETA_AVAILABLE=1
-		fi
+	if isPackageInstalled; then	# the apt repository knows all versions, the properties file only DEPRECATED
+		reportPackageNews
+		logExit
+		return
 	fi
+
+	if isLegacyInstallation; then	# no updates without apt any more, the package has all new versions
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_MIGRATE_TO_PACKAGE
+		NEWS_AVAILABLE=1
+		UPDATE_POSSIBLE=1
+		logExit
+		return
+	fi
+
+	# development version or regression test without package: nothing to report
 
 	logExit
 
@@ -9923,7 +9659,7 @@ function restorePartitionBasedBackup() {
 		RESTOREFILE="$RESTOREFILE/"
 	fi
 
-	if mount | grep -q "$RESTORE_DEVICE"; then
+	if grep -q "$RESTORE_DEVICE" < <(mount); then	# no pipe: with pipefail grep -q can fail the pipe (SC2337)
 		logItem "Umounting partitions on $RESTORE_DEVICE"
 		logItem "$(mount | grep "$RESTORE_DEVICE")"
 		local dev
@@ -10823,69 +10559,6 @@ function updateRestoreReminder() {
 
 }
 
-function updateUpdateReminder() {
-
-	logEntry
-
-	local update_file="$VAR_LIB_DIRECTORY/$UPDATE_REMINDER_FILE"
-
-	# create directory to save state
-	if [[ ! -d "$VAR_LIB_DIRECTORY" ]]; then
-		if ! mkdir -p "$VAR_LIB_DIRECTORY" &>>"$LOG_FILE"; then
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_UNABLE_TO_CREATE_DIRECTORY "$VAR_LIB_DIRECTORY"
-			exitError "$RC_CREATE_ERROR"
-		fi
-	fi
-
-	local version="$VERSION"
-	if [[ "$version" =~ ^([^-]*)(-(.*))?$ ]]; then
-		version=${BASH_REMATCH[1]}
-	fi
-
-	# initialize update version
-	if [[ ! -e "$update_file" ]]; then
-		echo "$version 0" > "$update_file"
-	fi
-
-	# retrieve update version
-	local rf
-	# Double quote to prevent globbing and word splitting.
-	#shellcheck disable=SC2086
-	rf="$(<$update_file)"
-	if [[ -z "${rf}" ]]; then				# issue #316: reminder file exists but is empty
-		echo "$version 0" > "$update_file"
-	fi
-
-	# Prefer mapfile or read -a to split command output (or quote to avoid splitting).
-	#shellcheck disable=SC2207
-	rf=( $(<$update_file) )
-
-	logItem "Vers: ${rf[0]} - cnt: ${rf[1]}"
-
-	local rc=0
-	# check if reminder should be send
-	if (( $(compareVersions $version $VERSION_PROPERTY) < 0 || $IS_BETA )); then		# is version older than available version?
-		if (( $(compareVersions "${rf[0]}" $VERSION_PROPERTY) < 0 )); then		# if reminder version older than available version ?
-			local left=$(( $UPDATE_REMINDER_MAX - ${rf[1]} ))
-			if (( $left == 0 )); then
-				echo "$VERSION_PROPERTY 0" > "$update_file"
-			else
-				local nr=$(( ${rf[1]} + 1 ))
-				logItem "Updated counter $version $nr"
-				echo "$version $nr" > "$update_file"
-			fi
-			rc=$(( $left <= 0 ))
-			logItem "rc=$rc"
-		fi
-	else
-		rc=1
-	fi
-
-	logExit $rc
-	return $rc
-
-}
-
 function mountAndCheck() { # device mountpoint
 
 	logEntry "$1 - $2"
@@ -10921,211 +10594,6 @@ function remount() { # device mountpoint
 	fi
 	mountAndCheck "$1" "$2" &>>"$LOG_FILE"
 	logExit $rc
-
-}
-
-function updateConfig() {
-
-	logEntry "$CUSTOM_CONFIG_FILE"
-
-	local customFile="$CUSTOM_CONFIG_FILE"
-	local etcConfigFileVersion="$ETC_CONFIG_FILE_VERSION"
-
-	# use fileparameter as new config file
-	if [[ -n $customFile ]]; then
-		if [[ -f $customFile ]]; then
-			logItem "Using config file $customFile"
-			# See if you can use ${variable//search/replace} instead
-			#shellcheck disable=SC2001
-			NEW_CONFIG="$(sed -e "s@$ORIG_CONFIG@$customFile@" <<< "$NEW_CONFIG")"
-			# See if you can use ${variable//search/replace} instead
-			#shellcheck disable=SC2001
-			MERGED_CONFIG="$(sed -e "s@$ORIG_CONFIG@$customFile@" <<< "$MERGED_CONFIG")"
-			# See if you can use ${variable//search/replace} instead
-			#shellcheck disable=SC2001
-			BACKUP_CONFIG="$(sed -e "s@$ORIG_CONFIG@$customFile@" <<< "$BACKUP_CONFIG")"
-			etcConfigFileVersion="$CUSTOM_CONFIG_FILE_VERSION"
-			# See if you can use ${variable//search/replace} instead
-			#shellcheck disable=SC2001
-			ORIG_CONFIG="$(sed -e "s@$ORIG_CONFIG@$customFile@" <<< "$ORIG_CONFIG")"
-		else
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_FILE_NOT_FOUND "$NEW_CONFIG"
-			exitError $RC_MISSING_FILES
-		fi
-	fi
-
-	if [[ ! -e $ORIG_CONFIG ]]; then
-		logItem "$ORIG_CONFIG does not exist"
-		logExit
-		return
-	fi
-
-	logItem "Current config version: $etcConfigFileVersion - Required config version: $VERSION_SCRIPT_CONFIG"		# VERSION_SCRIPT_CONFIG is from updated script
-
-	if (( $(compareVersions "$etcConfigFileVersion" "$VERSION_SCRIPT_CONFIG") >= 0 )) ; then 						# ETC_CONFIG >= SCRIPT_CONFIG
-		logExit "Config version ok"
-		if (( $UPDATE_CONFIG )); then
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_NO_CONFIGUPDATE_REQUIRED "$VERSION_SCRIPT_CONFIG"
-		fi
-		logExit
-		return
-	fi
-
-	# lang appears unused. Verify use (or export if used externally). ... lang used in following eval for late binding of config files to use the correct language !!!
-	# shellcheck disable=SC2034
-	local lang=${LANGUAGE,,}
-	[[ $lang != "de" ]] && lang="en"	# config files exist in German and English only
-
-	if grep -iqE "alpha|beta" <<< "$VERSION"; then
-		eval "DL_URL=$BETA_CONFIG_URL"
-	else
-		eval "DL_URL=$CONFIG_URL"
-	fi
-
-	# download new config file
-	writeToConsole $MSG_LEVEL_MINIMAL $MSG_DOWNLOADING "$NEW_CONFIG" "$DL_URL"
-
-	local dlHttpCode dlRC
-	dlHttpCode="$(downloadFile "$DL_URL" "$NEW_CONFIG")"
-	dlRC=$?
-	if (( $dlRC != 0 )); then
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_DOWNLOAD_FAILED "$DL_URL" "$dlHttpCode" $dlRC
-		exitError $RC_DOWNLOAD_FAILED
-	fi
-
-	# make sure new config file is readable by owner only
-	if ! chmod 600 "$NEW_CONFIG" &>>"$LOG_FILE"; then
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_CHMOD_FAILED "$NEW_CONFIG"
-		exitError $RC_FILE_OPERATION_ERROR
-	fi
-
-	local newConfigVersion
-	newConfigVersion="$(extractVersionFromFile "$NEW_CONFIG" "$VERSION_CONFIG_VARNAME")"
-
-	logItem "New config version of downloaded file: $newConfigVersion"
-
-	# Should not occure but make sure config is not downgraded for some reasons
-	if (( $(compareVersions "$newConfigVersion" "$VERSION_SCRIPT_CONFIG") < 0 )); then					# newConfigVersion < SCRIPT_CONFIG
-		if (( $UPDATE_CONFIG )); then
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_NO_CONFIGUPDATE_REQUIRED "$VERSION_SCRIPT_CONFIG"
-			logExit
-			return
-		fi
-	fi
-
-	writeToConsole $MSG_LEVEL_MINIMAL $MSG_CURRENT_CONFIGURATION_UPDATE_REQUIRED "$etcConfigFileVersion" "$VERSION_SCRIPT_CONFIG"
-
-	rm -f "$MERGED_CONFIG" &>/dev/null
-
-	# process NEW CONFIG FILE
-	writeToConsole $MSG_LEVEL_MINIMAL $MSG_MERGING_VERSION  "v$etcConfigFileVersion" "v$VERSION_SCRIPT_CONFIG" "$MERGED_CONFIG"
-	local merged=0
-	local deleted=0
-
-	# make sure config file is readable by owner only
-	if ! chmod 600 "$ORIG_CONFIG" &>>"$LOG_FILE"; then
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_CHMOD_FAILED "$ORIG_CONFIG"
-		exitError $RC_FILE_OPERATION_ERROR
-	fi
-
-	# process new config file and merge old options
-
-	logItem "Merging $NEW_CONFIG and $ORIG_CONFIG"
-	while read -r line; do
-		if [[ -n "$line" && ! "$line" =~ ^[[:space:]]*# ]]; then			# skip comment or empty lines
-			local KW VAL CONFIG_VERSION
-			KW="$(cut -d= -f1 <<< "$line")"					# retrieve keyword
-			VAL="$(cut -d= -f2 <<< "$line" )"	# retrieve value
-
-			logItem "KW: $KW - VAL: $VAL"
-			if [[ "$KW" =~ VERSION_.*CONF ]]; then					# add new version number
-				echo "$line" >> "$MERGED_CONFIG"
-				CONFIG_VERSION="$VAL"
-				continue
-			fi
-
-			local OC_line r
-			OC_line="$(grep "^$KW=" "$ORIG_CONFIG")"					# retrieve old option line
-			r=$?
-			logItem "grep old file rc:$s - contents: $OC_line"
-			if (( ! $r )); then											# new option found
-				local OW
-				OW="$(cut -d= -f2- <<< "$OC_line" )"				# retrieve old option value
-				echo "$KW=$OW" >> "$MERGED_CONFIG"						# use old option value
-			else
-				printf "$NEW_OPTION_TRAILER\n" "$CONFIG_VERSION" >> $MERGED_CONFIG
-				echo "$line" >> "$MERGED_CONFIG"						# add new option
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_ADDED_CONFIG_OPTION "$KW" "$VAL"
-				(( merged ++ ))
-			fi
-		else
-			echo "$line" >> "$MERGED_CONFIG"							# copy comment  or empty line
-		fi
-	done < "$NEW_CONFIG"
-
-	# check in old config file which options were deleted in new config file
-
-	logItem "Checking for deleted options"
-	while read -r line; do
-		if [[ -n "$line" && ! "$line" =~ ^.*# ]]; then			# skip comment or empty lines
-			local KW VAL
-			KW="$(cut -d= -f1 <<< "$line")"							# retrieve keyword
-			VAL="$(cut -d= -f2 <<< "$line" )"	# retrieve value
-
-			if [[ "$KW" =~ VERSION_.*CONF ]]; then					# skip version number
-				continue
-			fi
-
-			local r
-			grep -q "^$KW=" "$NEW_CONFIG"					# check if it's still the new config file
-			r=$?
-			logItem "grep old file for deleted $KW rc:$r - contents: $OC_line"
-			if (( $r )) && [[ $KW != "UUID" ]]; then				# option not found, it was deleted
-				{
-					echo ""
-					printf "$DELETED_OPTION_TRAILER\n" "$CONFIG_VERSION"
-					echo "# $line" 										# insert deleted config line as comment
-				}  >> "$MERGED_CONFIG"
-				(( deleted ++ ))
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_DELETED_CONFIG_OPTION "$KW" "$VAL"
-			fi
-		fi
-	done < "$ORIG_CONFIG"
-
-	writeToConsole $MSG_LEVEL_MINIMAL $MSG_MERGE_SUCCESSFULL
-
-	if ! chmod 600 "$MERGED_CONFIG" &>>"$LOG_FILE"; then
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_CHMOD_FAILED "$MERGED_CONFIG"
-		exitError $RC_FILE_OPERATION_ERROR
-	fi
-
-	logItem "Merged: $merged - deleted: $deleted"
-
-	rm -f "$NEW_CONFIG" &>/dev/null
-
-	if askYesNo "$MSG_UPDATE_CONFIG" "$BACKUP_CONFIG"; then
-		local new_file
-		# save old config
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_SAVING_CURRENT_CONFIGURATION  "$ORIG_CONFIG" "$BACKUP_CONFIG"
-		new_file=$(createBackupVersion "$ORIG_CONFIG")
-		local r=$?
-		if (( $rc )); then
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_CONFIG_BACKUP_FAILED "$ORIG_CONFIG"
-			exitError $RC_FILE_OPERATION_ERROR
-		fi
-
-		if ! chmod 600 "$new_file" &>>"$LOG_FILE"; then
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_CHMOD_FAILED "$new_file"
-			exitError $RC_FILE_OPERATION_ERROR
-		fi
-
-		mv "$MERGED_CONFIG" "$ORIG_CONFIG"
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_COPIED_FILE "$MERGED_CONFIG" "$ORIG_CONFIG"
-	else
-		writeToConsole $MSG_LEVEL_MINIMAL $MSG_ACTIVATE_CONFIG "$MERGED_CONFIG" "$ORIG_CONFIG"
-	fi
-
-	logExit
 
 }
 
@@ -11645,9 +11113,7 @@ function usageEN() {
 	echo "-s {email program to use} ($SUPPORTED_MAIL_PROGRAMS) (Default: $DEFAULT_MAIL_PROGRAM)"
 	echo "--timestamps Prefix messages with timestamps (Default: ${NO_YES[$DEFAULT_TIMESTAMPS]})"
 	echo "-u {excludeList} List of directories to exclude from tar and rsync backup"
-	echo "-U current script version will be replaced by the most recent version. Current version will be saved and can be restored with parameter -V"
 	echo "-v verbose output of backup tools (Default: ${NO_YES[$DEFAULT_VERBOSE]})"
-	echo "-V restore a previous version"
 	echo ""
 	echo "-Backup options-"
 	[ -z "$DEFAULT_STARTSERVICES" ] && DEFAULT_STARTSERVICES="no"
@@ -11702,9 +11168,7 @@ function usageDE() {
 	echo "-s {Benutztes eMail Program} ($SUPPORTED_MAIL_PROGRAMS) (Standard: $DEFAULT_MAIL_PROGRAM)"
 	echo "--timestamps Meldungen werden mit einen Zeitstempel ausgegeben (Standard: ${NO_YES[$DEFAULT_TIMESTAMPS]})"
 	echo "-u {excludeList} Liste von Verzeichnissen, die vom tar und rsync Backup auszunehmen sind"
-	echo "-U Scriptversion wird durch die aktuelle Version ersetzt. Die momentane Version wird gesichert und kann mit dem Parameter -V wiederhergestellt werden"
 	echo "-v Detailierte Ausgaben der Backup Tools (Standard: ${NO_YES[$DEFAULT_VERBOSE]})"
-	echo "-V Aktivierung einer älteren Skriptversion"
 	echo ""
 	echo "-Backup Optionen-"
 	[ -z "$DEFAULT_STARTSERVICES" ] && DEFAULT_STARTSERVICES="keine"
@@ -11844,7 +11308,6 @@ DYNAMIC_MOUNT_EXECUTED=0
 EXCLUDE_DD=0
 FAKE=0
 FORCE_SFDISK=0
-FORCE_UPDATE=0
 [[ "${BASH_SOURCE[0]}" -ef "$0" ]]
 INCLUDE_ONLY=$?
 IS_SNAPSHOT=0
@@ -11856,17 +11319,19 @@ REGRESSION_TEST=0
 RESTORE=0
 RESTOREFILE=""
 RESTORETEST_REQUIRED=0
-REVERT=0
 ROOT_PARTITION_DEFINED=0
 SHARED_BOOT_DIRECTORY=0
 SKIP_SFDISK=0
 SKIP_FORMAT=0
-UPDATE_MYSELF=0
+UNSUPPORTED_OPTION=""
 UPDATE_POSSIBLE=0
 VERSION_DEPRECATED=0
+DEPRECATED_PACKAGE_VERSION=""	# installed version removed from the apt repository, set by reportPackageNews
+PACKAGE_REVERT_VERSION=""	# version without the bug of a deprecated version if there is no newer one, set by reportPackageNews
+PACKAGE_REVERT_OPTION=""	# option of raspiBackupConfig which installs it, -R or -S
+PACKAGE_REVERT_MENU=""		# item of menu M3 of raspiBackupConfig which installs it, P2 or P4
 WARNING_MESSAGE_WRITTEN=0
 ERROR_MESSAGE_WRITTEN=0
-UPDATE_CONFIG=0
 UNSUPPORTED_ENVIRONMENT="${UNSUPPORTED_ENVIRONMENT:=0}"
 rc=0
 
@@ -12252,7 +11717,7 @@ while (( "$#" )); do
 	  ;;
 
 	-S|-S[-+])
-	  FORCE_UPDATE=$(getEnableDisableOption "$1"); shift 1
+	  UNSUPPORTED_OPTION="-S"; shift 1
 	  ;;
 
 	--smartRecycle|--smartRecycle[+-])
@@ -12349,7 +11814,7 @@ while (( "$#" )); do
 	  ;;
 
 	-U)
-	  UPDATE_MYSELF=1; shift 1
+	  UNSUPPORTED_OPTION="-U"; shift 1
 	  ;;
 
 	--unsupportedEnvironment|--use)
@@ -12357,7 +11822,7 @@ while (( "$#" )); do
 	  ;;
 
 	--updateConfig|--updateConfig[+-])
-	  UPDATE_CONFIG=$(getEnableDisableOption "$1"); shift 1
+	  UNSUPPORTED_OPTION="--updateConfig"; shift 1
 	  ;;
 
 	--updateUUIDs|--updateUUIDs[+-])
@@ -12369,7 +11834,7 @@ while (( "$#" )); do
 	  ;;
 
 	-V)
-	  REVERT=1; shift 1
+	  UNSUPPORTED_OPTION="-V"; shift 1
 	  ;;
 
 	-x|-x[-+])
@@ -12479,18 +11944,13 @@ if (( $DEPLOY )); then
 	exitNormal
 fi
 
-if (( $REVERT )); then
-	revertScriptVersion
-	exitNormal
-fi
-
-if (( $UPDATE_MYSELF )); then
-	downloadPropertiesFile FORCE
-	updateScript
-	if (( $? )); then
-		updateConfig
+if [[ -n $UNSUPPORTED_OPTION ]]; then								# updates are done by raspiBackupConfig
+	if isLegacyInstallation; then									# there is no raspiBackupConfig yet
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_MIGRATE_TO_PACKAGE
+	else
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_OPTION_NO_LONGER_SUPPORTED "$UNSUPPORTED_OPTION"
 	fi
-	exitNormal
+	exitError $RC_PARAMETER_ERROR
 fi
 
 if (( $RESTORE && $NO_YES_QUESTION )) && [[ -z $CLONE_DEVICE ]] ; then				# WARNING: dangerous option !!!
@@ -12501,11 +11961,6 @@ if (( $RESTORE && $NO_YES_QUESTION )) && [[ -z $CLONE_DEVICE ]] ; then				# WARN
 fi
 
 check4RequiredCommands
-
-if (( $UPDATE_CONFIG )); then
-	updateConfig
-	exitNormal
-fi
 
 logItem "RESTORE: $RESTORE - fileParameter: $fileParameter"
 if [[ -n $fileParameter ]]; then
@@ -12532,10 +11987,10 @@ logItem "Enabling trap handler"
 trapWithArg cleanup SIGINT SIGTERM EXIT
 lockMe
 
-writeToConsole $MSG_LEVEL_MINIMAL $MSG_STARTED "$HOSTNAME" "$MYSELF" "$VERSION" "$GIT_DATE_ONLY" "$GIT_COMMIT_ONLY" "$(date)"
+writeToConsole $MSG_LEVEL_MINIMAL $MSG_STARTED "$HOSTNAME" "$MYSELF" "$VERSION" "$GIT_DATE_ONLY $GIT_TIME_ONLY" "$GIT_COMMIT_ONLY" "$(date)"
 logger -t "$MYSELF" "Started $VERSION ($GIT_COMMIT_ONLY)"
 
-(( $IS_BETA )) && writeToConsole $MSG_LEVEL_MINIMAL $MSG_INTRO_BETA_MESSAGE
+(( $IS_PRE_RELEASE )) && writeToConsole $MSG_LEVEL_MINIMAL $MSG_INTRO_PRE_RELEASE_MESSAGE
 (( $IS_DEV )) && writeToConsole $MSG_LEVEL_MINIMAL $MSG_INTRO_DEV_MESSAGE
 (( $IS_HOTFIX )) && writeToConsole $MSG_LEVEL_MINIMAL $MSG_INTRO_HOTFIX_MESSAGE
 
@@ -12597,14 +12052,8 @@ if [[ -n "$CLONE_DEVICE" ]]; then
 	fi
 fi
 
-if isVersionDeprecated "$VERSION"; then
-	writeToConsole $MSG_LEVEL_MINIMAL $MSG_SCRIPT_IS_DEPRECATED "$VERSION"
-	writeToConsole $MSG_LEVEL_MINIMAL $MSG_SCRIPT_IS_DEPRECATED "$VERSION"
-	writeToConsole $MSG_LEVEL_MINIMAL $MSG_SCRIPT_IS_DEPRECATED "$VERSION"
-	VERSION_DEPRECATED=1
-	NEWS_AVAILABLE=1
-	FORCE_MESSAGE=1
-fi
+RUNNING_VERSION="$(runningVersion)"
+reportDeprecatedVersion
 
 doit # no return
 
