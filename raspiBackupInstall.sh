@@ -33,6 +33,8 @@ readonly LOG_FILE
 readonly REPO_OWNER="${REPO_OWNER:-framps}"
 # The trust anchor: Only a repository signed with this key is accepted
 readonly REPO_OWNER_GPG_FINGERPRINT="${REPO_OWNER_GPG_FINGERPRINT:-23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24}"
+# page apart from GitHub with the key and the steps to verify the signature of this script (raspiBackupInstall.sh.asc)
+readonly VERIFY_URL="https://linux-tips-and-tricks.de/gpg/"
 
 readonly RASPIBACKUP=raspiBackup
 readonly PACKAGE_NAME=raspibackup
@@ -58,6 +60,30 @@ LANGUAGE_SYSTEM="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
 LANGUAGE_SYSTEM="${LANGUAGE_SYSTEM:0:2}"
 readonly LANGUAGE_SYSTEM="${LANGUAGE_SYSTEM^^}"
 declare -A MESSAGES=(
+    [EN:verify_installer]="To verify that this script is signed by framp before it installs anything, follow the steps on %s"
+    [DE:verify_installer]="Um zu prüfen, dass dieses Script von framp signiert ist, bevor es etwas installiert, folge den Schritten auf %s"
+    [FI:verify_installer]="Jos haluat tarkistaa ennen asennusta, että framp on allekirjoittanut tämän skriptin, noudata ohjeita osoitteessa %s"
+    [FR:verify_installer]="Pour vérifier que ce script est signé par framp avant qu'il installe quoi que ce soit, suivez les étapes sur %s"
+    [ZH:verify_installer]="如需在安装任何内容之前验证此脚本由 framp 签名, 请按照 %s 上的步骤操作"
+    [ES:verify_installer]="Para verificar que este script está firmado por framp antes de que instale algo, siga los pasos en %s"
+    [IT:verify_installer]="Per verificare che questo script sia firmato da framp prima che installi qualcosa, seguire i passaggi su %s"
+
+    [EN:verify_continue]="Continue the installation without verifying the script?"
+    [DE:verify_continue]="Installation fortsetzen, ohne das Script zu prüfen?"
+    [FI:verify_continue]="Jatketaanko asennusta tarkistamatta skriptiä?"
+    [FR:verify_continue]="Continuer l'installation sans vérifier le script ?"
+    [ZH:verify_continue]="不验证脚本继续安装吗?"
+    [ES:verify_continue]="¿Continuar la instalación sin verificar el script?"
+    [IT:verify_continue]="Continuare l'installazione senza verificare lo script?"
+
+    [EN:verify_cancelled]="Installation cancelled. Verify the script as described on %s and run it again."
+    [DE:verify_cancelled]="Installation abgebrochen. Prüfe das Script wie auf %s beschrieben und starte es noch einmal."
+    [FI:verify_cancelled]="Asennus peruutettu. Tarkista skripti osoitteen %s ohjeiden mukaan ja käynnistä se uudelleen."
+    [FR:verify_cancelled]="Installation annulée. Vérifiez le script comme décrit sur %s et relancez-le."
+    [ZH:verify_cancelled]="安装已取消. 请按照 %s 上的说明验证脚本, 然后重新运行."
+    [ES:verify_cancelled]="Instalación cancelada. Verifique el script como se describe en %s y vuelva a ejecutarlo."
+    [IT:verify_cancelled]="Installazione annullata. Verificare lo script come descritto su %s ed eseguirlo di nuovo."
+
     [EN:confirm]="Installing %s %s. Are you sure?"
     [DE:confirm]="%s %s wird installiert. Bist du sicher?"
     [FI:confirm]="Asennetaan %s %s. Oletko varma?"
@@ -248,7 +274,7 @@ Examples:
 
 Steps:
 
-    1. download the public key of the maintainer and accept it only with the fingerprint
+    1. download the public key of framp and accept it only with the fingerprint
        ${REPO_OWNER_GPG_FINGERPRINT}, wherever it's downloaded from
     2. store it in ${KEYRING}
     3. add the repository in ${SOURCES},
@@ -323,7 +349,8 @@ ask_yes_no() {
 
 cleanup() {
     rm -rf "${TMP_DIR}"
-    if (( $1 == 0 )); then
+    if (( $1 == 0 || CANCELLED )); then
+        # a cancel by the user was already reported, it's no failure
         : rm -f "$LOG_FILE"
     else
         echo ""
@@ -470,6 +497,18 @@ EOF_SOURCES
     fi
 }
 
+ask_verified() {
+    # Before anything is installed or any key is stored: who doubts this script is signed by framp can stop and verify
+    # it with the steps on VERIFY_URL. A modified script can drop the question, but the steps on the page don't depend on it
+    echo ""
+    echo "--- $(msg verify_installer "${VERIFY_URL}")"
+    if ! ask_yes_no "--- $(msg verify_continue)" ; then
+        echo "!!! $(msg verify_cancelled "${VERIFY_URL}")"
+        CANCELLED=1
+        return 42
+    fi
+}
+
 release_hold() {
     # apt-get install -y refuses to change a held package
     # no pipe: with pipefail grep -q can fail the pipe (SC2337)
@@ -481,6 +520,7 @@ release_hold() {
     echo "!!! $(msg hold "${PACKAGE_NAME}")"
     if ! ask_yes_no -n "--- $(msg hold_release "${PACKAGE_NAME}")" ; then
         echo "!!! $(msg hold_cancelled "sudo apt-mark unhold ${PACKAGE_NAME}")"
+        CANCELLED=1
         return 42
     fi
     if (( VERBOSE )) ; then
@@ -576,6 +616,7 @@ install_from_repository() {
     echo ""
     if ! ask_yes_no -n "--- $(msg confirm "${RASPIBACKUP}" "${version}")" ; then
         echo "!!! $(msg cancelled "${RASPIBACKUP}" "${version}")"
+        CANCELLED=1
         return 42
     fi
 
@@ -596,7 +637,7 @@ verify_local_package() {
     # $1 deb file, signature in $1.sig
     local deb="$1" signer
     echo ""
-    echo "--- Verifying $(basename "${deb}") was created by the package maintainer '${REPO_OWNER}'"
+    echo "--- Verifying $(basename "${deb}") was created by framp"
 
     if [[ ! -f "${deb}.sig" ]] ; then
         echo "??? Signature file ${deb}.sig not found"
@@ -631,6 +672,7 @@ install_local_package() {
     echo ""
     if ! ask_yes_no -n "--- $(msg confirm "${RASPIBACKUP}" "${version}")" ; then
         echo "!!! $(msg cancelled "${RASPIBACKUP}" "${version}")"
+        CANCELLED=1
         return 42
     fi
 
@@ -734,6 +776,8 @@ if (( EUID != 0 )) ; then
 fi
 
 TMP_DIR="$(mktemp -d)"
+# set when the user answers no, cleanup doesn't report a failure then
+CANCELLED=0
 
 trap 'err $?' ERR
 trap 'cleanup $?' SIGINT SIGTERM SIGHUP EXIT
@@ -743,6 +787,7 @@ rm -f "$LOG_FILE"
 exec 1> >(stdbuf -i0 -o0 -e0 tee -ia "$LOG_FILE")
 exec 2> >(stdbuf -i0 -o0 -e0 tee -ia "$LOG_FILE" >&2)
 
+ask_verified || exit $?
 check_required_tools || exit $?
 get_gpg_key || exit $?
 
