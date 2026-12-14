@@ -124,6 +124,8 @@ curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash
 
 Nothing is left in the current directory, the log is written to `/tmp`. Options are passed with `bash -s --`, e.g. `curl -fsSL https://framps.github.io/raspiBackup/raspiBackupInstall.sh | bash -s -- --prerelease` installs the most current pre-release (beta or release candidate), `... | bash -s -- -y` installs raspiBackup without any question, `... | bash -s -- -d <url>` installs it from a mirror of the repository at `<url>` instead of GitHub and `... | bash -s -- --help` lists all options. Afterwards raspiBackup is configured with
 
+The installation script is signed. How to verify it before running it, with the key published apart from GitHub, is described on https://linux-tips-and-tricks.de/gpg/ and in the [build README](build/README.md#111-how-the-package-is-verified).
+
 ```
 sudo raspiBackupConfig
 ```

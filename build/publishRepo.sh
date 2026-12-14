@@ -44,6 +44,7 @@ Steps:
     - delete the packages of the versions given with --remove or matched by --remove-pattern from 'repo'
     - delete the fixes of the branches given with --remove-fix from 'repo'
     - recreate and sign the repository index (buildRepo.sh)
+    - sign raspiBackupInstall.sh (raspiBackupInstall.sh.asc), users verify it before running it
     - replace the contents of the Pages branch by 'repo' and push it. That includes the fixes
       of branches for one tester in 'repo/fixes/<branch>' (makePackage.sh --fix), which are in no suite
 
@@ -279,7 +280,7 @@ dry_run() {
     installer_check || exit 1
 
     echo ""
-    echo "A real run asks for the passphrase of key $GPG_KEYID to sign the repository."
+    echo "A real run asks for the passphrase of key $GPG_KEYID to sign the repository and $INSTALLER."
 }
 
 # all paths are relative to this directory, the script can be called from any directory
@@ -468,6 +469,14 @@ git -C "$PAGES" clean -fdxq
 cp -a "$REPO/." "$PAGES/"
 git show "$INSTALLER_BRANCH:$INSTALLER_SOURCE" > "$PAGES/$INSTALLER"
 chmod 755 "$PAGES/$INSTALLER"
+# Users verify the installer before running it, with the key also published apart from GitHub. The key built into the
+# installer then verifies everything else
+show "Sign $INSTALLER"
+gpg --yes --local-user "$GPG_KEYID" --digest-algo SHA512 --armor --detach-sign --output "$PAGES/$INSTALLER.asc" "$PAGES/$INSTALLER"
+if ! gpgv --keyring "$REPO/${PACKAGE_NAME}-archive-keyring.gpg" "$PAGES/$INSTALLER.asc" "$PAGES/$INSTALLER" ; then
+    echo "Error: The signature of $INSTALLER can't be verified with the published key"
+    exit 1
+fi
 # serve all files as they are
 touch "$PAGES/.nojekyll"
 

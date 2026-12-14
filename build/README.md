@@ -589,6 +589,8 @@ Neither deletes `/var/backups/raspiBackup-legacy`, the backup of a migrated inst
 ### 1.11 How the package is verified
 
 ```
+key published apart from GitHub  (https://linux-tips-and-tricks.de/gpg/, keys.openpgp.org)
+  └─ verifies raspiBackupInstall.sh.asc -> raspiBackupInstall.sh  (before running it, see below)
 fingerprint built into raspiBackupInstall.sh  (REPO_OWNER_GPG_FINGERPRINT)
   └─ accepts only that key from repo/raspibackup-archive-keyring.gpg
      -> /usr/share/keyrings/raspibackup-archive-keyring.gpg
@@ -600,7 +602,8 @@ fingerprint built into raspiBackupInstall.sh  (REPO_OWNER_GPG_FINGERPRINT)
 
 A modified package, index or key on GitHub is rejected by apt, on the first installation
 and on every later `apt-get upgrade`. The only thing users have to trust is the fingerprint
-in the installation script:
+in the installation script. Whoever can change the script can change it too, so the script is
+signed as well (`raspiBackupInstall.sh.asc`) and can be verified before it runs, see below:
 
 ```
 23A2 E977 F377 FC31 CE44  DC9C 4B9E 02DB ACA4 DD24
@@ -616,33 +619,38 @@ Take it from at least two places, e.g. this page and the website, and don't cont
 Don't trust the green *Verified* badge on GitHub: it is shown for any key added to the
 GitHub account and for commits made in the web interface (signed by GitHub's key).
 
-1. Get the key by its fingerprint from keys.openpgp.org, independent of GitHub:
+1. Get the key independent of GitHub, from the website of the maintainer or from keys.openpgp.org,
+   and check its fingerprint:
 
    ```
-   gpg --keyserver hkps://keys.openpgp.org --recv-keys 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
+   curl -fsSL https://linux-tips-and-tricks.de/gpg/raspibackup-archive-keyring.gpg -o raspibackup.gpg
+   gpg --show-keys raspibackup.gpg       # has to show the fingerprint above
    ```
 
-2. Verify the installation script. It's published with a signed commit on the branch `gh-pages`.
-   The commit has to be signed (`G` or `U`) with the fingerprint above and the downloaded
-   script has to be identical to the one in the commit:
+   or `gpg --keyserver hkps://keys.openpgp.org --recv-keys 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24`
+   and `gpg --export 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24 > raspibackup.gpg`.
+
+2. Verify the installation script before running it. The signature has to be good and made with
+   the fingerprint above, otherwise don't run the script:
 
    ```
-   git clone -q --depth 1 --branch gh-pages https://github.com/framps/raspiBackup.git rbk-pages
-   git -C rbk-pages log -1 --format='%G? %GF'
-   # U 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
    curl -fsSLO https://framps.github.io/raspiBackup/raspiBackupInstall.sh
-   cmp raspiBackupInstall.sh rbk-pages/raspiBackupInstall.sh && echo identical
+   curl -fsSLO https://framps.github.io/raspiBackup/raspiBackupInstall.sh.asc
+   gpgv --keyring ./raspibackup.gpg raspiBackupInstall.sh.asc raspiBackupInstall.sh
+   # gpgv: using RSA key 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
+   # gpgv: Good signature from "framps (GITHUB-KEY) <...>"
+   bash raspiBackupInstall.sh            # the same options as with curl | bash
    ```
 
-   `U` means good signature from a key you haven't certified yourself, that's fine.
-   `N` (no signature) or `B` (bad signature) or any other fingerprint: don't run the script.
+   The script is also published with a signed commit on the branch `gh-pages`: `git log -1
+   --format='%G? %GF'` of a clone has to show `G` or `U` with the fingerprint above.
 
 3. Verify the repository index. apt does this on every `apt update`, manually:
 
    ```
    curl -fsSLO https://framps.github.io/raspiBackup/dists/stable/InRelease
-   gpg --verify InRelease
-   # Good signature from "framps ..."  Primary key fingerprint: 23A2 E977 F377 FC31 ...
+   gpgv --keyring ./raspibackup.gpg InRelease
+   # Good signature from "framps ..."  using RSA key 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
    ```
 
 4. Verify the package. Its SHA256 has to be listed in `Packages`, whose SHA256 is listed in
@@ -1244,7 +1252,7 @@ or regularly to notice changes on GitHub:
 | package indices | SHA256 or size doesn't match `InRelease` |
 | packages | SHA256 or version doesn't match the package index (`--no-debs` skips the download) |
 | fixes for one tester | a fix isn't signed with the expected key, `latest` names a missing fix |
-| `raspiBackupInstall.sh` | another fingerprint is built in, or it isn't in the git history |
+| `raspiBackupInstall.sh` | another fingerprint is built in, `raspiBackupInstall.sh.asc` isn't a valid signature made with the expected key, or it isn't in the git history |
 
 Warnings don't change the exit code: files on GitHub Pages which differ from `gh-pages` (not deployed yet),
 a published `raspiBackupInstall.sh` which is committed but not the current one of `BRANCH_TO_DEB`.

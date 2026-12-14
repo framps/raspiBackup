@@ -44,8 +44,9 @@ Checked:
     package indices   SHA256 and size of every file listed in InRelease
     packages          SHA256 and version of every package listed in the indices
     fixes             signature (.sig) of every fix for one tester and the file 'latest'
-    installer         raspiBackupInstall.sh has the expected fingerprint built in and is
-                      the committed one of BRANCH_TO_DEB (or the current branch)
+    installer         raspiBackupInstall.sh has the expected fingerprint built in, is signed with
+                      the expected key (raspiBackupInstall.sh.asc) and is the committed one of
+                      BRANCH_TO_DEB (or the current branch)
 
 The expected fingerprint is GPG_KEYID of 'settings.conf'. Check it once against the
 key in your own keyring, not against anything downloaded from GitHub.
@@ -333,6 +334,15 @@ if fetch "$INSTALLER" ; then
         ok "$INSTALLER has the expected fingerprint built in"
     else
         error "$INSTALLER has the fingerprint '${builtin:-none}' built in"
+    fi
+    if fetch "$INSTALLER.asc" ; then
+        if [[ "$(signed_by "$TMP/$INSTALLER.asc" "$TMP/$INSTALLER")" == "$FPR" ]] ; then
+            ok "$INSTALLER is signed with the expected key"
+        else
+            error "$INSTALLER.asc isn't a valid signature of $INSTALLER made with the expected key"
+        fi
+    else
+        error "Can't download $INSTALLER.asc"
     fi
     branch="${BRANCH_TO_DEB:-$(git branch --show-current)}"
     blob="$(git hash-object "$TMP/$INSTALLER")"
