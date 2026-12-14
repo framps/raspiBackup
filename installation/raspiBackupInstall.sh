@@ -52,8 +52,6 @@ readonly SOURCES="/etc/apt/sources.list.d/${PACKAGE_NAME}.sources"
 readonly APT_LOCK_TIMEOUT=300   # seconds
 readonly APT_LOCK_RETRY=15      # seconds between the checks of the locks, the user is told about each one
 
-MYSELF=$(basename "$0")
-
 # Messages the user has to act on are shown in the system language, if it's one of raspiBackup's languages.
 # The other output is English, like the output of apt. raspiBackupConfig of the package has all messages.
 LANGUAGE_SYSTEM="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
@@ -216,67 +214,64 @@ msg() { # key [parameters] - message in the system language, English if it isn't
 
 usage() {
     cat <<-EOF_USAGE
-Installation script for ${RASPIBACKUP}
+Usage: raspiBackupInstall.sh [options] [<file.deb>]
 
-It executes the following steps (could be done manually as well, of course):
+Installs ${RASPIBACKUP} as Debian package from its signed apt repository. An installation of
+${RASPIBACKUP} without apt is migrated to the package.
 
-    - download the package maintainer's public GPG key and accept it only
-      if its fingerprint is ${REPO_OWNER_GPG_FINGERPRINT}
-    - store the key in ${KEYRING}
-    - add the ${RASPIBACKUP} apt repository in ${SOURCES},
-      trusting only this key for this repository (Signed-By)
-    - install the package via 'sudo apt-get install ${PACKAGE_NAME}'
+    curl -fsSL https://${REPO_OWNER}.github.io/${RASPIBACKUP}/raspiBackupInstall.sh | bash
+    curl -fsSL https://${REPO_OWNER}.github.io/${RASPIBACKUP}/raspiBackupInstall.sh | bash -s -- <options>
 
-apt verifies the repository signature and the package checksums then.
-Later updates are installed with 'sudo raspiBackupConfig -U' or its update menu M3.
+Options:
 
-The repository has the suites '${REPO_SUITE}' and '${REPO_PRE_RELEASE_SUITE}'. Pre-releases (beta,
-release candidate) are installed only on request and kept updated to newer pre-releases and
-finally to the next release:
+    -p, --prerelease          install the most current pre-release (beta or release candidate)
+                              instead of the current release, like 'raspiBackupConfig -p'
+    -y, --yes                 don't ask for confirmation
+    -d, --download-url <url>  download the key and the package from <url> instead of GitHub,
+                              e.g. from a mirror, and use it as apt source
+    -v, --verbose             display the commands of each step
+    -h, --help                display this help
 
-    sudo raspiBackupConfig -p      # install the most current pre-release
-    sudo raspiBackupConfig -S      # revert to the current release
+Argument:
 
-Usage:
+    <file.deb>                install this downloaded package instead of adding the repository.
+                              Its signature <file.deb>.sig is verified against the key below.
+                              Updates have to be installed manually then
 
-    ${MYSELF} [-v|--verbose] [-y|--yes] [-p|--prerelease] [-d|--download-url <url>] [<file.deb>]
+Examples:
 
-The option '-v|--verbose' lets the script print more details
-about the steps taken. In case the user would like to learn a bit or
-to check the results manually...
+    ... | bash -s -- -y            install the current release without any question
+    ... | bash -s -- -p            install the most current pre-release
+    ... | bash -s -- -d <url>      install from a mirror at <url>
+    ./raspiBackupInstall.sh ${PACKAGE_NAME}_<version>_all.deb
+                                   install a downloaded package
 
-The option '-y|--yes' doesn't ask for confirmation.
+Steps:
 
-The option '-p|--prerelease' installs the most current pre-release instead of the current
-version, like 'raspiBackupConfig -p': the highest one newer than the current version, of the
-same version a release candidate before a beta.
+    1. download the public key of the maintainer and accept it only with the fingerprint
+       ${REPO_OWNER_GPG_FINGERPRINT}, wherever it's downloaded from
+    2. store it in ${KEYRING}
+    3. add the repository in ${SOURCES},
+       trusting only this key (Signed-By)
+    4. install the package ${PACKAGE_NAME} with apt, which verifies the signature of the
+       repository and the checksum of the package
 
-The option '-d|--download-url <url>' downloads the key and the package from another
-location than GitHub, e.g. a mirror of the repository, and uses it as apt source
-in ${SOURCES}. The key is accepted only with the fingerprint above,
-wherever it's downloaded from. Example:
+After the installation:
 
-    curl -fsSL <url>/raspiBackupInstall.sh | bash -s -- -d <url>
+    sudo raspiBackupConfig        configure ${RASPIBACKUP}
+    sudo raspiBackupConfig -U     update to the latest version (menu M3)
+    sudo raspiBackupConfig -p     install the most current pre-release
+    sudo raspiBackupConfig -S     revert a pre-release to the current release
+    sudo raspiBackupConfig -u     uninstall ${RASPIBACKUP} and remove the repository
 
-The optional argument <file.deb> installs an already downloaded package
-without adding the repository. Its signature is expected in <file.deb>.sig
-and is verified against the key above. Updates have to be installed manually then.
+Environment (default value):
 
-Additionally the download source can be modified by setting the environment:
-
-    Variable                     | Default value
-    -----------------------------|-----------------------------------------
-    REPO_OWNER                   | framps
-    REPO_OWNER_GPG_FINGERPRINT   | 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
-    REPO_URL                     | https://<REPO_OWNER>.github.io/${RASPIBACKUP}, option -d takes precedence
-    REPO_SUITE                   | stable
-    REPO_PRE_RELEASE_SUITE              | beta
-    REPO_COMPONENT               | main
-
-To uninstall ${RASPIBACKUP} and remove the repository:
-
-    sudo apt-get purge ${PACKAGE_NAME}
-    sudo rm ${SOURCES} ${KEYRING}
+    REPO_OWNER                    framps
+    REPO_OWNER_GPG_FINGERPRINT    23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
+    REPO_URL                      https://<REPO_OWNER>.github.io/${RASPIBACKUP}, -d takes precedence
+    REPO_SUITE                    stable
+    REPO_PRE_RELEASE_SUITE        prerelease
+    REPO_COMPONENT                main
 
 EOF_USAGE
 }
