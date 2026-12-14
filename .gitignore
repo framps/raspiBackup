@@ -11,12 +11,6 @@ test/qemu
 kernel
 linux*
 images
-# used by simonz:
-Session.vim
-*.swp
-*.bak
-.private-conf.sh
-.cdprc
-packageTest-results/
+build
 CLAUDE.md
-__pycache__/
+

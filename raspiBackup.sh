@@ -50,6 +50,7 @@ MYSELF="$(basename "$(test -L "$0" && readlink "$0" || echo "$0")")"					# use l
 MYNAME=${MYSELF%.*}
 RASPIBACKUP_ABS_LOCATION="$0"								# to invoke myself for clone
 VERSION="0.7.4-m_972"   									# -beta, -hotfix or -dev suffixes possible
+VERSION_SCRIPT_CONFIG="0.1.11"           					# required config version for script
 
 VERSION_CONFIG_VARNAME="VERSION_.*CONF.*"					# used to lookup VERSION_CONFIG in config files
 
@@ -6864,7 +6865,7 @@ function createLinks() { # backuptargetroot extension newfile
 
 	local file rc possibleLinkTargetDirectory possibleLinkTarget
 
-	possibleLinkTargetDirectory=$(ls -d $1/${HOSTNAME_OSR}-$BACKUPTYPE-backup-* 2>/dev/null | tail -2 | head -1)
+	possibleLinkTargetDirectory=$(ls -d $1/${HOSTNAME_OSR}-$BACKUPTYPE-backup-* 2>/dev/null | tail -1 )
 
 	if [[ -z "$possibleLinkTargetDirectory" || "$possibleLinkTargetDirectory" == "$BACKUPTARGET_DIR" ]]; then
 		logItem "No possible link target directory found"
