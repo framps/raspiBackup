@@ -50,7 +50,6 @@ MYSELF="$(basename "$(test -L "$0" && readlink "$0" || echo "$0")")"					# use l
 MYNAME=${MYSELF%.*}
 RASPIBACKUP_ABS_LOCATION="$0"								# to invoke myself for clone
 VERSION="0.7.4-m_972"   									# -beta, -hotfix or -dev suffixes possible
-VERSION_SCRIPT_CONFIG="0.1.11"           					# required config version for script
 
 VERSION_CONFIG_VARNAME="VERSION_.*CONF.*"					# used to lookup VERSION_CONFIG in config files
 
@@ -6725,7 +6724,7 @@ function reportPackageNews() {
 
 }
 
-# Warns users of a deprecated version (DEPRECATED of the properties file, or marked in the apt repository for the package).
+# Warns users of a deprecated version (DEPRECATED of the properties file, or removed from the apt repository for the package).
 # Users of the package are told how to get rid of it: the update reported by reportPackageNews, or the revert to the version
 # without the bug if there is no update.
 function reportDeprecatedVersion() {
