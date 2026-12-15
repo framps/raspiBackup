@@ -1,22 +1,16 @@
 #!/bin/bash
 VERSION=6.6.85
-<<<<<<< HEAD
-=======
+# install the tools, download and extract the kernel sources only if they are missing
+if ! command -v aarch64-linux-gnu-gcc >/dev/null; then
+	sudo apt install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
+	  qemubuilder qemu-system-gui qemu-system-arm qemu-utils qemu-system-data qemu-system \
+	  bison flex guestfs-tools libssl-dev telnet xz-utils
+fi
 
-:<<SKIP
->>>>>>> a1bdf9e579b59b2e27ffaac4df2f692309ac5559
-sudo apt install gcc-aarch64-linux-gnu g++-aarch64-linux-gnu \
-  qemubuilder qemu-system-gui qemu-system-arm qemu-utils qemu-system-data qemu-system \
-  bison flex guestfs-tools libssl-dev telnet xz-utils
+[[ -f linux-${VERSION}.tar.xz ]] || wget https://cdn.kernel.org/pub/linux/kernel/v${VERSION//.*/.x}/linux-${VERSION}.tar.xz
+[[ -d linux-${VERSION} ]] || tar -xvJf linux-${VERSION}.tar.xz
 
-wget https://cdn.kernel.org/pub/linux/kernel/v${VERSION//.*/.x}/linux-${VERSION}.tar.xz
-tar -xvJf linux-${VERSION}.tar.xz
-<<<<<<< HEAD
-
-=======
-SKIP
->>>>>>> a1bdf9e579b59b2e27ffaac4df2f692309ac5559
-cd linux-${VERSION}
+cd linux-${VERSION} || exit 1
 
 ARCH=arm64 CROSS_COMPILE=/bin/aarch64-linux-gnu- make defconfig
 ARCH=arm64 CROSS_COMPILE=/bin/aarch64-linux-gnu- make kvm_guest.config

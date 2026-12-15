@@ -74,32 +74,20 @@ if [[ ! -e $FINAL_IMAGE_NAME ]]; then
 	sudo echo "Hello partition 3" | tee /mnt/partition3.txt &>/dev/null
 	sudo umount /mnt
 	sudo losetup -d $LOOP
-<<<<<<< HEAD
-:<<SKIP
-=======
 
 	echo "Copying keys ..."
->>>>>>> a1bdf9e579b59b2e27ffaac4df2f692309ac5559
 	sudo losetup -P $LOOP $TEMP_IMAGE_NAME
 	sudo mount ${LOOP}p2 /mnt
 	sudo mkdir -p /mnt/home/pi/.ssh
-<<<<<<< HEAD
-	echo "Copying pi keys ..."
-	cat ~/.ssh/id_rsa.pub | sudo tee -a /mnt/home/pi/.ssh/authorized_keys &>/dev/null
-	echo "Copying root keys ..."
-	sudo cat /root/.ssh/id_rsa.pub | sudo tee -a /mnt/home/pi/.ssh/authorized_keys &>/dev/null
-	sudo cat /root/.ssh/id_rsa.pub | sudo tee -a /mnt/root/.ssh/authorized_keys &>/dev/null
-=======
 	sudo mkdir -p /mnt/root/.ssh
 	sudo cp $KEYS_FILE /mnt/home/pi/.ssh/authorized_keys &>/dev/null
 	sudo cp $KEYS_FILE /mnt/root/.ssh/authorized_keys &>/dev/null
 
 	#echo "Updating fstab"
 	#sudo sed -i "s/default/default,x-systemd.device-timeout=300/g" /mnt/etc/fstab
->>>>>>> a1bdf9e579b59b2e27ffaac4df2f692309ac5559
 	sudo umount /mnt
 	sudo losetup -d $LOOP
-SKIP
+
 	echo "Moving image into image dir ..."
 	[[ ! -d $IMAGE_DIR ]] && mkdir $IMAGE_DIR
 	cp disk.img $FINAL_IMAGE_NAME
