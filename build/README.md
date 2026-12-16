@@ -754,8 +754,8 @@ index of the last refresh.
 | pre-release (beta, rc) | newer release | yes, every run until it's installed, also if the pre-release was removed from the repository | `RBK0080I` |
 | beta or rc | newer beta or rc, no newer release | yes, if it's the newest pre-release, at most 3 times | `RBK0080I` |
 | pre-release | pre-release which isn't the newest one | no, `apt-get upgrade` installs the newest one | - |
-| deprecated version (removed from the repository) | newer version | yes, every run, not only 3 times | `RBK0135W` 3 times, then `RBK0080I` or `RBK0366I` |
-| deprecated version | no newer version without the bug | the revert, every run | `RBK0135W` 3 times, then `RBK0368I`, revert with `-R` (M3 P2), from a pre-release with `-S` (M3 P4) |
+| deprecated version (removed from the repository) | newer version | yes, every run, not only 3 times | `RBK0135W` 3 times, then `RBK0080I` or `RBK0366I`, raspiBackup stops (`RBK0369E`, `RBK0370I`, rc 149) |
+| deprecated version | no newer version without the bug | the revert, every run | `RBK0135W` 3 times, then `RBK0368I`, revert with `-R` (M3 P2), from a pre-release with `-S` (M3 P4), raspiBackup stops (`RBK0369E`, `RBK0370I`, rc 149) |
 | any | version removed from the repository | never, apt doesn't know it any more | - |
 | beta or rc removed from the repository | newer release | the release, every run; the pre-release isn't deprecated, it's outdated | `RBK0080I` |
 | any | tester fix | never, tester fixes are in no suite | - |
@@ -1127,18 +1127,22 @@ build/publishRepo.sh --remove 0.7.5
 - apt never installs a removed version again, `apt upgrade` installs the newest version of the
   repository. `raspiBackupConfig` doesn't offer it (menu `P1`-`P6`, `-U`, `-R`, `-p`, `-S`, `-V`).
 - raspiBackup reports the installed version as deprecated if the package index doesn't list it any
-  more: at the start of every run (RBK0135W, three times), and it sends the eMail even with
-  `MAIL_ON_ERROR_ONLY`. Telegram, Pushover and Slack get 💀 in their notification if they are
-  configured to send messages. `SKIP_DEPRECATED` in the configuration of raspiBackup suppresses the
-  warning for a version.
+  more: at the start of every run (RBK0135W, three times). Then it **stops** before any backup or
+  restore (RBK0369E, rc 149). RBK0370I tells the user that backup and restore are disabled, points
+  to the release pages (`VERSION_PAGE`) and to `DEFAULT_SKIP_DEPRECATED` in the configuration to
+  enable them. raspiBackup sends the eMail even with `MAIL_ON_ERROR_ONLY`. Telegram, Pushover
+  and Slack get 💀 in their notification if they are configured to send messages.
+  `SKIP_DEPRECATED` in the configuration of raspiBackup suppresses the warning for a version and
+  lets raspiBackup run with it, e.g. if the bug doesn't affect a user.
 - raspiBackup also tells users of a deprecated version how to get rid of it. If there is a newer
   version, it reports it after every run, not only three times like other updates. Otherwise it
   offers to revert (RBK0368I) to the version `raspiBackupConfig` installs: the previous release
   with `-R` (menu `P2`), for a pre-release the release with `-S` (menu `P4`). Without such a
-  version there is only the warning.
+  version raspiBackup stops anyway, only `SKIP_DEPRECATED` lets it run.
 - raspiBackup reads the local package index, which `apt-daily` and raspiBackup itself (once a day)
   update. A removal reaches the users within a day, if they run raspiBackup.
-- So remove only versions with a severe bug, never good versions to clean up. Exceptions, never
+- So remove only versions with a severe bug, never good versions to clean up: every user of a removed
+  version has no backups until they update or revert. Exceptions, never
   deprecated:
   - a pre-release older than a release: its users get the release reported at every run anyway, so
     old betas and rcs can be removed after the release,
@@ -1159,7 +1163,7 @@ Users with the faulty version only get rid of it with a new, **higher** version:
 
 Deleting the faulty package from the repository doesn't replace it on their systems, apt never
 downgrades installed packages by itself. It stops new installations and upgrades to that version,
-and raspiBackup warns its users at every run (see [Deprecate a version](#27-deprecate-a-version)):
+and raspiBackup stops for its users at every run (see [Deprecate a version](#27-deprecate-a-version)):
 
 ```
 build/publishRepo.sh --remove 0.7.5             # or --remove 0.7.5-beta1, can be repeated
