@@ -31,6 +31,7 @@ RAM_SIZE=4G       # Größe des Arbeitsspeichers
 SSH_PORT=2222     # Lokaler Port für den SSH-Zugriff
 MONITOR_PORT=5555 # Lokaler Port für die QEMU Monitor Konsole
 ARGS=$2           # Zusätzliche Argument (-nographic um ohne grafisches Fenster zu starten)
+NETWORK=${RPI_EMU_NETWORK:-tap}	# tap: bridged network of the host, user: no bridge needed, ssh via localhost:$SSH_PORT
 ENV_FILE="$(dirname "$0")/../env.defs"
 
 if [[ ! -f $ENV_FILE ]]; then
@@ -44,6 +45,12 @@ EXTENSION="${IMAGE##*.}"
 FILENAME="${IMAGE%.*}"
 
 
+case $NETWORK in
+	tap)  NET_ARGS=(-net "nic,macaddr=DE:AD:BE:EF:44:DC" -net tap) ;;
+	user) NET_ARGS=(-netdev "user,id=net0,hostfwd=tcp::${SSH_PORT}-:22" -device "virtio-net-pci,netdev=net0,mac=DE:AD:BE:EF:44:DC") ;;
+	*)    echo "Invalid RPI_EMU_NETWORK $NETWORK, use tap or user"; exit 1 ;;
+esac
+
 [[ $EXTENSION == "img" || $IMAGE == $EXTENSION ]] && { FORMAT="raw"; EXT="img"; } || { FORMAT="qcow2"; EXT="qcow2"; }
 
 if [[ ! -f ${QEMU_IMAGES}/${FILENAME}.$EXT ]]; then
@@ -56,12 +63,10 @@ sudo qemu-system-aarch64 -machine virt -cpu cortex-a72 \
   -kernel ${KERNEL_DIR}/kernel \
   -append "root=/dev/vda2 rootfstype=ext4 rw panic=0 console=ttyAMA0" \
   -drive format=$FORMAT,file=${QEMU_IMAGES}/$FILENAME.$EXT,if=none,id=hd0,cache=writeback \
-  -net nic,macaddr=DE:AD:BE:EF:44:DC \
-  -net tap \
+  "${NET_ARGS[@]}" \
    -device virtio-blk,drive=hd0,bootindex=0 \
  -monitor telnet:127.0.0.1:${MONITOR_PORT},server,nowait \
   $ARGS
 
-# -netdev user,id=mynet,hostfwd=tcp::${SSH_PORT}-:22 \
 
 

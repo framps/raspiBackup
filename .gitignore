@@ -3,6 +3,7 @@
 *.msg
 *.env
 *.conf
+!test/raspiBackup.conf
 !/build/settings.conf
 *.zip
 *.img

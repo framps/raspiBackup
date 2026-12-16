@@ -151,6 +151,8 @@ done
 
 		if [[ $rc != 0 ]]; then
 			echo "??? raspiBackup failed with rc $rc"
+			# without a terminal raspiBackup writes its messages only into the message file, after an error into $HOME
+			tail -20 "$HOME/raspiBackup.msg" 2>/dev/null
 			exit 127
 		fi
 
@@ -490,6 +492,11 @@ fi
 rm "$LOG_FILE"
 
 BACKUP_PATH="/mnt/$BACKUP_PATH"
+
+# raspiBackup requires an existing backup directory, don't depend on the host to create it
+for m in $MODES_TO_TEST; do
+	mkdir -p "${BACKUP_PATH}_${m^^}"
+done
 
 echo "testRaspiBackup ###################################################################"
 for (( i=0; i<=$#; i++ )); do
