@@ -32,7 +32,7 @@ readonly TGT
 DEB_TGT="$BUILD_HOME/deb"
 # shellcheck disable=2034
 readonly DEB_TGT
-# logs of makePackage.sh and release.sh, in a directory of their own: in build/ they'd get in the way of tab completion
+# logs of release.sh, in a directory of their own: in build/ they'd get in the way of tab completion
 LOG_DIR="$BUILD_HOME/logs"
 # shellcheck disable=2034
 readonly LOG_DIR
@@ -61,9 +61,10 @@ function err() {
     local i=0
     local FRAMES=${#BASH_LINENO[@]}
     for ((i = FRAMES - 2; i >= 0; i--)); do
-        # the scripts changed into their directory, so a relative path isn't valid any more
+        # the scripts changed into build/, so a relative path isn't valid any more. release.sh is in build/, the others in scripts/
         local source
-        source="$BUILD_HOME/$(basename "${BASH_SOURCE[i + 1]}")"
+        source="$BUILD_HOME/scripts/$(basename "${BASH_SOURCE[i + 1]}")"
+        [[ -f "$source" ]] || source="$BUILD_HOME/$(basename "${BASH_SOURCE[i + 1]}")"
         echo '  File' \""$source"\", line ${BASH_LINENO[i]}, in "${FUNCNAME[i + 1]}"
         sed -n "${BASH_LINENO[i]}{s/^/    /;p}" "$source"
     done

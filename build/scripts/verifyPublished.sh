@@ -29,7 +29,9 @@ usage() {
     cat <<"EOF_USAGE"
 Usage:
 
-        verifyPublished.sh [--url <url>] [--fingerprint <fingerprint>] [--no-debs]
+        release.sh verify [--url <url>] [--fingerprint <fingerprint>] [--no-debs]
+
+(scripts/verifyPublished.sh)
 
 Downloads what users get from the published repository and checks that everything
 is signed with the expected key and nothing was changed on GitHub. Nothing is changed,
@@ -98,8 +100,8 @@ file_sha256() { # file
     sha256sum "$1" | cut -d' ' -f1
 }
 
-# all paths are relative to this directory, the script can be called from any directory
-cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+# all paths are relative to build/, the parent directory, the script can be called from any directory
+cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.."
 
 # shellcheck disable=1091
 source ./scripts/common.sh

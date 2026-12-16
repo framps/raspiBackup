@@ -49,7 +49,7 @@ declare -r PS4='|${LINENO}> \011${FUNCNAME[0]:+${FUNCNAME[0]}(): }'
 
 MYSELF="$(basename "$(test -L "$0" && readlink "$0" || echo "$0")")"					# use linked script name if the link is used
 MYNAME=${MYSELF%.*}
-VERSION="0.7.4-m_972"		# the version of raspiBackup, build/makePackage.sh and publish.sh insert VERSION of raspiBackup.sh
+VERSION="0.7.4-m_972"		# the version of raspiBackup, build/scripts/makePackage.sh and publish.sh insert VERSION of raspiBackup.sh
 
 [[ "${BASH_SOURCE[0]}" -ef "$0" ]]
 INCLUDE_ONLY=$?				# 1: sourced by a test, only variables and functions are defined
@@ -124,12 +124,12 @@ else
 fi
 
 
-# shellcheck disable=SC2154 # $Date$ is substituted by publish.sh and build/makePackage.sh
+# shellcheck disable=SC2154 # $Date$ is substituted by publish.sh and build/scripts/makePackage.sh
 GIT_DATE="$Date$"
 GIT_DATE_ONLY=${GIT_DATE/: /}
 GIT_DATE_ONLY=$(cut -f 2 -d ' ' <<<$GIT_DATE)
 GIT_TIME_ONLY=$(cut -f 3 -d ' ' <<<$GIT_DATE)
-# shellcheck disable=SC2154 # $Sha1$ is substituted by publish.sh and build/makePackage.sh
+# shellcheck disable=SC2154 # $Sha1$ is substituted by publish.sh and build/scripts/makePackage.sh
 GIT_COMMIT="$Sha1$"
 GIT_COMMIT_ONLY=$(cut -f 2 -d ' ' <<<$GIT_COMMIT | sed 's/\$//')
 

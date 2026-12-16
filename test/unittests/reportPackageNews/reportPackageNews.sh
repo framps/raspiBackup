@@ -2,7 +2,7 @@
 #
 # Unittest of reportPackageNews: updates and pre-releases reported from the apt repository.
 # apt-cache, apt-mark and dpkg-query are replaced by stubs, so neither root nor a repository is needed.
-# A version with a severe bug is removed from the repository (build/publishRepo.sh --remove): the installed version is
+# A version with a severe bug is removed from the repository (build/release.sh remove): the installed version is
 # deprecated if STABLE and PRE_RELEASE don't list it.
 #
 

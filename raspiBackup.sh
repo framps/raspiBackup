@@ -6475,7 +6475,7 @@ function cleanupRestore() { # trap
 
 }
 
-function debianVersion() { # version - the version as used by the Debian package, see build/makePackage.sh: 0.7.5-beta1 -> 0.7.5~beta1
+function debianVersion() { # version - the version as used by the Debian package, see build/scripts/makePackage.sh: 0.7.5-beta1 -> 0.7.5~beta1
 	sed -E -e 's/_/-/g' -e 's/-(beta|rc)/~\L\1/I' <<< "$1"
 }
 
@@ -6572,7 +6572,7 @@ function withoutDebianRevision() { # version - version without the Debian revisi
 	sed -E 's/-[0-9]+$//' <<< "$1"
 }
 
-# A version with a severe bug is removed from the signed apt repository (build/publishRepo.sh --remove), so the installed
+# A version with a severe bug is removed from the signed apt repository (build/release.sh remove), so the installed
 # version is deprecated if the package index doesn't list it any more. Never deprecated: a fix of a branch for one tester
 # (-F, e.g. 0.7.5-m1+m972.1), it's in no suite, a pre-release older than a release, it's outdated and the release is
 # reported at every run, and any version if the index lists no version at all, e.g. it was never updated.

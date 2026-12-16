@@ -29,7 +29,10 @@ usage() {
     cat <<"EOF_USAGE"
 Usage:
 
-        publishRepo.sh [options]
+        scripts/publishRepo.sh [options]
+
+Called by release.sh: 'release.sh publish' and 'release.sh release' (--dry-run, --no-push),
+'release.sh remove' (--remove, --remove-pattern, --remove-fix) and 'release.sh list' (--list).
 
 Publishes the apt repository in 'repo' together with raspiBackupInstall.sh
 on the GitHub Pages branch, i.e. https://<owner>.github.io/raspiBackup
@@ -137,7 +140,8 @@ list_versions() {
 # fix branches with a fix (published or in 'repo') whose version matches the shell pattern $1, separated by blanks
 fix_branches_matching() {
     local pattern="$1" path version
-    { published_fixes; local_fixes; } | grep -v '^$' | sort -u | while read -r path; do
+    # grep fails without any fix, with pipefail the function would fail and set -e end the script silently
+    { published_fixes; local_fixes; } | { grep -v '^$' || true; } | sort -u | while read -r path; do
         version="$(sed -E 's/^[^_]*_([^_]*)_.*/\1/' <<< "${path#*/}")"
         # shellcheck disable=SC2053 # the pattern isn't quoted, it's a pattern
         if [[ "$version" == $pattern ]] ; then
@@ -163,7 +167,7 @@ resolve_remove_patterns() {
             branches="$(fix_branches_matching "$pattern")"
             if [[ -n "$branches" ]] ; then
                 echo "Error: '$pattern' matches only fixes for one tester of $branches, which are in no suite."
-                echo "       Remove the fixes of a branch with --remove-fix <branch>, e.g. --remove-fix ${branches%% *}"
+                echo "       Remove the fixes of a branch with 'release.sh remove --fix-branch <branch>', e.g. --fix-branch ${branches%% *}"
                 exit 1
             fi
             echo "Error: No version matches '$pattern'. Available versions:"
@@ -177,7 +181,7 @@ resolve_remove_patterns() {
     done
     # nothing would be left, buildRepo.sh would publish an empty repository
     if [[ -z "$(grep -vxF -f <(printf '%s\n' "${REMOVE[@]}") <<< "$versions" || true)" ]] ; then
-        echo "Error: --remove-pattern would remove all versions of the repository"
+        echo "Error: the patterns would remove all versions of the repository"
         exit 1
     fi
 }
@@ -257,7 +261,7 @@ dry_run() {
             exit 1
         fi
     done
-    { echo "$fixes_published"; local_fixes; } | grep -v '^$' | sort -u | sort -V | while read -r path; do
+    { echo "$fixes_published"; local_fixes; } | { grep -v '^$' || true; } | sort -u | sort -V | while read -r path; do
         grep -qxF -- "${path%%/*}" <<< "$(printf '%s\n' "${REMOVE_FIXES[@]}")" && continue
         if grep -qxF -- "$path" <<< "$fixes_published" ; then
             list_fixes <<< "$path"
@@ -283,8 +287,8 @@ dry_run() {
     echo "A real run asks for the passphrase of key $GPG_KEYID to sign the repository and $INSTALLER."
 }
 
-# all paths are relative to this directory, the script can be called from any directory
-cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+# all paths are relative to build/, the parent directory, the script can be called from any directory
+cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.."
 
 # shellcheck disable=1091
 source ./scripts/common.sh
@@ -324,7 +328,7 @@ while (( $# > 0 )); do
                   if is_fix_version "$version" ; then
                       branch="m_$(sed -E 's/.*\+m([0-9]+)\.[0-9]+$/\1/' <<< "$version")"
                       echo "Error: $version is a fix of branch $branch for one tester, which is in no suite."
-                      echo "       Remove the fixes of the branch with --remove-fix $branch"
+                      echo "       Remove the fixes of the branch with 'release.sh remove --fix-branch $branch'"
                       exit 1
                   fi
                   REMOVE+=("$version")

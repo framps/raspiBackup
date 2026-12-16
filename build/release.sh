@@ -2,7 +2,7 @@
 # vim: set expandtab:
 #######################################################################################################################
 #
-#    Build the Debian package of raspiBackup and publish it in the apt repository on GitHub Pages
+#    The one script for the build of the Debian package of raspiBackup and the apt repository on GitHub Pages
 #
 #######################################################################################################################
 #
@@ -29,28 +29,163 @@ usage() {
     cat <<"EOF_USAGE"
 Usage:
 
-        release.sh [options] [<version>]
-        release.sh [options] --fix <try>
+        release.sh <command> [options]
 
-Runs makePackage.sh and, if it succeeded, publishRepo.sh: the package is built, signed, added to the
-repository in 'repo' and published on GitHub Pages. Options and the version are passed on, see
-'makePackage.sh -h' and 'publishRepo.sh -h'.
+The one script for the build of the Debian package and the apt repository on GitHub Pages.
+'release.sh <command> -h' explains a command in detail.
 
-Only the main steps are displayed, the complete output of makePackage.sh and publishRepo.sh is
-written to logs/release.log. If a step fails, the end of its output is displayed.
+Commands and their options:
+
+    release [options] [<version>]  build, sign and publish the package: package and publish in one go.
+                                   Only the main steps are displayed, all output goes to logs/release.log
+        -n | --next-revision       increase DEB_REVISION of settings.conf by one before building,
+                                   e.g. to install a rebuild of the same version on a test system
+        -v | --verbose             display the complete output of the steps
+        --dry-run                  only show what would be built and published, nothing is changed
+        --no-check                 don't check the package with lintian
+        --fix <try>                build and publish try <try> of the fix of the current fix branch
+        --no-push                  create the commit of the Pages branch but don't push it
+        <version>                  build this version instead of VERSION of raspiBackup.sh
+
+    package [options] [<version>]  only build and sign the package and add it to the repository in 'repo'
+        --dry-run                  show version, suite and fix branches, nothing is built or signed
+        --no-check                 don't check the package with lintian
+        --no-repo                  don't add the package to the repository
+        --fix <try>                build try <try> of the fix of the current fix branch
+        <version>                  build this version instead of VERSION of raspiBackup.sh
+
+    publish [options]              only publish the repository in 'repo' and raspiBackupInstall.sh on GitHub Pages
+        --dry-run                  show what would be published, nothing is signed, changed or pushed
+        --no-push                  create the commit of the Pages branch but don't push it
+
+    remove [options] <target>...   unpublish versions with a severe bug and publish the repository again.
+                                   Their users get raspiBackup stopped until they update or revert
+        <version>                  remove exactly this version, e.g. 5.8.2 or 5.8.2-beta, not 5.8.2-1
+        --pattern <pattern>        remove all versions matching the shell pattern, e.g. '5.8-*'
+        --fix-branch <branch>      remove all fixes of a fix branch for one tester, e.g. m_972
+        --dry-run                  show what would be removed and published, nothing is changed
+        --no-push                  create the commit of the Pages branch but don't push it
+
+    list                           list the published versions with their suite and the ones in 'repo'
+                                   not published yet, nothing is changed
+
+    verify [options]               check what users download from GitHub Pages, nothing is changed
+        --url <url>                repository to check, default https://framps.github.io/raspiBackup
+        --fingerprint <f>          expected fingerprint of the signing key, default GPG_KEYID of settings.conf
+        --no-debs                  don't download the packages, only check the signed indices
+
+Options:
+
+    -h | --help                    display this help
+
+Examples:
+
+    release.sh release --dry-run               check a release first
+    release.sh release                         build and publish VERSION of raspiBackup.sh
+    release.sh release -n                      while testing: rebuild with DEB_REVISION + 1
+    release.sh remove --dry-run 5.8.2          check the removal of a faulty version
+    release.sh list
+
+The commands run scripts/makePackage.sh, scripts/publishRepo.sh and scripts/verifyPublished.sh.
+
+EOF_USAGE
+}
+
+usage_release() {
+    cat <<"EOF_USAGE"
+Usage:
+
+        release.sh release [options] [<version>]
+        release.sh release [options] --fix <try>
+
+Builds, signs and publishes the package: 'release.sh package' and, if it succeeded, 'release.sh publish'.
+The package is built, signed, added to the repository in 'repo' and published on GitHub Pages.
+<version> and the fix are explained in 'release.sh package -h'.
+
+Only the main steps are displayed, the complete output is written to logs/release.log.
+If a step fails, the end of its output is displayed.
 
 Options:
 
     -n | --next-revision  increase DEB_REVISION of settings.conf by one before building (empty -> 1),
                           e.g. to install a rebuild of the same version on a test system:
                           apt installs only a new version
-    -v | --verbose        display the complete output of makePackage.sh and publishRepo.sh
-    --dry-run             only show what makePackage.sh and publishRepo.sh would do, nothing is changed.
-                          Their output is displayed completely, like with --verbose
-    --no-check            makePackage.sh: don't check the package with lintian
-    --fix <try>           makePackage.sh: build try <try> of the fix of the current fix branch
-    --no-push             publishRepo.sh: create the commit of the Pages branch but don't push it
-    -h | --help           display this short help
+    -v | --verbose        display the complete output of the steps
+    --dry-run             only show what would be built and published, nothing is changed.
+                          The output is displayed completely, like with --verbose
+    --no-check            don't check the package with lintian
+    --fix <try>           build try <try> of the fix of the current fix branch
+    --no-push             create the commit of the Pages branch but don't push it
+    -h | --help           display this help
+
+EOF_USAGE
+}
+
+usage_publish() {
+    cat <<"EOF_USAGE"
+Usage:
+
+        release.sh publish [options]
+
+Publishes the repository in 'repo' together with raspiBackupInstall.sh on GitHub Pages, e.g. after
+'release.sh package' or to publish it again. 'release.sh release' does it after the build.
+Details: scripts/publishRepo.sh -h
+
+Options:
+
+    --dry-run       show what would be published, nothing is signed, changed, committed or pushed
+    --no-push       create the commit of the Pages branch but don't push it
+    -h | --help     display this help
+
+EOF_USAGE
+}
+
+usage_remove() {
+    cat <<"EOF_USAGE"
+Usage:
+
+        release.sh remove [options] [<version>...] [--pattern <pattern>]... [--fix-branch <branch>]...
+
+Unpublishes versions and publishes the repository again. Systems which installed a removed version
+keep it: raspiBackup reports it as deprecated and stops before every backup and restore until it's
+updated or reverted, unless DEFAULT_SKIP_DEPRECATED of its configuration allows the version.
+So remove only versions with a severe bug, and publish the version which replaces it first.
+A pre-release older than a release isn't deprecated, its users get the release.
+See 'Deprecate a version' in README.md.
+
+Arguments:
+
+    <version>              remove exactly this version, e.g. 5.8.2-beta or 5.8.2~beta,
+                           but not its minor fixes and hotfixes like 5.8.2-1 or 5.8.2-m1
+    --pattern <pattern>    remove all versions matching the pattern, like for file names in the
+                           shell: '*' any text, '?' one character, '[0-9]' one of the characters,
+                           everything else is literal, also the dot. It has to match the whole
+                           Debian version as listed by 'release.sh list', e.g. '*beta*' removes all
+                           betas, '5.8-*' 5.8-1, 5.8-2, ... but not 5.8 and 5.8.1, '5.8.1~*' all
+                           pre-releases of 5.8.1. Quote it, otherwise the shell may replace it by
+                           file names. Removing all versions is refused.
+    --fix-branch <branch>  remove all fixes of a fix branch for one tester, e.g. m_972, after the
+                           tester installed the release with the fix. Fixes are in no suite.
+
+All of them can be used several times. Check the result with --dry-run first.
+
+Options:
+
+    --dry-run              show what would be removed and published, nothing is changed
+    --no-push              create the commit of the Pages branch but don't push it
+    -h | --help            display this help
+
+EOF_USAGE
+}
+
+usage_list() {
+    cat <<"EOF_USAGE"
+Usage:
+
+        release.sh list
+
+Lists the versions published on GitHub Pages with their suite and the ones in 'repo' which aren't
+published yet. Nothing is built, changed or published.
 
 EOF_USAGE
 }
@@ -99,78 +234,70 @@ released_version() { # prints the version of the package makePackage.sh built, i
     echo "Released version:    $version${script:+ (raspiBackup --version: $script)}, $suite"
 }
 
-NEXT_REVISION=0
-VERBOSE=0
-DRY_RUN=0
-PUSH=1
-VERSION_ARG=""
-FIX_TRY=""
-BUILD_OPTIONS=()
-PUBLISH_OPTIONS=()
+cmd_release() { # options of 'release.sh release'
+    local next_revision=0 verbose=0 dry_run=0 push=1 version_arg="" current next
+    local build_options=() publish_options=()
+    FIX_TRY=""
+    while (( $# > 0 )); do
+        case "$1" in
+            -h|--help) usage_release; exit 0 ;;
+            -n|--next-revision) next_revision=1; shift ;;
+            -v|--verbose) verbose=1; shift ;;
+            --dry-run) dry_run=1; build_options+=(--dry-run); publish_options+=(--dry-run); shift ;;
+            --no-check) build_options+=(--no-check); shift ;;
+            --fix) FIX_TRY="${2:?missing try of --fix}"; build_options+=(--fix "$FIX_TRY"); shift 2 ;;
+            --no-push) push=0; publish_options+=(--no-push); shift ;;
+            -*) echo "Unknown option $1 of release"; usage_release; exit 1 ;;
+            *) version_arg="$1"; shift ;;
+        esac
+    done
 
-while (( $# > 0 )); do
-    case "$1" in
-        -h|--help) usage; exit 0 ;;
-        -n|--next-revision) NEXT_REVISION=1; shift ;;
-        -v|--verbose) VERBOSE=1; shift ;;
-        --dry-run) DRY_RUN=1; BUILD_OPTIONS+=(--dry-run); PUBLISH_OPTIONS+=(--dry-run); shift ;;
-        --no-check) BUILD_OPTIONS+=(--no-check); shift ;;
-        --fix) FIX_TRY="${2:?missing try of --fix}"; BUILD_OPTIONS+=(--fix "$FIX_TRY"); shift 2 ;;
-        --no-push) PUSH=0; PUBLISH_OPTIONS+=(--no-push); shift ;;
-        -*) echo "Unknown option $1"; usage; exit 1 ;;
-        *) VERSION_ARG="$1"; shift ;;
-    esac
-done
-
-cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
-# shellcheck disable=1091
-source ./scripts/common.sh
-
-if [[ ! -f ./settings.conf ]]; then
-    echo "Error: settings.conf not found. Run makePackage.sh once to create it."
-    exit 1
-fi
-
-if (( NEXT_REVISION )); then
-    # makePackage.sh doesn't use DEB_REVISION with a version argument, and a fix has its own version
-    if [[ -n "$VERSION_ARG" || -n "$FIX_TRY" ]]; then
-        echo "Error: --next-revision can't be used with a version or --fix"
+    if [[ ! -f ./settings.conf ]]; then
+        echo "Error: settings.conf not found. 'release.sh package' creates it."
         exit 1
     fi
-    current="$(sed -n -E 's/^DEB_REVISION="?([0-9]*)"?.*/\1/p' settings.conf | tail -n 1)"
-    if ! grep -qE '^DEB_REVISION=' settings.conf; then
-        echo "Error: no DEB_REVISION in settings.conf"
+
+    if (( next_revision )); then
+        # makePackage.sh doesn't use DEB_REVISION with a version argument, and a fix has its own version
+        if [[ -n "$version_arg" || -n "$FIX_TRY" ]]; then
+            echo "Error: --next-revision can't be used with a version or --fix"
+            exit 1
+        fi
+        current="$(sed -n -E 's/^DEB_REVISION="?([0-9]*)"?.*/\1/p' settings.conf | tail -n 1)"
+        if ! grep -qE '^DEB_REVISION=' settings.conf; then
+            echo "Error: no DEB_REVISION in settings.conf"
+            exit 1
+        fi
+        next=$(( ${current:-0} + 1 ))
+        if (( dry_run )); then
+            echo "DEB_REVISION would be increased from '${current}' to '$next', the dry run of the build shows the current one"
+        else
+            sed -i -E "s/^DEB_REVISION=.*/DEB_REVISION=\"$next\"/" settings.conf
+            echo "DEB_REVISION increased from '${current}' to '$next' in settings.conf"
+        fi
+    fi
+
+    [[ -n "$version_arg" ]] && build_options+=("$version_arg")
+
+    # the output of a dry run is what it's used for
+    (( dry_run )) && verbose=1
+    VERBOSE=$verbose
+    mkdir -p "$LOG_DIR"
+    LOG="$LOG_DIR/release.log"
+    (( VERBOSE )) || : > "$LOG"
+
+    if ! step "Building and signing the package (makePackage.sh)" ./scripts/makePackage.sh "${build_options[@]}"; then
+        echo "Error: the build failed, nothing is published"
         exit 1
     fi
-    next=$(( ${current:-0} + 1 ))
-    if (( DRY_RUN )); then
-        echo "DEB_REVISION would be increased from '${current}' to '$next', the dry run of makePackage.sh shows the current one"
-    else
-        sed -i -E "s/^DEB_REVISION=.*/DEB_REVISION=\"$next\"/" settings.conf
-        echo "DEB_REVISION increased from '${current}' to '$next' in settings.conf"
+
+    if ! step "Publishing the repository on GitHub Pages (publishRepo.sh)" ./scripts/publishRepo.sh "${publish_options[@]}"; then
+        echo "Error: publishing failed"
+        exit 1
     fi
-fi
 
-[[ -n "$VERSION_ARG" ]] && BUILD_OPTIONS+=("$VERSION_ARG")
-
-# the output of a dry run is what it's used for
-(( DRY_RUN )) && VERBOSE=1
-mkdir -p "$LOG_DIR"
-LOG="$LOG_DIR/release.log"
-(( VERBOSE )) || : > "$LOG"
-
-if ! step "Building and signing the package (makePackage.sh)" ./makePackage.sh "${BUILD_OPTIONS[@]}"; then
-    echo "Error: makePackage.sh failed, nothing is published"
-    exit 1
-fi
-
-if ! step "Publishing the repository on GitHub Pages (publishRepo.sh)" ./publishRepo.sh "${PUBLISH_OPTIONS[@]}"; then
-    echo "Error: publishRepo.sh failed"
-    exit 1
-fi
-
-if (( ! DRY_RUN && PUSH )); then
-    cat <<EOF_NEXT
+    if (( ! dry_run && push )); then
+        cat <<EOF_NEXT
 
 Published. GitHub Pages needs a few minutes until the new version is online.
 Install it on a test system with
@@ -179,10 +306,72 @@ Install it on a test system with
 
 A fix of a branch is installed with 'sudo raspiBackupConfig -F <branch>'.
 EOF_NEXT
-fi
+    fi
 
-if (( ! DRY_RUN )); then
-    echo ""
-    (( PUSH )) || echo "Not pushed (--no-push)."
-    released_version
-fi
+    if (( ! dry_run )); then
+        echo ""
+        (( push )) || echo "Not pushed (--no-push)."
+        released_version
+    fi
+}
+
+cmd_publish() { # options of 'release.sh publish'
+    local options=()
+    while (( $# > 0 )); do
+        case "$1" in
+            -h|--help) usage_publish; exit 0 ;;
+            --dry-run|--no-push) options+=("$1"); shift ;;
+            *) echo "Unknown option $1 of publish"; usage_publish; exit 1 ;;
+        esac
+    done
+    exec ./scripts/publishRepo.sh "${options[@]}"
+}
+
+cmd_remove() { # options and versions of 'release.sh remove'
+    local options=() removals=0
+    while (( $# > 0 )); do
+        case "$1" in
+            -h|--help) usage_remove; exit 0 ;;
+            --dry-run|--no-push) options+=("$1"); shift ;;
+            --pattern)
+                [[ -n "${2:-}" ]] || { echo "Error: missing pattern of --pattern"; exit 1; }
+                options+=(--remove-pattern "$2"); removals=$(( removals + 1 )); shift 2 ;;
+            --fix-branch)
+                [[ "${2:-}" =~ ^m_[0-9]+$ ]] || { echo "Error: --fix-branch requires a fix branch like m_972"; exit 1; }
+                options+=(--remove-fix "$2"); removals=$(( removals + 1 )); shift 2 ;;
+            -*) echo "Unknown option $1 of remove"; usage_remove; exit 1 ;;
+            *) options+=(--remove "$1"); removals=$(( removals + 1 )); shift ;;
+        esac
+    done
+    if (( ! removals )); then
+        echo "Error: nothing to remove, pass a version, --pattern or --fix-branch"
+        usage_remove
+        exit 1
+    fi
+    exec ./scripts/publishRepo.sh "${options[@]}"
+}
+
+(( $# > 0 )) || { usage; exit 1; }
+COMMAND="$1"
+shift
+
+cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+# shellcheck disable=1091
+source ./scripts/common.sh
+
+case "$COMMAND" in
+    -h|--help|help) usage ;;
+    release) cmd_release "$@" ;;
+    package) exec ./scripts/makePackage.sh "$@" ;;
+    publish) cmd_publish "$@" ;;
+    remove) cmd_remove "$@" ;;
+    list)
+        case "${1:-}" in
+            "") exec ./scripts/publishRepo.sh --list ;;
+            -h|--help) usage_list ;;
+            *) echo "list has no options"; usage_list; exit 1 ;;
+        esac
+        ;;
+    verify) exec ./scripts/verifyPublished.sh "$@" ;;
+    *) echo "Unknown command $COMMAND"; usage; exit 1 ;;
+esac

@@ -179,12 +179,12 @@ for deb in "$@"; do
     fi
     # a suite reaches all its users: apt would install it and raspiBackup would announce it
     if is_fix_version "$version" ; then
-        echo "Error: $version is a fix for one tester and doesn't belong into a suite. Build it with makePackage.sh --fix."
+        echo "Error: $version is a fix for one tester and doesn't belong into a suite. Build it with 'release.sh release --fix <try>'."
         exit 1
     fi
     if is_fix_branch_build "$version" ; then
         echo "Error: $version is a build of a fix branch (VERSION=\"...-m_<n>\"). Build a fix for the tester"
-        echo "       with makePackage.sh --fix <try>, or set a release or hotfix version for everybody."
+        echo "       with 'release.sh release --fix <try>', or set a release or hotfix version for everybody."
         exit 1
     fi
     pooled="$REPO/$POOL/${name}_${version}_${arch}.deb"

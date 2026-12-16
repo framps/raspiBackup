@@ -660,7 +660,7 @@ build() { # version [--no-repo] [--revision <n>] - builds the package with makeP
     { cat "$BUILD/settings.conf.test"; echo "VERSION_RASPIBACKUP=\"$version\""; echo "DEB_REVISION=\"$revision\""; } > "$BUILD/settings.conf"
     local -a options=("${buildOptions[@]}")
     (( LINTIAN )) || options+=(--no-check)
-    (cd "$BUILD" && run ./makePackage.sh "${options[@]}") || abort "makePackage.sh failed for $version"
+    (cd "$BUILD" && run ./scripts/makePackage.sh "${options[@]}") || abort "makePackage.sh failed for $version"
 
     local deb="$BUILD/deb/${PACKAGE_NAME}_${debVersion}.deb"
     [[ -f "$deb" && -f "$deb.sig" ]] || abort "makePackage.sh didn't create $deb and $deb.sig"
@@ -678,7 +678,7 @@ buildFix() { # version try - builds try <try> of the fix of a fix branch with ma
     { cat "$BUILD/settings.conf.test"; echo "VERSION_RASPIBACKUP=\"$version\""; echo 'DEB_REVISION=""'; } > "$BUILD/settings.conf"
     local -a options=(--fix "$try")
     (( LINTIAN )) || options+=(--no-check)
-    (cd "$BUILD" && run ./makePackage.sh "${options[@]}") || abort "makePackage.sh --fix $try failed for $version"
+    (cd "$BUILD" && run ./scripts/makePackage.sh "${options[@]}") || abort "makePackage.sh --fix $try failed for $version"
 
     local latest="$BUILD/repo/fixes/$branch/latest"
     [[ -f "$latest" ]] || abort "makePackage.sh --fix didn't create $latest"
@@ -776,7 +776,7 @@ log "test key $GPG_FPR"
 
 step "create settings.conf"
 # settings.conf is committed, makePackage.sh creates the template only if it's missing
-[[ -f "$BUILD/settings.conf" ]] || (cd "$BUILD" && run ./makePackage.sh)
+[[ -f "$BUILD/settings.conf" ]] || (cd "$BUILD" && run ./scripts/makePackage.sh)
 [[ -f "$BUILD/settings.conf" ]] || abort "makePackage.sh didn't create settings.conf"
 cp "$BUILD/settings.conf" "$BUILD/settings.conf.test"
 cat >> "$BUILD/settings.conf.test" <<EOF_CONF
