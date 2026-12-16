@@ -31,8 +31,10 @@ BACKUPTYPE_RSYNC="rsync"
 BOOTMODE_DD="-B-"
 BOOTMODE_TAR="-B+"
 
-MOUNT_HOST=192.168.0.194	# host used to mount remote backup dir
-DEPLOYED_IP=192.168.0.191	# IP of simulated Raspberry
+# MOUNT_HOST and DEPLOYED_IP can be set outside, e.g. for QEMU user networking (RPI_EMU_NETWORK=user):
+# MOUNT_HOST=10.0.2.2 (the host as seen from the VM) and DEPLOYED_IP an ssh host alias for localhost port 2222
+MOUNT_HOST=${MOUNT_HOST:-192.168.0.194}	# host used to mount remote backup dir
+DEPLOYED_IP=${DEPLOYED_IP:-192.168.0.191}	# IP of simulated Raspberry
 EXPORT_DIR="/nfs/backup"	# backup directory on host which holds the backups and is exported
 BACKUP_DIR="regression"		# -> /nfs/regression_N and /nfs/regression_P
 
@@ -40,3 +42,13 @@ LOG_REGRESSION="raspiBackupRegression.log"
 LOG_COMPLETED="raspiBackupRegressionCompleted.log"
 
 EXIT_ON_FAILURE=1		# exit tests on failure
+
+# VM reachable? With a bridged network (tap) by ping, with QEMU user networking the VM can't be pinged
+# from the host, so ssh is used
+function isVMUp() {
+	if [[ ${RPI_EMU_NETWORK:-tap} == "user" ]]; then
+		ssh -o ConnectTimeout=5 -o BatchMode=yes "root@$DEPLOYED_IP" true &>/dev/null
+	else
+		ping -c 1 "$DEPLOYED_IP" &>/dev/null
+	fi
+}

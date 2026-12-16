@@ -50,7 +50,7 @@ function d() {
 
 function sshexec() { # cmd
 	echo "Executing $@"
-	ssh root@$VM_IP "$@"
+	ssh "root@$DEPLOYED_IP" "$@"
 }
 
 function log() { # text
@@ -221,7 +221,7 @@ for backup in $BACKUPS_TO_RESTORE; do
 
 			log "Waiting for VM $DEPLOYED_IP to come up"
 			RETRY=0
-			while ! ping -c 1 $DEPLOYED_IP &>/dev/null; do
+			while ! isVMUp; do
 				echo -n "."
 				if ! ps -p $pid &>/dev/null; then
 					echo "@@@ Retry $retry"

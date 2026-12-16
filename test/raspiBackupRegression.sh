@@ -47,7 +47,12 @@ if [[ "$1" == "-h" ]]; then
 	exit 42
 fi
 
-NOTIFY_EMAIL="$(<email.conf)"
+# email notifications only if an email address is configured
+if [[ -f email.conf ]]; then
+	NOTIFY_EMAIL="$(<email.conf)"
+else
+	EMAIL_NOTIFICATION=0
+fi
 
 if [[ ! -d $EXPORT_DIR/${BACKUP_DIR}_N || ! -d $EXPORT_DIR/${BACKUP_DIR}_P ]]; then
 	echo "Creating target backup directies"
@@ -67,7 +72,7 @@ function d() {
 
 function sshexec() { # cmd
 	echo "Executing $*"
-	ssh "root@$VM_IP" "$@"
+	ssh "root@$DEPLOYED_IP" "$@"
 }
 
 function standardBackupTest() {

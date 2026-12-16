@@ -69,7 +69,7 @@ function d() {
 	echo "$(date +%Y%m%d-%H%M%S)"
 }
 
-if ! ping -c 1 $VM_IP; then
+if ! isVMUp; then
 
 	case $environment in
 		# USB boot only
@@ -82,7 +82,7 @@ if ! ping -c 1 $VM_IP; then
 	esac
 
 	echo "Waiting for VM with IP $VM_IP to come up"
-	while ! ping -c 1 $VM_IP &>/dev/null; do
+	while ! isVMUp; do
 		sleep 3
 	done
 fi
