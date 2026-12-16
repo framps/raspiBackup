@@ -1,0 +1,85 @@
+name: regression
+on: push
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    env:
+      KVER: 6.6.85
+      IMG: 2024-11-19-raspios-bookworm-arm64-lite
+      IMGDIR: raspios_lite_arm64-2024-11-19
+      RPI_EMU_NETWORK: user
+      MOUNT_HOST: 10.0.2.2
+      DEPLOYED_IP: raspivm
+    steps:
+      - uses: actions/checkout@v4
+      - name: tools
+        run: |
+          sudo apt-get update -q || true
+          sudo apt-get install -y -q --no-install-recommends qemu-system-arm qemu-utils nfs-kernel-server shellcheck faketime \
+            dosfstools parted rsync fdisk bison flex libssl-dev bc gcc-aarch64-linux-gnu make xz-utils
+          echo "GIT_REPO=$GITHUB_WORKSPACE" >> $GITHUB_ENV
+      - name: kernel cache
+        id: kcache
+        uses: actions/cache@v4
+        with:
+          path: test/qemu/kernel
+          key: qemu-kernel-${{ env.KVER }}-${{ runner.arch }}
+      - name: build kernel (as build-qemu-kernel.sh)
+        if: steps.kcache.outputs.cache-hit != 'true'
+        run: |
+          cd ~ && wget -q https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-$KVER.tar.xz && tar xJf linux-$KVER.tar.xz && cd linux-$KVER
+          ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- make -s defconfig
+          ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- make -s kvm_guest.config
+          ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- make -s -j$(nproc) Image
+          cp arch/arm64/boot/Image $GITHUB_WORKSPACE/test/qemu/kernel
+      - name: image cache
+        id: icache
+        uses: actions/cache@v4
+        with:
+          path: ~/${{ env.IMG }}.img.xz
+          key: raspios-${{ env.IMG }}
+      - name: download image
+        if: steps.icache.outputs.cache-hit != 'true'
+        run: wget -q -O ~/$IMG.img.xz https://downloads.raspberrypi.com/raspios_lite_arm64/images/$IMGDIR/$IMG.img.xz
+      - name: prepare image, ssh alias raspivm and root key
+        run: |
+          mkdir -p test/qemu/images && I=test/qemu/images/bookworm.img
+          xz -dc ~/$IMG.img.xz > $I && truncate -s +3G $I
+          L=$(sudo losetup -fP --show $I)
+          echo ", +" | sudo sfdisk -q -N 2 $L; sudo partx -u $L
+          sudo e2fsck -fy ${L}p2 >/dev/null; sudo resize2fs ${L}p2 >/dev/null
+          ssh-keygen -q -t ed25519 -N '' -f ~/vmkey
+          sudo mkdir -p /mnt/b /mnt/r && sudo mount ${L}p1 /mnt/b && sudo mount ${L}p2 /mnt/r
+          sudo touch /mnt/b/ssh
+          echo "pi:$(openssl passwd -6 "$(openssl rand -hex 16)")" | sudo tee /mnt/b/userconf.txt >/dev/null
+          sudo install -d -m 700 /mnt/r/root/.ssh && sudo install -m 600 ~/vmkey.pub /mnt/r/root/.ssh/authorized_keys
+          sudo umount /mnt/b /mnt/r && sudo losetup -d $L
+          mkdir -p -m 700 ~/.ssh
+          printf 'Host raspivm\n  HostName localhost\n  Port 2222\n  User root\n  IdentityFile ~/vmkey\n  StrictHostKeyChecking no\n  UserKnownHostsFile /dev/null\n  LogLevel ERROR\n' > ~/.ssh/config
+          sudo test -f /root/.ssh/id_rsa.pub || sudo ssh-keygen -q -t rsa -N '' -f /root/.ssh/id_rsa
+      - name: NFS export /nfs/backup
+        run: |
+          sudo mkdir -p /nfs/backup
+          echo "/nfs/backup *(rw,sync,no_subtree_check,no_root_squash,insecure)" | sudo tee -a /etc/exports
+          sudo exportfs -ra && sudo systemctl restart nfs-kernel-server
+      - name: raspiBackupRegression.sh
+        run: |
+          cd test
+          ./raspiBackupRegression.sh; echo "raspiBackupRegression.sh rc=$?"
+      - name: result
+        if: always()
+        run: |
+          cd test
+          echo "--- raspiBackupRegressionCompleted.log"; cat raspiBackupRegressionCompleted.log 2>/dev/null
+          ! grep -q -i "failed" raspiBackupRegressionCompleted.log 2>/dev/null
+          grep "Restore test finished successfully" raspiBackup.log
+      - name: collect logs
+        if: always()
+        run: |
+          mkdir -p ~/logs && sudo cp test/*.log ~/logs/ 2>/dev/null; sudo chown -R runner ~/logs; sudo pkill qemu || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-logs
+          path: ~/logs
