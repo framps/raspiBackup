@@ -489,6 +489,12 @@ if ! isMounted "/mnt"; then
 	mount $MOUNT_POINT /mnt -o nolock -o rsize=32768 -o wsize=32768 -o noatime
 fi
 
+# otherwise the backups would silently be written into /mnt on the local disk instead of the backup host
+if ! isMounted "/mnt"; then
+	echo "??? Mount of $MOUNT_POINT on /mnt failed"
+	exit 127
+fi
+
 rm "$LOG_FILE"
 
 BACKUP_PATH="/mnt/$BACKUP_PATH"
