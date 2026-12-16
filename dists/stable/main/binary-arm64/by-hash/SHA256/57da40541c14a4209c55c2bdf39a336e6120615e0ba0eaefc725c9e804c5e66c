@@ -66,7 +66,7 @@ Fixes: m_1019 m_1020
 
 Package: raspibackup
 Architecture: all
-Version: 0.8.0-6
+Version: 0.8.0-7
 Priority: optional
 Section: admin
 Maintainer: framp <framp@linux-tips-and-tricks.de>
@@ -74,12 +74,12 @@ Installed-Size: 954
 Depends: bash (>= 5), parted, e2fsprogs, rsync, whiptail, dosfstools, fdisk, curl
 Recommends: bash-completion
 Suggests: pv, jq, lsof, btrfs-progs, f2fs-tools, mailutils, default-mta | msmtp-mta | mail-transport-agent
-Filename: pool/main/r/raspibackup/raspibackup_0.8.0-6_all.deb
-Size: 211340
-MD5sum: 76d688c448783a7087d52956728d253a
-SHA1: b15b440f3dba0c7d275c593c7df8c6505108cc5f
-SHA256: 8b86956ed93c94d320c577da6aa46552bde39d5ca7b9019d3ab606a52e1b8a63
-SHA512: a792848a377fd2ffde3a3030a66f633991fc8e4885991081daf44e6e6622c3120303152df1325d16de4508f04533f2b008abe8f19ff9a3701cb0b7c9f486a832
+Filename: pool/main/r/raspibackup/raspibackup_0.8.0-7_all.deb
+Size: 211280
+MD5sum: c20f49f6c5fb9a6ed86e1170074e437d
+SHA1: b68767572e40a8b0516cc2cd38b14d7069b53f4d
+SHA256: 7809d8a95e5690a295809e3acaac991f47e13e86f8464d7149673c9efed2f589
+SHA512: 901436362a108d62413c4da2886f01e5fa39f52d1c843b1416c698c47932aa7a80b2f8e4c92da3585defe091d80d8f0777fb08216ffa8c64d6fcc2c9cf4bbdb5
 Homepage: https://raspibackup.linux-tips-and-tricks.de
 Description: Backup and restore tool raspiBackup for Raspberry Pi systems
  raspiBackup creates full backups (images) of a running Raspberry Pi
