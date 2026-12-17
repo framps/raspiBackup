@@ -76,23 +76,34 @@ if ! isVMUp; then
 		usb)
 			echo "Starting VM ${RASPBIAN_OS}.img"
 			rpi-emu-start.sh ${RASPBIAN_OS}.img -snapshot &
+			vmPid=$!
 			;;
 		*) echo "invalid environment $environment"
 			exit 42
 	esac
 
-	echo "Waiting for VM with IP $VM_IP to come up"
+	vmBootTimeout=${VM_BOOT_TIMEOUT:-600}	# seconds, a VM without KVM (GitHub runner) needs up to about 2 minutes
+	echo "Waiting for VM with IP $VM_IP to come up (at most $vmBootTimeout seconds)"
+	SECONDS=0
 	while ! isVMUp; do
+		if ! kill -0 $vmPid 2>/dev/null; then
+			echo "??? VM stopped before it came up, see the qemu messages above"
+			exit 43
+		fi
+		if (( SECONDS >= vmBootTimeout )); then
+			echo "??? VM didn't come up within $vmBootTimeout seconds"
+			exit 44
+		fi
 		sleep 3
 	done
 fi
 
-SCRIPTS="$GIT_REPO/raspiBackup.sh $TEST_SCRIPT constants.sh raspiBackup.conf"
+SCRIPTS="$GIT_REPO/raspiBackup.sh $TEST_SCRIPT constants.sh raspiBackupTest.conf"
 
 for file in $SCRIPTS; do
 	filename=$(basename -- "$file")
 	target="root@$VM_IP:/root/$filename"
-	[[ $file == "raspiBackup.conf" ]] && target="root@$VM_IP:/usr/local/etc"
+	[[ $file == "raspiBackupTest.conf" ]] && target="root@$VM_IP:/usr/local/etc/raspiBackup.conf"	# config used by raspiBackup in the VM
 	echo "Uploading $file to $target"
 	while ! scp $file $target; do
 		sleep 3

@@ -29,8 +29,10 @@ usage() {
     cat <<"EOF_USAGE"
 Usage:
 
-        makePackage.sh [options] [<version>]
-        makePackage.sh [options] --fix <try>
+        release.sh package [options] [<version>]
+        release.sh package [options] --fix <try>
+
+(scripts/makePackage.sh, 'release.sh release' runs it before publishing)
 
 That simple call builds a Debian package from raspiBackup.
 <version> replaces VERSION_RASPIBACKUP of settings.conf and VERSION of raspiBackup.sh: the package,
@@ -44,7 +46,7 @@ VERSION="0.7.5-m_972" in raspiBackup.sh. Its version is the newest published ver
 release in VERSION (0.7.5, also an older release) plus +m<branch>.<try>, e.g. 0.7.5-m1+m972.1 or
 0.7.5-0+m972.1. It's above that version and below every later one, so the tester gets the release
 with the fix with raspiBackupConfig -U. The fix isn't added to any suite of the repository but to
-'repo/fixes/m_972', publishRepo.sh publishes it there. The tester installs it with
+'repo/fixes/m_972', 'release.sh publish' publishes it there. The tester installs it with
 raspiBackupConfig -F m_972. Every try needs a new, higher number.
 
 Options:
@@ -104,8 +106,8 @@ published_on_pages() { # version - 0: published, 1: not published, 2: the Pages 
 }
 
 
-# all paths are relative to this directory, the script can be called from any directory
-cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+# all paths are relative to build/, the parent directory, the script can be called from any directory
+cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.."
 
 # shellcheck disable=1091
 source ./scripts/common.sh
@@ -370,7 +372,7 @@ if [[ -z "$fix_branch" ]] && (( UPDATE_REPO )); then
     published_on_pages "$VERSION" || published_rc=$?
     if (( published_rc == 0 )); then
         echo "Error: $VERSION is already published. Systems which installed it would never get a rebuild." >&2
-        echo "       Increase DEB_REVISION in settings.conf (release.sh -n does it) or the version." >&2
+        echo "       Increase DEB_REVISION in settings.conf (release.sh release -n does it) or the version." >&2
         exit 1
     elif (( published_rc == 2 )); then
         echo "Warning: The Pages branch can't be fetched, it's not checked whether $VERSION is already published."
@@ -407,10 +409,10 @@ if (( DRY_RUN )); then
     echo "Fix branches:        ${FIXES:-none}"
     echo "Last tag:            ${last_tag:-none}"
     if [[ -n "$fix_branch" ]]; then
-        echo "Repository:          in no suite, $fix_file, published by publishRepo.sh"
+        echo "Repository:          in no suite, $fix_file, published by 'release.sh publish'"
         echo "                     The tester installs it with: sudo raspiBackupConfig -F $fix_branch"
     elif (( UPDATE_REPO )); then
-        echo "Repository:          added to $REPO, suite $suite, published by publishRepo.sh"
+        echo "Repository:          added to $REPO, suite $suite, published by 'release.sh publish'"
     else
         echo "Repository:          not added (--no-repo)"
     fi
@@ -683,5 +685,5 @@ if [[ -n "$fix_branch" ]] ; then
     update_fix_index "${fix_file%/*}"
     ls -l "${fix_file%/*}"
     echo ""
-    echo "Publish it with build/publishRepo.sh, the tester installs it with: sudo raspiBackupConfig -F $fix_branch"
+    echo "Publish it with 'build/release.sh publish', the tester installs it with: sudo raspiBackupConfig -F $fix_branch"
 fi

@@ -80,7 +80,7 @@ LOCAL_VERSIONS="0.7.6 5.9~beta1"
 setup() {
     mkdir -p "$SRC/build/scripts"
     "${GIT[@]}" init -q "$SRC"
-    cp "$BUILD_DIR/makePackage.sh" "$SRC/build/"
+    cp "$BUILD_DIR/scripts/makePackage.sh" "$SRC/build/scripts/"
     cp "$BUILD_DIR/scripts/common.sh" "$SRC/build/scripts/"
     echo 'VERSION="5.9"' > "$SRC/raspiBackup.sh"
     printf '%s\n' "build/settings.conf" "build/logs/" "build/repo/" > "$SRC/.gitignore"
@@ -141,7 +141,7 @@ script_version() {
 
 # runs makePackage.sh --dry-run with the arguments, sets OUT and RC
 makepackage() {
-    OUT="$(cd "$SRC" && build/makePackage.sh --dry-run "$@" 2>&1)"
+    OUT="$(cd "$SRC" && build/scripts/makePackage.sh --dry-run "$@" 2>&1)"
     RC=$?
     if (( VERBOSE )); then
         echo "--- makePackage.sh --dry-run $*"

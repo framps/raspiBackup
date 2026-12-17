@@ -471,6 +471,7 @@ RC_RESIZE_ERROR=145
 #RC_NOT_ALL_PREVIOUS_PARTITIONS_SAVED=146
 RC_UUID_UPDATE_IMPOSSIBLE=147
 RC_CLONE_FAILED=148
+RC_VERSION_DEPRECATED=149
 
 tty -s
 # Check exit code directly with e.g. if mycmd;, not indirectly with $?
@@ -3144,6 +3145,34 @@ MSG_ZH[$MSG_DEPRECATED_REVERT]="RBK0368I: 目前还没有不含此错误的 $MYN
 MSG_ES[$MSG_DEPRECATED_REVERT]="RBK0368I: Todavía no hay ninguna versión de $MYNAME sin este error. Vuelva a la versión %1 con 'sudo raspiBackupConfig %2' o en el menú M3 (%3) de 'sudo raspiBackupConfig'"
 #shellcheck disable=SC2034
 MSG_IT[$MSG_DEPRECATED_REVERT]="RBK0368I: Non esiste ancora una versione di $MYNAME senza questo errore. Tornare alla versione %1 con 'sudo raspiBackupConfig %2' o nel menu M3 (%3) di 'sudo raspiBackupConfig'"
+MSG_VERSION_DEPRECATED_STOP=369
+MSG_EN[$MSG_VERSION_DEPRECATED_STOP]="RBK0369E: $MYNAME stops because version %s has a severe bug. Update $MYNAME or revert it to a version without this bug first"
+#shellcheck disable=SC2034
+MSG_DE[$MSG_VERSION_DEPRECATED_STOP]="RBK0369E: $MYNAME wird beendet, da Version %s einen gravierenden Fehler enthält. Aktualisiere $MYNAME zuerst oder gehe auf eine Version ohne diesen Fehler zurück"
+#shellcheck disable=SC2034
+MSG_FI[$MSG_VERSION_DEPRECATED_STOP]="RBK0369E: $MYNAME lopetetaan, koska versiossa %s on vakava bugi. Päivitä $MYNAME ensin tai palaa versioon, jossa tätä virhettä ei ole"
+#shellcheck disable=SC2034
+MSG_FR[$MSG_VERSION_DEPRECATED_STOP]="RBK0369E: $MYNAME s'arrête car la version %s a un bogue grave. Mettez d'abord à jour $MYNAME ou revenez à une version sans ce bogue"
+#shellcheck disable=SC2034
+MSG_ZH[$MSG_VERSION_DEPRECATED_STOP]="RBK0369E: $MYNAME 已停止, 因为版本 %s 存在严重错误. 请先更新 $MYNAME 或恢复到不含此错误的版本"
+#shellcheck disable=SC2034
+MSG_ES[$MSG_VERSION_DEPRECATED_STOP]="RBK0369E: $MYNAME se detiene porque la versión %s tiene un error grave. Actualice primero $MYNAME o vuelva a una versión sin este error"
+#shellcheck disable=SC2034
+MSG_IT[$MSG_VERSION_DEPRECATED_STOP]="RBK0369E: $MYNAME si arresta perché la versione %s ha un errore grave. Aggiornare prima $MYNAME o tornare a una versione senza questo errore"
+MSG_VERSION_DEPRECATED_DISABLED=370
+MSG_EN[$MSG_VERSION_DEPRECATED_DISABLED]="RBK0370I: Backup and restore are disabled for version %s. The release pages %s describe the bug and the versions without it. To create and restore backups with this version anyway add DEFAULT_SKIP_DEPRECATED=\"%s\" to %s"
+#shellcheck disable=SC2034
+MSG_DE[$MSG_VERSION_DEPRECATED_DISABLED]="RBK0370I: Backup und Restore sind für Version %1 gesperrt. Die Releaseseiten %2 beschreiben den Fehler und die Versionen ohne ihn. Um mit dieser Version trotzdem Backups zu erstellen und zurückzuspielen, trage DEFAULT_SKIP_DEPRECATED=\"%3\" in %4 ein"
+#shellcheck disable=SC2034
+MSG_FI[$MSG_VERSION_DEPRECATED_DISABLED]="RBK0370I: Varmuuskopiointi ja palautus on estetty versiolle %1. Julkaisusivut %2 kuvaavat virheen ja versiot ilman sitä. Jos haluat silti luoda ja palauttaa varmuuskopioita tällä versiolla, lisää DEFAULT_SKIP_DEPRECATED=\"%3\" tiedostoon %4"
+#shellcheck disable=SC2034
+MSG_FR[$MSG_VERSION_DEPRECATED_DISABLED]="RBK0370I: La sauvegarde et la restauration sont désactivées pour la version %1. Les pages de release %2 décrivent le bogue et les versions sans ce bogue. Pour créer et restaurer des sauvegardes avec cette version malgré tout, ajoutez DEFAULT_SKIP_DEPRECATED=\"%3\" dans %4"
+#shellcheck disable=SC2034
+MSG_ZH[$MSG_VERSION_DEPRECATED_DISABLED]="RBK0370I: 版本 %1 已禁用备份和恢复. 发布页面 %2 介绍了该错误以及不含此错误的版本. 如仍要使用此版本创建和恢复备份, 请在 %4 中添加 DEFAULT_SKIP_DEPRECATED=\"%3\""
+#shellcheck disable=SC2034
+MSG_ES[$MSG_VERSION_DEPRECATED_DISABLED]="RBK0370I: La copia de seguridad y la restauración están desactivadas para la versión %1. Las páginas de versiones %2 describen el error y las versiones sin él. Para crear y restaurar copias de seguridad con esta versión de todos modos, añada DEFAULT_SKIP_DEPRECATED=\"%3\" a %4"
+#shellcheck disable=SC2034
+MSG_IT[$MSG_VERSION_DEPRECATED_DISABLED]="RBK0370I: Backup e ripristino sono disattivati per la versione %1. Le pagine delle release %2 descrivono l'errore e le versioni senza di esso. Per creare e ripristinare backup con questa versione comunque, aggiungere DEFAULT_SKIP_DEPRECATED=\"%3\" in %4"
 
 
 declare -A MSG_HEADER=( ['I']="---" ['W']="!!!" ['E']="???" )
@@ -6446,7 +6475,7 @@ function cleanupRestore() { # trap
 
 }
 
-function debianVersion() { # version - the version as used by the Debian package, see build/makePackage.sh: 0.7.5-beta1 -> 0.7.5~beta1
+function debianVersion() { # version - the version as used by the Debian package, see build/scripts/makePackage.sh: 0.7.5-beta1 -> 0.7.5~beta1
 	sed -E -e 's/_/-/g' -e 's/-(beta|rc)/~\L\1/I' <<< "$1"
 }
 
@@ -6543,7 +6572,7 @@ function withoutDebianRevision() { # version - version without the Debian revisi
 	sed -E 's/-[0-9]+$//' <<< "$1"
 }
 
-# A version with a severe bug is removed from the signed apt repository (build/publishRepo.sh --remove), so the installed
+# A version with a severe bug is removed from the signed apt repository (build/release.sh remove), so the installed
 # version is deprecated if the package index doesn't list it any more. Never deprecated: a fix of a branch for one tester
 # (-F, e.g. 0.7.5-m1+m972.1), it's in no suite, a pre-release older than a release, it's outdated and the release is
 # reported at every run, and any version if the index lists no version at all, e.g. it was never updated.
@@ -6724,9 +6753,10 @@ function reportPackageNews() {
 
 }
 
-# Warns users of a deprecated version (DEPRECATED of the properties file, or removed from the apt repository for the package).
-# Users of the package are told how to get rid of it: the update reported by reportPackageNews, or the revert to the version
-# without the bug if there is no update.
+# Stops a deprecated version (DEPRECATED of the properties file, or removed from the apt repository for the package) before
+# any backup or restore, unless SKIP_DEPRECATED allows it. Users of the package are told how to get rid of it: the update
+# reported by reportPackageNews, or the revert to the version without the bug if there is no update.
+# The notification is sent by the exit trap, also with MAIL_ON_ERROR_ONLY.
 function reportDeprecatedVersion() {
 
 	logEntry
@@ -6741,6 +6771,9 @@ function reportDeprecatedVersion() {
 		VERSION_DEPRECATED=1
 		NEWS_AVAILABLE=1
 		FORCE_MESSAGE=1
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_VERSION_DEPRECATED_STOP "$RUNNING_VERSION"
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_VERSION_DEPRECATED_DISABLED "$RUNNING_VERSION" "$VERSION_PAGE" "$RUNNING_VERSION" "$ETC_CONFIG_FILE"
+		exitError $RC_VERSION_DEPRECATED
 	fi
 
 	logExit

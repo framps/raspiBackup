@@ -140,7 +140,7 @@ cmd_build() { # [version] [makePackage.sh options]
     fi
     update_worktree
     set_conf VERSION_RASPIBACKUP "$version"
-    (cd "$TEST_DIR/build" && ./makePackage.sh "$@")
+    (cd "$TEST_DIR/build" && ./scripts/makePackage.sh "$@")
 }
 
 cmd_withdraw() { # versions
