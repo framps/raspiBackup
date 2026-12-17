@@ -84,7 +84,7 @@ IFS=$'\n'
 
 sudo losetup -D
 
-LOOP=$(losetup -f)
+LOOP=$(sudo losetup -f)
 
 OPTS="-m 1 -l 1 -Z"
 
@@ -156,7 +156,7 @@ for backup in $BACKUPS_TO_RESTORE; do
 
 				sudo losetup -D
 
-				LOOP=$(losetup -f)
+				LOOP=$(sudo losetup -f)
 				sudo losetup -vP $LOOP "$VMs/raspiBackupRestore.img"
 				log "Updating fake-hwclock on restored image"
 				sudo mount ${LOOP}p2 /mnt
@@ -189,7 +189,7 @@ for backup in $BACKUPS_TO_RESTORE; do
 				qemu-img create -f raw $VMs/raspiBackupRestoreEXT.img $RESTORE_DISK_SIZE
 
 				log "mounting EXT image"
-				LOOPEXT=$(losetup -f)
+				LOOPEXT=$(sudo losetup -f)
 
 				sudo losetup -vP $LOOPEXT $VMs/raspiBackupRestoreEXT.img
 				if [[ ! $image =~ -dd.?- ]]; then
