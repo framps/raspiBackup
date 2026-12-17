@@ -87,12 +87,12 @@ if ! isVMUp; then
 	done
 fi
 
-SCRIPTS="$GIT_REPO/raspiBackup.sh $TEST_SCRIPT constants.sh raspiBackup.conf"
+SCRIPTS="$GIT_REPO/raspiBackup.sh $TEST_SCRIPT constants.sh raspiBackupTest.conf"
 
 for file in $SCRIPTS; do
 	filename=$(basename -- "$file")
 	target="root@$VM_IP:/root/$filename"
-	[[ $file == "raspiBackup.conf" ]] && target="root@$VM_IP:/usr/local/etc"
+	[[ $file == "raspiBackupTest.conf" ]] && target="root@$VM_IP:/usr/local/etc/raspiBackup.conf"	# config used by raspiBackup in the VM
 	echo "Uploading $file to $target"
 	while ! scp $file $target; do
 		sleep 3
