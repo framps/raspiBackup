@@ -1,5 +1,7 @@
 name: regression
-on: push
+# Started by hand only, never on push:
+#   gh workflow run regression.yml --ref test-regression
+on: workflow_dispatch
 jobs:
   regression:
     runs-on: ubuntu-24.04
@@ -16,7 +18,7 @@ jobs:
       - name: tools
         run: |
           sudo apt-get update -q || true
-          sudo apt-get install -y -q --no-install-recommends qemu-system-arm qemu-utils nfs-kernel-server shellcheck faketime \
+          sudo apt-get install -y -q --no-install-recommends qemu-system-arm qemu-utils ipxe-qemu nfs-kernel-server shellcheck faketime \
             dosfstools parted rsync fdisk bison flex libssl-dev bc gcc-aarch64-linux-gnu make xz-utils
           echo "GIT_REPO=$GITHUB_WORKSPACE" >> $GITHUB_ENV
       - name: kernel cache
