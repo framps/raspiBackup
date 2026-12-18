@@ -122,10 +122,6 @@ SMILEY_VERSION_DEPRECATED=":-("
 
 VERSION_PAGE="https://github.com/framps/raspiBackup/releases"
 
-# dd warning website
-#DD_WARNING_URL_DE="$MYHOMEURL/de/raspibackupcategorie/579-raspibackup-warum-sollte-man-dd-als-backupmethode-besser-nicht-benutzen/"
-#DD_WARNING_URL_EN="$MYHOMEURL/en/all-pages-about-raspibackup/581-raspibackup-why-shouldn-t-you-use-dd-as-backup-method/"
-
 CALLING_USER="$(findUser)"
 CALLING_HOME="$(eval echo "~${CALLING_USER}")"
 
@@ -159,7 +155,6 @@ MODIFIED_SFDISK="/tmp/$$.sfdisk"
 # timeouts
 
 DOWNLOAD_TIMEOUT=30 # seconds
-#DOWNLOAD_RETRIES=3
 
 # debug option constants
 
@@ -1281,9 +1276,6 @@ MSG_EN[$MSG_VERSION_HISTORY_PAGE]="$VERSION_PAGE"
 MSG_ES[$MSG_VERSION_HISTORY_PAGE]="$VERSION_PAGE"
 MSG_IT[$MSG_VERSION_HISTORY_PAGE]="$VERSION_PAGE"
 MSG_ZH[$MSG_VERSION_HISTORY_PAGE]="$VERSION_PAGE"
-#MSG_DE[$MSG_VERSION_HISTORY_PAGE]="$MYHOMEURL/de/versionshistorie/"
-#MSG_FI[$MSG_VERSION_HISTORY_PAGE]="$MYHOMEURL/en/versionhistory/" #  Defaults to en
-#MSG_FR[$MSG_VERSION_HISTORY_PAGE]="$MYHOMEURL/en/versionhistory/" #  Defaults to en
 MSG_UPDATING_UUID=102
 MSG_EN[$MSG_UPDATING_UUID]="RBK0102I: Updating %s from %s to %s in %s"
 MSG_DE[$MSG_UPDATING_UUID]="RBK0102I: %s wird von %s auf %s in %s geändert"
@@ -3830,39 +3822,6 @@ function executeShellCommand() { # command
 	local rc=$?
 	logExit "$rc"
 	return $rc
-}
-
-# return 0 for ==, -1 for <, and 1 for >
-# version format 0.1.2.3-ext, -ext will be discarded
-function compareVersions() { # v1 v2
-
-	logEntry "$1 $2"
-	local v1 v2
-	v1="$(sed 's/-.*$//' <<< "$1")"
-	v2="$(sed 's/-.*$//' <<< "$2")"
-
-	local v1e v2e IFS rc
-	#Quote to prevent word splitting/globbing, or split robustly with mapfile or read -a.
-	#shellcheck disable=SC2206
-	IFS="." v1e=( $v1 0 0 0 0 )
-	#Quote to prevent word splitting/globbing, or split robustly with mapfile or read -a.
-	#shellcheck disable=SC2206
-	IFS="." v2e=( $v2 0 0 0 0 )
-
-	local rc=0
-	for (( i=0; i<=3; i++ )); do
-		if (( ${v1e[$i]} < ${v2e[$i]} )); then
-			rc=-1
-			break
-		fi
-		if (( ${v1e[$i]} > ${v2e[$i]} )); then
-			rc=1
-			break
-		fi
-	done
-	echo $rc
-	logExit $rc
-	return
 }
 
 function repeat() { # char num

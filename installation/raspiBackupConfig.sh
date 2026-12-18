@@ -416,15 +416,6 @@ MSG_ZH[$MSG_MOVE_FAILED]="${MSG_PRF}0007E: mv %1 失败."
 MSG_ES[$MSG_MOVE_FAILED]="${MSG_PRF}0007E: mv de %1 ha fallado."
 MSG_IT[$MSG_MOVE_FAILED]="${MSG_PRF}0007E: mv di %1 non riuscito."
 
-MSG_CLEANUP=$((SCNT++))
-MSG_EN[$MSG_CLEANUP]="${MSG_PRF}0008I: Cleaning up..."
-MSG_DE[$MSG_CLEANUP]="${MSG_PRF}0008I: Räume auf..."
-MSG_FI[$MSG_CLEANUP]="${MSG_PRF}0008I: Puhdistetaan..."
-MSG_FR[$MSG_CLEANUP]="${MSG_PRF}0008I: Nettoyage..."
-MSG_ZH[$MSG_CLEANUP]="${MSG_PRF}0008I: 正在清理..."
-MSG_ES[$MSG_CLEANUP]="${MSG_PRF}0008I: Limpiando..."
-MSG_IT[$MSG_CLEANUP]="${MSG_PRF}0008I: Pulizia in corso..."
-
 MSG_INSTALLATION_FINISHED=$((SCNT++))
 MSG_EN[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: Installation of %1 finished successfully."
 MSG_DE[$MSG_INSTALLATION_FINISHED]="${MSG_PRF}0009I: Installation von %1 erfolgreich beendet."
@@ -779,15 +770,6 @@ MSG_ES[$MSG_CRON_NOT_INSTALLED]="No se ha encontrado ninguna configuración de c
 MSG_IT[$MSG_CRON_NOT_INSTALLED]="Nessuna configurazione cron trovata."
 
 
-
-MSG_SCRIPT_ALREADY_INSTALLED=$((SCNT++))
-MSG_EN[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME already installed.${NL}Do you want to reinstall $RASPIBACKUP_NAME ?"
-MSG_DE[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME ist bereits installiert.${NL}Soll die bestehende Installation überschrieben werden ?"
-MSG_FI[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME on jo asennettu.${NL}Haluatko asentaa $RASPIBACKUP_NAME:n uudelleen?"
-MSG_FR[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME est déjà installé.${NL}Voulez-vous écraser l'installation existante ?"
-MSG_ZH[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME 已安装.${NL}是否重新安装$RASPIBACKUP_NAME ?"
-MSG_ES[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME ya está instalado.${NL}¿Desea reinstalar $RASPIBACKUP_NAME ?"
-MSG_IT[$MSG_SCRIPT_ALREADY_INSTALLED]="$RASPIBACKUP_NAME è già installato.${NL}Reinstallare $RASPIBACKUP_NAME ?"
 
 MSG_INVALID_KEEP=$((SCNT++))
 MSG_EN[$MSG_INVALID_KEEP]="Invalid number %1 entered. Number has to be between 1 and 52."
@@ -1639,15 +1621,6 @@ MSG_DE[$MSG_SENSITIVE_SEPARATOR]="+=============================================
 MSG_FI[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
 MSG_FR[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
 MSG_ZH[$MSG_SENSITIVE_SEPARATOR]="+================================================================================================================================================+"
-
-MSG_PACKAGE_UPDATE=$((SCNT++))
-MSG_EN[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME is installed as Debian package. Update it with menu M3 or with 'sudo raspiBackupConfig -U'."
-MSG_DE[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME ist als Debian Paket installiert. Aktualisiere es mit Menü M3 oder mit 'sudo raspiBackupConfig -U'."
-MSG_FI[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME on asennettu Debian-pakettina. Päivitä se valikosta M3 tai komennolla 'sudo raspiBackupConfig -U'."
-MSG_FR[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME est installé en tant que paquet Debian. Mettez-le à jour avec le menu M3 ou avec 'sudo raspiBackupConfig -U'."
-MSG_ZH[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME 已作为Debian软件包安装. 请使用菜单 M3 或 'sudo raspiBackupConfig -U' 进行更新."
-MSG_ES[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME está instalado como paquete Debian. Actualícelo con el menú M3 o con 'sudo raspiBackupConfig -U'."
-MSG_IT[$MSG_PACKAGE_UPDATE]="$RASPIBACKUP_NAME è installato come pacchetto Debian. Aggiornarlo con il menu M3 o con 'sudo raspiBackupConfig -U'."
 
 MSG_REPOSITORY_ADD_FAILED=$((SCNT++))
 MSG_EN[$MSG_REPOSITORY_ADD_FAILED]="${MSG_PRF}0034E: Adding apt repository %1 failed. Key not found or invalid."
@@ -2657,11 +2630,6 @@ MENU_IT[$MENU_PACKAGE_OTHER]='"P6" "Installa qualsiasi altra versione"'
 declare -A MSG_HEADER=(['I']="---" ['W']="!!!" ['E']="???")
 
 INSTALLATION_SUCCESSFULL=0
-INSTALLATION_STARTED=0
-CONFIG_INSTALLED=0
-SCRIPT_INSTALLED=0
-CRON_INSTALLED=0
-SYSTEMD_INSTALLED=0
 PROGRESSBAR_DO=0
 
 CRONTAB_ENABLED="undefined"
@@ -3087,11 +3055,6 @@ function isConfigInstalled() {
 	return
 }
 
-function isExtensionInstalled() {
-	ls $FILE_TO_INSTALL_ABS_PATH/${RASPIBACKUP_NAME}_*.sh &>>"$LOG_FILE"
-	return
-}
-
 function isRaspiBackupInstalled() {
 	(( PACKAGE_MODE )) || [[ -f $FILE_TO_INSTALL_ABS_FILE ]]
 	return
@@ -3112,25 +3075,9 @@ function isLegacyInstalled() { # raspiBackup was installed without apt, e.g. by 
 	return
 }
 
-function packageManagedMsgbox() { # messagenumber
-	local m; m="$(getMessageText $1)"
-	local tt; tt="$(getMessageText $TITLE_INFORMATION)"
-	whiptail --msgbox "$m" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 2
-}
-
 function isStartStopDefined() {
 	[[ ! -z $CONFIG_STOPSERVICES  ]] && [[ "$CONFIG_STOPSERVICES" != "$IGNORE_START_STOP_CHAR" ]]
 	return
-}
-
-function createSymLink() { # create link from /usr/local/bin/<filename> to /usr/local/bin/<filename>.sh
-	local fileName="$1"
-	local linkName="${fileName%.*}"
-	rm -f $linkName &>/dev/null
-	if ! ln -s $fileName $linkName; then
-		unrecoverableError $MSG_MOVE_FAILED "$linkName"
-		return 1
-	fi
 }
 
 function deleteSymLink() { # delete link from /usr/local/bin/<filename> to /usr/local/bin/<filename>.sh
@@ -3237,8 +3184,6 @@ function package_install_execute() { # apt installs code, installer, config temp
 		return
 	fi
 
-	SCRIPT_INSTALLED=1
-
 	writeToConsole $MSG_CODE_INSTALLED "$RASPIBACKUP_NAME $(dpkg-query -W -f '${Version}' "$PACKAGE_NAME" 2>>"$LOG_FILE")"
 
 	# postinst creates the config according to LANG, use the template of the selected language instead
@@ -3250,7 +3195,6 @@ function package_install_execute() { # apt installs code, installer, config temp
 			logExit
 			return
 		fi
-		CONFIG_INSTALLED=1
 		writeToConsole $MSG_CODE_INSTALLED "$CONFIG_ABS_FILE"
 	else
 		config_merge_package_execute	# config of a former installation may miss new options
@@ -4314,8 +4258,6 @@ function cron_install_execute() {
 		return
 	fi
 
-	CRON_INSTALLED=1
-
 	if (( $MODE_FORCE_TIMER )); then
 		systemd_uninstall_execute
 	fi
@@ -4342,7 +4284,6 @@ function systemd_install_execute() {
 		logExit
 		return
 	fi
-	SYSTEMD_INSTALLED=1
 
 	systemctl disable $SYSTEMD_TIMER_FILE_NAME &>>$LOG_FILE
 
@@ -4378,7 +4319,6 @@ function cron_uninstall_execute() {
 			return
 		fi
 	fi
-	CRON_INSTALLED=0
 	logExit
 
 }
@@ -4736,20 +4676,6 @@ function cleanup() {
 
 	logItem "Signal: $signal"
 	logItem "rc: $rc"
-
-
-	if (($INSTALLATION_STARTED)); then
-		if ((!$INSTALLATION_SUCCESSFULL)); then
-			writeToConsole $MSG_CLEANUP
-			(($CONFIG_INSTALLED)) && rm $CONFIG_ABS_FILE &>>"$LOG_FILE" || true
-			(($SCRIPT_INSTALLED)) && rm $FILE_TO_INSTALL_ABS_FILE &>>"$LOG_FILE" || true
-			(($CRON_INSTALLED)) && rm $CRON_ABS_FILE &>>"$LOG_FILE" || true
-			if (($SYSTEMD_INSTALLED)); then
-				rm $SYSTEMD_SERVICE_ABS_FILE &>>"$LOG_FILE" || true
-				rm $SYSTEMD_TIMER_ABS_FILE &>>"$LOG_FILE" || true
-			fi
-		fi
-	fi
 
 	masqueradeSensitiveInfoInLog # and masquerade sensitive details in log file
 
@@ -6471,6 +6397,7 @@ function package_version_do() { # version hold
 
 	PACKAGE_TARGET_VERSION="$1"
 	PACKAGE_TARGET_HOLD="$2"
+	# shellcheck disable=SC2034 # used by name in progressbar_do
 	INSTALL_DESCRIPTION=("Installing $RASPIBACKUP_NAME $1 with apt" "Updating $RASPIBACKUP_NAME configuration")
 	progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME $1" package_version_execute config_merge_package_execute
 
@@ -6581,61 +6508,6 @@ function migrate_do() { # asks to migrate an installation without apt to the pac
 	logExit
 
 	exec "$BIN_DIR/raspiBackupConfig" # continue with the configurator of the package, no return
-
-}
-
-function install_do() {
-
-	logEntry
-
-	if (( PACKAGE_MODE )); then
-		packageManagedMsgbox $MSG_PACKAGE_UPDATE
-		logExit
-		return
-	fi
-
-	if isLegacyInstalled; then # keep config and timers, just replace the code by the package
-		migrate_do
-		logExit
-		return
-	fi
-
-	isInternetAvailable
-	local rc=$?
-	if (( $rc )); then
-		local a; a="$(getMessageText $MSG_NO_INTERNET_CONNECTION_FOUND $rc)"
-		whiptail --msgbox "$a" --title "Error" $ROWS_MSGBOX $WINDOW_COLS 2
-		logExit
-		return 0
-	fi
-
-	if isRaspiBackupInstalled; then # installed without apt
-		local m; m="$(getMessageText $MSG_SCRIPT_ALREADY_INSTALLED)"
-		local t; t=$(center $WINDOW_COLS "$m")
-		local y; y="$(getMessageText $BUTTON_YES)"
-		local n; n="$(getMessageText $BUTTON_NO)"
-		local tt; tt="$(getMessageText $TITLE_CONFIRM)"
-
-		if ! whiptail --yesno "$t" --title "$tt" --yes-button "$y" --no-button "$n" $ROWS_MSGBOX $WINDOW_COLS 2; then
-			logExit
-			return
-		fi
-	fi
-	INSTALLATION_STARTED=1
-
-	if (( $USE_SYSTEMD )); then
-		INSTALL_DESCRIPTION=("Adding $RASPIBACKUP_NAME apt repository" "Installing $PACKAGE_NAME package with apt" "Creating default $RASPIBACKUP_NAME configuration" "Installing $RASPIBACKUP_NAME systemd config")
-		progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME" repository_add_execute package_install_execute config_update_execute systemd_install_execute
-	else
-		# shellcheck disable=SC2034 # used by name in progressbar_do
-		INSTALL_DESCRIPTION=("Adding $RASPIBACKUP_NAME apt repository" "Installing $PACKAGE_NAME package with apt" "Creating default $RASPIBACKUP_NAME configuration" "Installing $RASPIBACKUP_NAME cron config")
-		progressbar_do "INSTALL_DESCRIPTION" "Installing $RASPIBACKUP_NAME" repository_add_execute package_install_execute config_update_execute cron_install_execute
-	fi
-	INSTALLATION_SUCCESSFULL=1
-
-	isPackageInstalled && PACKAGE_MODE=1
-
-	logExit
 
 }
 
