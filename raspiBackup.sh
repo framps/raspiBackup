@@ -952,14 +952,6 @@ MSG_FR[$MSG_RESTORING_SECOND_PARTITION]="RBK0055I: La deuxième partition (parti
 MSG_ZH[$MSG_RESTORING_SECOND_PARTITION]="RBK0055I: 正在将第二个分区(root分区)恢复到 %s"
 MSG_ES[$MSG_RESTORING_SECOND_PARTITION]="RBK0055I: Restaurando la segunda partición (partición root) en %s"
 MSG_IT[$MSG_RESTORING_SECOND_PARTITION]="RBK0055I: Ripristino della seconda partizione (partizione root) su %s"
-MSG_DEPLOYMENT_PARMS_ERROR=56
-MSG_EN[$MSG_DEPLOYMENT_PARMS_ERROR]="RBK0056E: Incorrect deployment parameters. Use <hostname>@<username>"
-MSG_DE[$MSG_DEPLOYMENT_PARMS_ERROR]="RBK0056E: Ungültige Deploymentparameter. Erforderliches Format: <hostname>@<username>"
-MSG_FI[$MSG_DEPLOYMENT_PARMS_ERROR]="RBK0056E: Virheelliset käyttöönottoparametrit. Käytä <hostname>@<username>"
-MSG_FR[$MSG_DEPLOYMENT_PARMS_ERROR]="RBK0056E: Paramètres de déploiement invalides. Format requis : <hostname>@<username>"
-MSG_ZH[$MSG_DEPLOYMENT_PARMS_ERROR]="RBK0056E: 无效的部署参数. 要求的格式: <hostname>@<username>"
-MSG_ES[$MSG_DEPLOYMENT_PARMS_ERROR]="RBK0056E: Parámetros de despliegue incorrectos. Use <hostname>@<username>"
-MSG_IT[$MSG_DEPLOYMENT_PARMS_ERROR]="RBK0056E: Parametri di distribuzione errati. Usare <hostname>@<username>"
 MSG_INVALID_MSG_LEVEL=58
 MSG_EN[$MSG_INVALID_MSG_LEVEL]="RBK0058E: Invalid parameter '%s' for option -m detected"
 MSG_DE[$MSG_INVALID_MSG_LEVEL]="RBK0058E: Ungültiger Parameter '%s' für Option -m eingegeben"
@@ -1308,14 +1300,6 @@ MSG_FR[$MSG_REMOVING_BACKUP_FAILED]="RBK0105E: Échec de la suppression de la sa
 MSG_ZH[$MSG_REMOVING_BACKUP_FAILED]="RBK0105E: 删除 %s 中不完整的备份失败, RC: %s. 必须手动删除该目录"
 MSG_ES[$MSG_REMOVING_BACKUP_FAILED]="RBK0105E: El borrado de la copia de seguridad incompleta en %s ha fallado con RC %s. El directorio debe limpiarse manualmente"
 MSG_IT[$MSG_REMOVING_BACKUP_FAILED]="RBK0105E: Rimozione del backup incompleto in %s non riuscita con RC %s. La directory deve essere ripulita manualmente"
-MSG_DEPLOYMENT_FAILED=106
-MSG_EN[$MSG_DEPLOYMENT_FAILED]="RBK0106E: Installation of $MYNAME failed on server %s for user %s"
-MSG_DE[$MSG_DEPLOYMENT_FAILED]="RBK0106E: Installation von $MYNAME auf Server %s für Benutzer %s fehlgeschlagen"
-MSG_FI[$MSG_DEPLOYMENT_FAILED]="RBK0106E: $MYNAME asennus epäonnistui palvelimella %s käyttäjälle %s"
-MSG_FR[$MSG_DEPLOYMENT_FAILED]="RBK0106E: L'installation de $MYNAME a échoué sur le serveur %s pour l'utilisateur %s"
-MSG_ZH[$MSG_DEPLOYMENT_FAILED]="RBK0106E: 在服务器 %s 上为用户 %s 安装 $MYNAME 失败"
-MSG_ES[$MSG_DEPLOYMENT_FAILED]="RBK0106E: La instalación de $MYNAME ha fallado en el servidor %s para el usuario %s"
-MSG_IT[$MSG_DEPLOYMENT_FAILED]="RBK0106E: Installazione di $MYNAME non riuscita sul server %s per l'utente %s"
 MSG_EXTENSION_FAILED=107
 MSG_EN[$MSG_EXTENSION_FAILED]="RBK0107W: Extension %s failed with RC %s"
 MSG_DE[$MSG_EXTENSION_FAILED]="RBK0107W: Erweiterung %s fehlerhaft beendet mit RC %s"
@@ -1380,14 +1364,6 @@ MSG_FR[$MSG_VISIT_VERSION_HISTORY_PAGE]="RBK0114I: Visitez %s pour être inform�
 MSG_ZH[$MSG_VISIT_VERSION_HISTORY_PAGE]="RBK0114I: 请访问 %s 了解新版本中的更改"
 MSG_ES[$MSG_VISIT_VERSION_HISTORY_PAGE]="RBK0114I: Visite %s para leer los cambios de la nueva versión"
 MSG_IT[$MSG_VISIT_VERSION_HISTORY_PAGE]="RBK0114I: Visitare %s per leggere le modifiche della nuova versione"
-MSG_DEPLOYED_HOST=115
-MSG_EN[$MSG_DEPLOYED_HOST]="RBK0115I: $MYNAME $VERSION ($GIT_COMMIT_ONLY) installed on host %s for user %s"
-MSG_DE[$MSG_DEPLOYED_HOST]="RBK0115I: $MYNAME $VERSION ($GIT_COMMIT_ONLY) wurde auf Server %s für Benutzer %s installiert"
-MSG_FI[$MSG_DEPLOYED_HOST]="RBK0115I: $MYNAME $VERSION ($GIT_COMMIT_ONLY) asennettu isäntälaitteen %s käyttäjälle %s"
-MSG_FR[$MSG_DEPLOYED_HOST]="RBK0115I: $MYNAME $VERSION ($GIT_COMMIT_ONLY) a été installé sur le serveur %s pour l'utilisateur %s"
-MSG_ZH[$MSG_DEPLOYED_HOST]="RBK0115I: $MYNAME $VERSION ($GIT_COMMIT_ONLY) 已安装在服务器 %s 上, 用户 %s"
-MSG_ES[$MSG_DEPLOYED_HOST]="RBK0115I: $MYNAME $VERSION ($GIT_COMMIT_ONLY) instalado en el host %s para el usuario %s"
-MSG_IT[$MSG_DEPLOYED_HOST]="RBK0115I: $MYNAME $VERSION ($GIT_COMMIT_ONLY) installato sull'host %s per l'utente %s"
 MSG_INCLUDED_CONFIG=116
 MSG_EN[$MSG_INCLUDED_CONFIG]="RBK0116I: Using config file %s"
 MSG_DE[$MSG_INCLUDED_CONFIG]="RBK0116I: Konfigurationsdatei %s wird benutzt"
@@ -1420,14 +1396,6 @@ MSG_FR[$MSG_REPLACING_FILE_BY_HARDLINK]="RBK0126I: Remplacement de %s par un lie
 MSG_ZH[$MSG_REPLACING_FILE_BY_HARDLINK]="RBK0126I: 文件 %s 将被替换为指向 %s 的硬链接"
 MSG_ES[$MSG_REPLACING_FILE_BY_HARDLINK]="RBK0126I: Sustituyendo %s por un enlace duro a %s"
 MSG_IT[$MSG_REPLACING_FILE_BY_HARDLINK]="RBK0126I: Sostituzione di %s con un hardlink a %s"
-MSG_DEPLOYING_HOST_OFFLINE=127
-MSG_EN[$MSG_DEPLOYING_HOST_OFFLINE]="RBK0127E: Server %s offline"
-MSG_DE[$MSG_DEPLOYING_HOST_OFFLINE]="RBK0127E: Server %s ist nicht erreichbar"
-MSG_FI[$MSG_DEPLOYING_HOST_OFFLINE]="RBK0127E: Palvelin %s on offline-tilassa"
-MSG_FR[$MSG_DEPLOYING_HOST_OFFLINE]="RBK0127E: Serveur %s hors ligne"
-MSG_ZH[$MSG_DEPLOYING_HOST_OFFLINE]="RBK0127E: 无法访问服务器 %s"
-MSG_ES[$MSG_DEPLOYING_HOST_OFFLINE]="RBK0127E: El servidor %s no está disponible"
-MSG_IT[$MSG_DEPLOYING_HOST_OFFLINE]="RBK0127E: Server %s offline"
 #MSG_USING_LOGFILE=128
 #MSG_EN[$MSG_USING_LOGFILE]="RBK0128I: Using logfile %s"
 #MSG_DE[$MSG_USING_LOGFILE]="RBK0128I: Logdatei ist %s"
@@ -3865,7 +3833,6 @@ function logOptions() { # option state
  	logItem "DD_BLOCKSIZE=$DD_BLOCKSIZE"
  	logItem "DD_PARMS=$DD_PARMS"
  	logItem "DD_WARNING=$DD_WARNING"
-	logItem "DEPLOYMENT_HOSTS=$DEPLOYMENT_HOSTS"
 	logItem "DYNAMIC_MOUNT=$DYNAMIC_MOUNT"
 	logItem "EMAIL=$EMAIL"
 	logItem "EMAIL_COLORING=$EMAIL_COLORING"
@@ -4027,9 +3994,6 @@ function initializeDefaultConfigVariables() {
 	DEFAULT_PARTITIONS_TO_RESTORE="1 2"
 	# language (DE or EN)
 	DEFAULT_LANGUAGE=""
-	# hosts which will get the updated backup script with parm -y - non pwd access with keys has to be enabled
-	# Example: "root@raspberrypi root@fhem root@openhab root@magicmirror"
-	DEFAULT_DEPLOYMENT_HOSTS=""
 	# Use with care !
 	DEFAULT_YES_NO_RESTORE_DEVICE="loop"
 	# Use hardlinks for partitionbootfiles
@@ -4141,7 +4105,6 @@ function copyDefaultConfigVariables() {
 	DD_BLOCKSIZE="$DEFAULT_DD_BLOCKSIZE"
 	DD_PARMS="$DEFAULT_DD_PARMS"
 	DD_WARNING="$DEFAULT_DD_WARNING"
-	DEPLOYMENT_HOSTS="$DEFAULT_DEPLOYMENT_HOSTS"
 	EMAIL="$DEFAULT_EMAIL"
 	EMAIL_COLORING="$DEFAULT_EMAIL_COLORING"
 	EMAIL_PARMS="$DEFAULT_EMAIL_PARMS"
@@ -5039,42 +5002,6 @@ function setupEnvironment() {
 	logItem "BACKUPTARGET_FINAL_FILE: $BACKUPTARGET_FINAL_FILE"
 
 	logExit
-
-}
-
-# deploy script on my local PIs
-
-function deployMyself() {
-
-	logEntry
-
-	for hostLogon in $DEPLOYMENT_HOSTS; do
-
-		host=$(cut -d '@' -f 2 <<< $hostLogon)
-		user=$(cut -d '@' -f 1 <<< $hostLogon)
-
-		if [[ -z "$host" || -z "$user" ]]; then
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_DEPLOYMENT_PARMS_ERROR
-			exitError $RC_PARAMETER_ERROR
-		fi
-
-		if ping -c 1 $host &>/dev/null; then
-			if [[ $user == "root" ]]; then
-				scp -p $MYSELF $hostLogon:/usr/local/bin > /dev/null
-			else
-				scp -p $MYSELF $hostLogon:/home/$user > /dev/null
-			fi
-			if [[ $? == 0 ]]; then
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_DEPLOYED_HOST "$host" "$user"
-			else
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_DEPLOYMENT_FAILED "$host" "$user"
-			fi
-		else
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_DEPLOYING_HOST_OFFLINE "$host"
-		fi
-	done
-
-		logExit
 
 }
 
@@ -11184,7 +11111,6 @@ BACKUP_DIRECTORY_NAME=""
 BACKUPFILE=""
 CUSTOM_CONFIG_FILE_INCLUDED=0
 CLONEPATH=0
-DEPLOY=0
 DYNAMIC_MOUNT_EXECUTED=0
 EXCLUDE_DD=0
 FAKE=0
@@ -11722,10 +11648,6 @@ while (( "$#" )); do
 	  EXCLUDE_DD=$(getEnableDisableOption "$1"); shift 1
 	  ;;
 
-	-y|-y[-+])
-	  DEPLOY=$(getEnableDisableOption "$1"); shift 1
-	  ;;
-
 	-Y)
 	  NO_YES_QUESTION=1; shift 1
 	  ;;
@@ -11818,11 +11740,6 @@ if ! isSupportedEnvironment; then
 		writeToConsole $MSG_LEVEL_MINIMAL $MSG_UNSUPPORTED_ENVIRONMENT
 		exitError $RC_UNSUPPORTED_ENVIRONMENT
 	fi
-fi
-
-if (( $DEPLOY )); then
-	deployMyself
-	exitNormal
 fi
 
 if [[ -n $UNSUPPORTED_OPTION ]]; then								# updates are done by raspiBackupConfig

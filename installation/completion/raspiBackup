@@ -81,7 +81,7 @@ _raspiBackup() {
     esac
 
     # options which can be enabled with [+] and disabled with -
-    local toggles="-0 -00 -1 -B -c -C -F -g -P -v -x -y -z
+    local toggles="-0 -00 -1 -B -c -C -F -g -P -v -x -z
         --forceEmail --ignoreAdditionalPartitions --notifyStart --rebootSystem --resizeRootFS
         --resizeLastPartitionFS --smartRecycle --smartRecycleDryrun --systemstatus --timestamps
         --updateUUIDs --ts"
