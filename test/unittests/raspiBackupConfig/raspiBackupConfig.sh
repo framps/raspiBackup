@@ -385,6 +385,22 @@ assertEquals "log with masqueraded eMail" "1" "$(grep -cF "eMail: s@@@@d(23)" "$
 assertEquals "log without user" "1" "$(grep -cx "file /home/@USER@/raspiBackup.sh" "$LOG_FILE")"
 assertEquals "log without hostname" "1" "$(grep -cx "host @HOSTNAME@" "$LOG_FILE")"
 
+# --- no internet connection: unattended options stop with rc 1 and report the URL and the rc of wget
+
+checkInternet() { # wgetRc - output and rc of check4InternetAvailable
+	(
+		MODE_UNATTENDED=1; RASPIBACKUP_INSTALL_DEBUG=0; CONFIG_LANGUAGE="EN"
+		eval "wget() { return $1; }"
+		check4InternetAvailable
+	)
+}
+checkInternet 4 > "$TMP/internet"
+assertEquals "no internet connection: rc" "1" "$?"
+assertEquals "no internet connection: message" "1" "$(grep -cF "RBI0021E: Unable to connect to $GITHUB_URL. wget RC: 4" "$TMP/internet")"
+checkInternet 0 > "$TMP/internet"
+assertEquals "internet connection: rc" "0" "$?"
+assertEquals "internet connection: no error" "0" "$(grep -c "RBI0021E" "$TMP/internet")"
+
 # --- actions of the unattended options
 
 FILE_TO_INSTALL_ABS_FILE="$TMP/bin/raspiBackup.sh"

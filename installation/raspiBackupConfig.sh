@@ -2847,7 +2847,7 @@ function check4InternetAvailable() {
 		local rc=$?
 		if (( rc != 0 )); then
 			writeToConsole $MSG_LEVEL_MINIMAL $MSG_NO_INTERNET_CONNECTION_FOUND $rc
-			exit
+			exit 1
 		fi
 	fi
 }
