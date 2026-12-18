@@ -53,22 +53,6 @@ VERSION="0.7.4-m_972"   									# -beta, -hotfix or -dev suffixes possible
 
 VERSION_CONFIG_VARNAME="VERSION_.*CONF.*"					# used to lookup VERSION_CONFIG in config files
 
-BRANCH="${URLBRANCH:-master}"
-
-# standard download location
-MYHOMEURL="https://raw.githubusercontent.com/framps/raspiBackup/$BRANCH/published"
-
-if [[ -n $URLBRANCH ]]; then
-	echo "===> URLBRANCH: $URLBRANCH"
-fi
-
-if [[ -n $URLTARGET ]]; then
-	echo "===> URLTARGET: $URLTARGET"
-	URLTARGET="/$URLTARGET"
-	# don't pollute github with test data
-	MYHOMEURL="https://www.linux-tips-and-tricks.de/raspiBackup"
-fi
-
 [ "$(kill -l | grep -c SIG)" -eq 0 ] && printf "\n\033[1;35m Don't call script with leading \"sh\"! \033[m\n\n"  >&2 && exit 255
 [ -z "${BASH_VERSINFO[0]}" ] && printf "\n\033[1;35m Make sure you're using \"bash\"! \033[m\n\n" >&2 && exit 255
 [ "${BASH_VERSINFO[0]}" -lt 3 ] && printf "\n\033[1;35m Minimum requirement is bash 3.2. You have %s \033[m\n\n" "$BASH_VERSION"  >&2 && exit 255
@@ -134,9 +118,8 @@ SMILEY_PRE_RELEASE_AVAILABLE=":-D"
 SMILEY_RESTORETEST_REQUIRED="8-)"
 SMILEY_VERSION_DEPRECATED=":-("
 
-# URLs and temp filenames used
+# URLs used
 
-PROPERTIES_DOWNLOAD_URL="$MYHOMEURL${URLTARGET}/raspiBackup.properties"
 VERSION_PAGE="https://github.com/framps/raspiBackup/releases"
 
 # dd warning website
@@ -146,8 +129,6 @@ VERSION_PAGE="https://github.com/framps/raspiBackup/releases"
 CALLING_USER="$(findUser)"
 CALLING_HOME="$(eval echo "~${CALLING_USER}")"
 
-PROPERTY_FILE="$MYNAME.properties"
-LATEST_TEMP_PROPERTY_FILE="/tmp/$PROPERTY_FILE"
 VAR_LIB_DIRECTORY="/var/lib/$MYNAME"
 RESTORE_REMINDER_FILE="restore.reminder"
 REPORT_COUNTER_FILE="report.counter"
@@ -383,7 +364,6 @@ FORCE_MESSAGE=0
 LOG_INDENT=0
 WARNING_MESSAGE_WRITTEN=0
 
-PROPERTY_REGEX='.*="([^"]*)"'
 NOOP_AO_ARG_REGEX="^[[:space:]]*:"
 
 STOPPED_SERVICES=0
@@ -4418,19 +4398,14 @@ function dynamic_mount() { # mountpoint
 
 }
 
-function downloadPropertiesFile() {
+function sendStatistics() { # the request itself is the statistics data, its response is ignored
 
 	logEntry
 
-	NEW_PROPERTIES_FILE=0
-
-	local downloadURL="$PROPERTIES_DOWNLOAD_URL"
 	local MYSTATSURL="https://www.linux-tips-and-tricks.de/raspiBackup"
 
 	if (( ! $REGRESSION_TEST && ! $IS_DEV )); then # don't report any usage otherwise
 
-		writeToConsole $MSG_LEVEL_DETAILED $MSG_CHECKING_FOR_NEW_VERSION
-	
 		if (( $SEND_STATS )); then
 			local mode="N"; (( $PARTITIONBASED_BACKUP )) && mode="P"
 			local type=$BACKUPTYPE
@@ -4451,21 +4426,6 @@ function downloadPropertiesFile() {
 			local statsURL="$MYSTATSURL/raspiBackup.properties?version=$VERSION&type=$type&mode=$mode&keep=$keep&func=$func&srs=$srs&os=$os"
 		fi
 
-		# the package gets new versions from the signed apt repository, a deprecated one is removed there, see reportPackageNews
-		if isPackageInstalled; then
-			logItem "Package installed, $downloadURL not needed"
-		else
-			local dlHttpCode dlRC
-			dlHttpCode=$(downloadFile "$downloadURL" "$LATEST_TEMP_PROPERTY_FILE")
-			dlRC=$?
-			if (( $dlRC != 0 )); then
-				logItem "Download of $downloadURL failed: $dlHttpCode $dlRC"	# silently ignore download error of property file
-			else
-				NEW_PROPERTIES_FILE=1
-				parsePropertiesFile "$LATEST_TEMP_PROPERTY_FILE"
-			fi
-		fi
-
 		# send some statistics data
 		if [[ -n $statsURL ]]; then
 			curl -sSL -m $DOWNLOAD_TIMEOUT -L "$statsURL" &> /dev/null
@@ -4473,38 +4433,16 @@ function downloadPropertiesFile() {
 
 	fi
 
-	logExit "$NEW_PROPERTIES_FILE"
-	return
-}
-
-# Only DEPRECATED is used and only without the package: the package gets new and deprecated versions from the
-# signed apt repository. VERSION, BETA, ... are still read by installations without apt, see published/raspiBackup.properties
-#DEPRECATED=""
-
-function parsePropertiesFile() { # propertyFileName
-
-	logEntry
-
-	local properties
-
-	properties="$(grep "^DEPRECATED=" "$1" 2>/dev/null)"
-	[[ $properties =~ $PROPERTY_REGEX ]] && DEPRECATED_PROPERTY=${BASH_REMATCH[1]}
-
-	logItem "Properties: d: $DEPRECATED_PROPERTY"
-
 	logExit
-
 }
 
-function isVersionDeprecated() { # versionNumber
+function isVersionDeprecated() { # versionNumber - only a version of the package can be deprecated, it was removed from the apt repository, see reportPackageNews
 
 	logEntry
 
 	local rc=1	# no/failure
 
-	if isPackageInstalled; then	# removed from the apt repository, see reportPackageNews
-		isPackageVersionDeprecated "$1" && rc=0
-	elif isVersionInList "$1" "$DEPRECATED_PROPERTY"; then
+	if isPackageInstalled && isPackageVersionDeprecated "$1"; then
 		rc=0
 		logItem "Version $1 is deprecated"
 	fi
@@ -4534,55 +4472,6 @@ function verifyIsOnOff() { # arg
 
 	writeToConsole $MSG_LEVEL_MINIMAL $MSG_INVALID_TRUE_FALSE_OPTION "$v" "$1"
 	exitError $RC_PARAMETER_ERROR
-}
-
-function downloadFile() { # url, targetFileName
-
-		local url
-
-		url="$(sed -E 's/\?.*$//' <<< $1)"
-
-		logEntry "URL: $url, file: $2"
-
-		local httpCode rc f
-
-		local url="$1"
-		local file="$2"
-		f=$(mktemp)
-		local httpCode rc
-		# This {/} is literal. Check if ; is missing or quote the expression.
-		#shellcheck disable=SC1083
-		httpCode=$(curl -sSL -o "$f" -m $DOWNLOAD_TIMEOUT -w %{http_code} -L "$url" 2>>"$LOG_FILE")
-		rc=$?
-		logItem "httpCode: $httpCode RC: $rc"
-
-		# Some nasty code required because download plugin doesn't return 404 if file not found but a HTML doc
-
-		if (( $rc == 0 )); then
-			if [[ ! -f "$f" ]]; then
-					httpCode="404"
-					rc=101
-			elif [[ ${httpCode:0:1} == "2" ]]; then
-				if grep -q "^<!DOCTYPE html>" <<< "$(head -n 1 "$f")"; then	# no pipe: with pipefail grep -q can fail the pipe (SC2337)
-					httpCode="404"
-					rc=101
-				fi
-			else
-				rc=101
-			fi
-		fi
-
-		if (( $rc != 0 )); then
-			[[ -f $f ]] && rm $f &>>$LOG_FILE
-			echo "$httpCode"
-			logExit "$rc $httpCode"
-			return $rc
-		fi
-
-		[[ -f $f ]] && mv $f $file &>>$LOG_FILE
-		echo "200"
-		logExit 0
-		return 0
 }
 
 function askYesNo() {
@@ -6479,7 +6368,7 @@ function debianVersion() { # version - the version as used by the Debian package
 	sed -E -e 's/_/-/g' -e 's/-(beta|rc)/~\L\1/I' <<< "$1"
 }
 
-function isVersionInList() { # version list - true if version is in the list separated by blanks or commas, e.g. DEPRECATED
+function isVersionInList() { # version list - true if version is in the list separated by blanks or commas, e.g. SKIP_DEPRECATED
 	# An entry includes all versions derived from it (entry or entry[!0-9]*): 1.2.3 matches 1.2.3, 1.2.3~1, 1.2.3-rc1,
 	# 1.2.3-beta, 1.2.3-1, 1.2.3-m1, 1.2.3-m1+m972.1, 1.2.3.1, ... but not 1.2.30
 	local version entry
@@ -6753,7 +6642,7 @@ function reportPackageNews() {
 
 }
 
-# Stops a deprecated version (DEPRECATED of the properties file, or removed from the apt repository for the package) before
+# Stops a deprecated version of the package (removed from the apt repository) before
 # any backup or restore, unless SKIP_DEPRECATED allows it. Users of the package are told how to get rid of it: the update
 # reported by reportPackageNews, or the revert to the version without the bug if there is no update.
 # The notification is sent by the exit trap, also with MAIL_ON_ERROR_ONLY.
@@ -9021,7 +8910,8 @@ function reportNews() {
 
 	logEntry
 
-	if isPackageInstalled; then	# the apt repository knows all versions, the properties file only DEPRECATED
+	if isPackageInstalled; then	# the apt repository knows all versions
+		(( ! REGRESSION_TEST && ! IS_DEV )) && writeToConsole $MSG_LEVEL_DETAILED $MSG_CHECKING_FOR_NEW_VERSION
 		reportPackageNews
 		logExit
 		return
@@ -12070,7 +11960,7 @@ fi
 logOptions "Invocation options"
 logSystem
 
-downloadPropertiesFile
+sendStatistics
 
 updateRestoreReminder
 

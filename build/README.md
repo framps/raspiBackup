@@ -364,7 +364,6 @@ addition. In rsync backups unchanged files are hard links to the ones of the pre
 | File | Content |
 |------|---------|
 | `/tmp/raspiBackup.vars` | after every run as root: `BACKUP_TARGETDIR`, `BACKUP_TARGETFILE`, `MSG_FILE` and `LOG_FILE` of the last run, e.g. for own scripts |
-| `/tmp/raspiBackup.properties` | properties file downloaded from `master`. Installations without apt only, the package gets new and deprecated versions from the repository |
 | `/tmp/raspiBackup.log`, `.msg`, `.logf`, `/tmp/<pid>.sfdisk`, `/tmp/raspiBackup_mnt*` | log, messages, mount points and partition table while raspiBackup runs, removed or moved at the end |
 
 #### Written by raspiBackupConfig and the package
@@ -890,8 +889,8 @@ Notes:
   installed version and the latest release, like `-p` and `raspiBackupInstall.sh --prerelease`,
   `P6` and `-V` any version.
   A version with a severe bug is removed from the repository, its users get a warning, see
-  [Deprecate a version](#27-deprecate-a-version). A package installation doesn't download
-  `raspiBackup.properties` any more, only installations without apt still read it.
+  [Deprecate a version](#27-deprecate-a-version). raspiBackup doesn't download
+  `raspiBackup.properties` any more, only older versions without apt still read it.
 - All published versions stay in the repository (unless removed with `--remove`, see [Revert a faulty release](#28-revert-a-faulty-release)),
   so users can always go back.
   `publishRepo.sh` copies packages published earlier but missing locally back into `repo/`,
@@ -1153,8 +1152,8 @@ build/release.sh remove 0.7.5
     old betas and rcs can be removed after the release,
   - a fix of a branch for one tester (`-F`), it's in no suite,
   - any version if the package index lists no version at all, e.g. it was never updated.
-- Only versions with this check report a removed version, i.e. all package versions. Installations
-  without apt still read `DEPRECATED` of `raspiBackup.properties`, see
+- Only versions with this check report a removed version, i.e. all package versions. Older
+  versions without apt still read `DEPRECATED` of `raspiBackup.properties`, see
   [Installations without apt](#29-installations-without-apt).
 
 ### 2.8 Revert a faulty release
@@ -1470,9 +1469,6 @@ like `testPackageUpdates.sh` does and set it as `GPG_KEYID` in the `settings.con
 directory. The test system then needs that key: `REPO_URL=http://buildhost:8000
 REPO_OWNER_GPG_FINGERPRINT=<its fingerprint> bash raspiBackupInstall.sh`. Call it without both variables
 to get the real key and repository back.
-
-This replaces the test of new versions with `URLTARGET` and a test `raspiBackup.properties`, which
-only installations without apt still read.
 
 ### 2.12 Files in this directory
 

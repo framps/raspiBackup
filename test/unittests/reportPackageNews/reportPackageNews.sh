@@ -293,7 +293,7 @@ fi
 
 # --- isVersionDeprecated of the package: only the installed version, if it was removed from the repository
 
-INSTALLED="0.7.5"; STABLE="0.7.4 0.7.6"; PRE_RELEASE=""; CANDIDATE="0.7.6"; DEPRECATED_PROPERTY=""; SKIP_DEPRECATED=""
+INSTALLED="0.7.5"; STABLE="0.7.4 0.7.6"; PRE_RELEASE=""; CANDIDATE="0.7.6"; SKIP_DEPRECATED=""
 check "removed installed version: update reported" "$U 0.7.6 0.7.5"
 isVersionDeprecated "0.7.5" || { echo "Error: removed installed version 0.7.5 not deprecated"; error=1; }
 for v in 0.7.4 0.7.6 0.7.3; do	# listed, or not installed
@@ -302,22 +302,24 @@ done
 SKIP_DEPRECATED="0.7.5"
 isVersionDeprecated "0.7.5" && { echo "Error: SKIP_DEPRECATED ignored for the package"; error=1; }
 SKIP_DEPRECATED=""
-STABLE="0.7.4 0.7.5 0.7.6"; DEPRECATED_PROPERTY="0.7.5"
+STABLE="0.7.4 0.7.5 0.7.6"
 check "listed installed version: update reported" "$U 0.7.6 0.7.5"
-isVersionDeprecated "0.7.5" && { echo "Error: package uses DEPRECATED of the properties"; error=1; }
+isVersionDeprecated "0.7.5" && { echo "Error: listed installed version 0.7.5 deprecated"; error=1; }
 
-# --- isVersionDeprecated without the package: DEPRECATED of raspiBackup.properties, lists and both notations
+# --- isVersionDeprecated without the package: never deprecated, such an installation gets the migration hint
 
-INSTALLED=""
-DEPRECATED_PROPERTY="0.7.4, 0.7.5-beta1 0.7.5-m1"; SKIP_DEPRECATED=""
+INSTALLED=""; DEPRECATED_PACKAGE_VERSION="0.7.5"
+isVersionDeprecated "0.7.5" && { echo "Error: 0.7.5 deprecated without package"; error=1; }
+
+# --- isVersionInList (SKIP_DEPRECATED): lists and both notations
+
+LIST="0.7.4, 0.7.5-beta1 0.7.5-m1"
 for v in 0.7.4 0.7.4.1 0.7.4-1 0.7.5-beta1 0.7.5~beta1 0.7.5-m1; do	# an entry includes the versions derived from it
-	isVersionDeprecated "$v" || { echo "Error: $v not deprecated"; error=1; }
+	isVersionInList "$v" "$LIST" || { echo "Error: $v not in list"; error=1; }
 done
 for v in 0.7.5 0.7.5-m2 0.7.40; do
-	isVersionDeprecated "$v" && { echo "Error: $v deprecated"; error=1; }
+	isVersionInList "$v" "$LIST" && { echo "Error: $v in list"; error=1; }
 done
-SKIP_DEPRECATED="0.7.4"
-isVersionDeprecated "0.7.4" && { echo "Error: SKIP_DEPRECATED ignored"; error=1; }
 
 (( error )) || echo "reportPackageNews o.k."
 exit $error
