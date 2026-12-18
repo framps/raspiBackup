@@ -59,11 +59,6 @@ if (( BASH_VERSINFO[0] < 4 || ( BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] < 3 ) 
 	exit 1
 fi
 
-if [[ -n $URLTARGET ]]; then
-	echo "===> URLTARGET: $URLTARGET"
-	sleep 1s
-fi
-
 # Commands used by raspiBackup and which have to be available
 # [command]=package
 #
@@ -116,13 +111,6 @@ if (( ${#requiredCmds[@]} > 0 && ! INCLUDE_ONLY )); then
 fi
 
 GITHUB_URL="https://github.com"
-# same as raspiBackup.sh: test data of URLTARGET is on the website, don't pollute github with it
-if [[ -n $URLTARGET ]]; then
-	readonly MYHOMEURL="https://www.linux-tips-and-tricks.de/raspiBackup"
-else
-	readonly MYHOMEURL="https://raw.githubusercontent.com/framps/raspiBackup/master/published"
-fi
-
 
 # shellcheck disable=SC2154 # $Date$ is substituted by publish.sh and build/scripts/makePackage.sh
 GIT_DATE="$Date$"
@@ -145,8 +133,6 @@ declare -A CONFIG_DOWNLOAD_FILE=(['DE']="raspiBackup_de.conf" ['EN']="raspiBacku
 CONFIG_FILE="raspiBackup.conf"
 DEFAULT_IFS="$IFS"
 MASQUERADE_STRING="@@@@"
-
-[[ -n $URLTARGET ]] && URLTARGET="/$URLTARGET"
 
 INCLUDE_SERVICES_REGEX_FILE="/usr/local/etc/raspiBackup.iservices"
 EXCLUDE_SERVICES_REGEX_FILE="/usr/local/etc/raspiBackup.eservices"
@@ -2858,13 +2844,6 @@ function waitForAptLocks() { # waits up to APT_LOCK_TIMEOUT seconds until no pro
 	return 0
 }
 
-function downloadURL() { # fileName
-	logEntry "$1"
-	local u="$MYHOMEURL$URLTARGET/$1"
-	echo "$u"
-	logExit "$u"
-}
-
 function check4InternetAvailable() {
 	if (( ! RASPIBACKUP_INSTALL_DEBUG )); then
 		writeToConsole $MSG_LEVEL_MINIMAL $MSG_CHECK_INTERNET_CONNECTION
@@ -4238,31 +4217,6 @@ function config_merge_check_do() { # offers to merge the config template of the 
 	m="$(getMessageText $MSG_CONFIG_MERGED "$CONFIG_ABS_FILE" "$oldVersion" "$newVersion" "$CONFIG_ABS_FILE.v$oldVersion")"
 	tt="$(getMessageText $TITLE_INFORMATION)"
 	whiptail --msgbox "$m" --title "$tt" $ROWS_MSGBOX $WINDOW_COLS 1
-
-	logExit
-
-}
-
-function config_merge_download_execute() { # downloads the config template and merges it into the config
-
-	logEntry
-
-	if [[ ! -f "$CONFIG_ABS_FILE" ]]; then
-		logExit "No config"
-		return
-	fi
-
-	local name template httpCode
-	name="$(configTemplateName)"
-	template="/tmp/$name"
-	if ! httpCode="$(downloadFile "$(downloadURL "$name")" "$template")"; then
-		unrecoverableError $MSG_DOWNLOAD_FAILED "$(downloadURL "$name")" "$httpCode"
-		logExit
-		return
-	fi
-
-	config_merge_execute "$template"
-	rm -f "$template" &>>"$LOG_FILE"
 
 	logExit
 
