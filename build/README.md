@@ -327,7 +327,7 @@ Created when it's needed first, deleted by `apt-get purge` and `raspiBackupConfi
 | `package.reminder` | `<version> <count>`: last reported update, number of reports | an update is reported at most 3 times, every time while the installed version is deprecated (removed from the repository). A newer version restarts the count. Package only |
 | `prerelease.reminder` | `<version> <count>`: last beta reported to users of a release, number of reports | a beta is reported at most 3 times. A newer beta restarts the count. Package only |
 | `package.index` | only its time stamp | `apt-get update` of the raspiBackup repository at most once a day. Package only |
-| `raspiBackupConfig.navigation` | empty, written by `raspiBackupConfig` | the keys of the menus are displayed on the first invocation of `raspiBackupConfig` only. The package creates the configuration on installation, so a missing configuration doesn't show the first invocation |
+| `raspiBackupConfig.navigation` | empty, written by `raspiBackupConfig` | the keys of the menus are displayed on the first invocation of `raspiBackupConfig` only, followed by the first steps for new users. Users migrated from an installation without apt don't get the first steps. The package creates the configuration on installation, so a missing configuration doesn't show the first invocation |
 
 #### Configuration
 

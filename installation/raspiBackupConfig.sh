@@ -1487,76 +1487,69 @@ Questo strumento offre un modo semplice per installare,${NL} aggiornare e config
 Visitare https://framps.github.io/raspiBackupDoc/introduction${NL}per i dettagli su $RASPIBACKUP_NAME."
 
 MSG_FIRST_STEPS=$((SCNT++))
-MSG_EN[$MSG_FIRST_STEPS]="Congratulations! $RASPIBACKUP_NAME installed successfully.${NL}${NL}\
-Next steps:${NL}
-1) Start $RASPIBACKUP_NAME in the commandline and create a backup${NL}\
-2) Start $RASPIBACKUP_NAME to restore the backup on a different SD card${NL}\
-3) Verify the restored backup works fine.${NL}\
-4) Read the FAQ page https://framps.github.io/raspiBackupDoc/faq${NL}\
-5) Visit the options page and fine tune $RASPIBACKUP_NAME${NL}\
-   https://framps.github.io/raspiBackupDoc/backup${NL}\
-6) Enable regular backup with the installer${NL}\
-7) Visit https://framps.github.io/raspiBackupDoc/introduction for a lot more information about $RASPIBACKUP_NAME"
-MSG_DE[$MSG_FIRST_STEPS]="Herzlichen Glückwunsch! $RASPIBACKUP_NAME wurde erfolgreich installiert.${NL}${NL}\
-Nächste Schritte:${NL}
-1) Starte $RASPIBACKUP_NAME in der Befehlszeile und erzeuge ein Backup${NL}\
-2) Stelle das Backup mit $RASPIBACKUP_NAME auf einer anderen SD Karte wieder her${NL}\
-3) Verifiziere dass das System ohne Probleme läuft.${NL}\
-4) Lies die FAQ Seite https://framps.github.io/raspiBackupDoc/faq${NL}\
-5) Besuche die Optionsseite und passe $RASPIBACKUP_NAME genau an${NL}\
-   https://framps.github.io/raspiBackupDoc/backup${NL}\
-6) Schalte den regelmäßigen Backup mit dem Installer ein${NL}\
-7) Mehr Infos: https://framps.github.io/raspiBackupDoc/introduction"
-MSG_FI[$MSG_FIRST_STEPS]="Onnittelut! $RASPIBACKUP_NAME on asennettu onnistuneesti.${NL}${NL}\
-Seuraavat vaiheet:${NL}
-1) Käynnistä $RASPIBACKUP_NAME komentoriviltä ja luo varmuuskopio${NL}\
-2) Käynnistä $RASPIBACKUP_NAME palauttaaksesi varmuuskopion toiselle SD-kortille${NL}\
-3) Varmista, että palautettu varmuuskopio toimii oikein.${NL}\
-4) Lue FAQ-sivu osoitteessa https://framps.github.io/raspiBackupDoc/faq${NL}\
-5) Käy valintasivulla ja tee $RASPIBACKUP_NAME-hienosäädöt${NL}\
-   https://framps.github.io/raspiBackupDoc/backup${NL}\
-6) Ota käyttöön säännölliset varmuuskopiot asennusohjelmalla${NL}\
-7) Käy osoitteessa https://framps.github.io/raspiBackupDoc/introduction ja lue paljon lisää $RASPIBACKUP_NAME-tietoa"
-MSG_FR[$MSG_FIRST_STEPS]="Toutes nos félicitations! $RASPIBACKUP_NAME est installé avec succès.${NL}${NL}\
-Prochaines étapes :${NL}
-1) Démarrez $RASPIBACKUP_NAME dans la ligne de commande et créez une sauvegarde${NL}\
-2) Démarrez $RASPIBACKUP_NAME pour restaurer la sauvegarde sur une autre carte SD${NL}\
-3) Vérifiez que la sauvegarde restaurée fonctionne correctement.${NL}\
-4) Lisez la page FAQ https://framps.github.io/raspiBackupDoc/faq${NL}\
-5) Visitez la page des options et affinez la configuration de $RASPIBACKUP_NAME${NL}\
-   https://framps.github.io/raspiBackupDoc/backup${NL}\
-6) Activez la sauvegarde régulière avec le programme raspiBackupInstallUI.sh${NL}\
-7) Visitez https://framps.github.io/raspiBackupDoc/introduction pour beaucoup plus d'informations sur $RASPIBACKUP_NAME"
-MSG_ZH[$MSG_FIRST_STEPS]="恭喜! $RASPIBACKUP_NAME 安装成功.${NL}${NL}\
-接下来你可以:${NL}
-1) 在命令行中启动 $RASPIBACKUP_NAME 并创建一个备份${NL}\
-2) 启动 $RASPIBACKUP_NAME 将备份还原到另一张SD卡上${NL}\
-3) 验证还原后的备份可以正常工作.${NL}\
-4) 阅读FAQ页面 https://framps.github.io/raspiBackupDoc/faq${NL}\
-5) 访问选项页面并微调 $RASPIBACKUP_NAME${NL}\
-   https://framps.github.io/raspiBackupDoc/backup${NL}\
-6) 使用安装程序开启定期备份${NL}\
-7) 访问https://framps.github.io/raspiBackupDoc/introduction 获取更多$RASPIBACKUP_NAME信息"
-MSG_ES[$MSG_FIRST_STEPS]="¡Enhorabuena! $RASPIBACKUP_NAME se ha instalado correctamente.${NL}${NL}\
-Próximos pasos:${NL}
-1) Inicie $RASPIBACKUP_NAME en la línea de comandos y cree una copia de seguridad${NL}\
-2) Inicie $RASPIBACKUP_NAME para restaurar la copia de seguridad en otra tarjeta SD${NL}\
-3) Compruebe que la copia de seguridad restaurada funciona correctamente.${NL}\
-4) Lea la página de preguntas frecuentes https://framps.github.io/raspiBackupDoc/faq${NL}\
-5) Visite la página de opciones y ajuste $RASPIBACKUP_NAME${NL}\
-   https://framps.github.io/raspiBackupDoc/backup${NL}\
-6) Active la copia de seguridad periódica con el instalador${NL}\
-7) Visite https://framps.github.io/raspiBackupDoc/introduction para obtener mucha más información sobre $RASPIBACKUP_NAME"
-MSG_IT[$MSG_FIRST_STEPS]="Congratulazioni! $RASPIBACKUP_NAME è stato installato con successo.${NL}${NL}\
-Prossimi passi:${NL}
-1) Avviare $RASPIBACKUP_NAME dalla riga di comando e creare un backup${NL}\
-2) Avviare $RASPIBACKUP_NAME per ripristinare il backup su un'altra scheda SD${NL}\
-3) Verificare che il backup ripristinato funzioni correttamente.${NL}\
-4) Leggere la pagina delle FAQ https://framps.github.io/raspiBackupDoc/faq${NL}\
-5) Visitare la pagina delle opzioni e ottimizzare $RASPIBACKUP_NAME${NL}\
-   https://framps.github.io/raspiBackupDoc/backup${NL}\
-6) Attivare il backup periodico con il programma di installazione${NL}\
-7) Visitare https://framps.github.io/raspiBackupDoc/introduction per molte altre informazioni su $RASPIBACKUP_NAME"
+MSG_EN[$MSG_FIRST_STEPS]="Welcome to $RASPIBACKUP_NAME!${NL}${NL}\
+First steps:${NL}${NL}\
+1) Create a backup${NL}\
+2) Restore the backup on a different SD card${NL}\
+3) Verify the restored system works fine${NL}\
+4) Many more options can be set in the config file:${NL}\
+$CONFIG_ABS_FILE${NL}${NL}\
+The documentation page is available on${NL}\
+https://framps.github.io/raspiBackupDoc/introduction"
+MSG_DE[$MSG_FIRST_STEPS]="Willkommen bei $RASPIBACKUP_NAME!${NL}${NL}\
+Erste Schritte:${NL}${NL}\
+1) Erzeuge ein Backup${NL}\
+2) Stelle es auf einer anderen SD Karte wieder her${NL}\
+3) Prüfe, ob das wiederhergestellte System funktioniert${NL}\
+4) Viele weitere Optionen in der Konfigurationsdatei:${NL}\
+$CONFIG_ABS_FILE${NL}${NL}\
+Die Dokumentationsseite ist verfügbar auf${NL}\
+https://framps.github.io/raspiBackupDoc/introduction"
+MSG_FI[$MSG_FIRST_STEPS]="Tervetuloa käyttämään $RASPIBACKUP_NAME-ohjelmaa!${NL}${NL}\
+Ensiaskeleet:${NL}${NL}\
+1) Luo varmuuskopio${NL}\
+2) Palauta varmuuskopio toiselle SD-kortille${NL}\
+3) Varmista, että palautettu järjestelmä toimii oikein${NL}\
+4) Monia muita asetuksia voi muuttaa asetustiedostossa:${NL}\
+$CONFIG_ABS_FILE${NL}${NL}\
+Dokumentaatiosivu on saatavilla osoitteessa${NL}\
+https://framps.github.io/raspiBackupDoc/introduction"
+MSG_FR[$MSG_FIRST_STEPS]="Bienvenue dans $RASPIBACKUP_NAME !${NL}${NL}\
+Premiers pas :${NL}${NL}\
+1) Créez une sauvegarde${NL}\
+2) Restaurez la sauvegarde sur une autre carte SD${NL}\
+3) Vérifiez que le système restauré fonctionne${NL}\
+4) Plus d'options dans le fichier de configuration :${NL}\
+$CONFIG_ABS_FILE${NL}${NL}\
+La page de documentation est disponible sur${NL}\
+https://framps.github.io/raspiBackupDoc/introduction"
+MSG_ZH[$MSG_FIRST_STEPS]="欢迎使用 $RASPIBACKUP_NAME!${NL}${NL}\
+入门步骤:${NL}${NL}\
+1) 创建一个备份${NL}\
+2) 将备份还原到另一张SD卡上${NL}\
+3) 验证还原后的系统可以正常工作${NL}\
+4) 更多选项可以在配置文件中设置:${NL}\
+$CONFIG_ABS_FILE${NL}${NL}\
+文档页面位于${NL}\
+https://framps.github.io/raspiBackupDoc/introduction"
+MSG_ES[$MSG_FIRST_STEPS]="¡Bienvenido a $RASPIBACKUP_NAME!${NL}${NL}\
+Primeros pasos:${NL}${NL}\
+1) Cree una copia de seguridad${NL}\
+2) Restaure la copia de seguridad en otra tarjeta SD${NL}\
+3) Compruebe que el sistema restaurado funciona${NL}\
+4) Muchas más opciones en el archivo de configuración:${NL}\
+$CONFIG_ABS_FILE${NL}${NL}\
+La página de documentación está disponible en${NL}\
+https://framps.github.io/raspiBackupDoc/introduction"
+MSG_IT[$MSG_FIRST_STEPS]="Benvenuti in $RASPIBACKUP_NAME!${NL}${NL}\
+Primi passi:${NL}${NL}\
+1) Creare un backup${NL}\
+2) Ripristinare il backup su un'altra scheda SD${NL}\
+3) Verificare che il sistema ripristinato funzioni${NL}\
+4) Molte altre opzioni nel file di configurazione:${NL}\
+$CONFIG_ABS_FILE${NL}${NL}\
+La pagina della documentazione è disponibile su${NL}\
+https://framps.github.io/raspiBackupDoc/introduction"
 
 MSG_HELP=$((SCNT++))
 MSG_EN[$MSG_HELP]="In case you have any issue or question about $RASPIBACKUP_NAME just use one of the following paths to get help${NL}
@@ -2629,7 +2622,6 @@ MENU_IT[$MENU_PACKAGE_OTHER]='"P6" "Installa qualsiasi altra versione"'
 
 declare -A MSG_HEADER=(['I']="---" ['W']="!!!" ['E']="???")
 
-INSTALLATION_SUCCESSFULL=0
 PROGRESSBAR_DO=0
 
 CRONTAB_ENABLED="undefined"
@@ -4434,7 +4426,6 @@ function uninstall_script_execute() {
 
 	deleteSymLink "$FILE_TO_INSTALL_ABS_FILE"
 
-	INSTALLATION_SUCCESSFULL=0
 	logExit
 }
 
@@ -4472,7 +4463,6 @@ function uninstall_execute() {
 		writeToConsole $MSG_NOT_INSTALLED "$RASPIBACKUP_NAME"
 	fi
 
-	INSTALLATION_SUCCESSFULL=0
 	logExit
 
 }
@@ -4629,10 +4619,6 @@ function do_finish() {
 				if ! whiptail --yesno "$t" --title "$tt" --yes-button "$y" --no-button "$n" --defaultno $ROWS_MSGBOX $WINDOW_COLS 1 3>&1 1>&2 2>&3; then
 					return
 				fi
-			fi
-
-			if (( $INSTALLATION_SUCCESSFULL )); then
-				first_steps
 			fi
 
 			#help
@@ -7032,6 +7018,7 @@ function uiInstall() {
 	# on installation, so a missing config doesn't tell it's the first invocation
 	if [[ ! -f "$NAVIGATION_SHOWN_FILE" ]]; then
 		navigation_do
+		isLegacyInstalled || isMigrationRevertible || first_steps	# users of an installation without apt know raspiBackup already
 		{ mkdir -p "$VAR_LIB_DIRECTORY" && touch "$NAVIGATION_SHOWN_FILE"; } &>>"$LOG_FILE"
 	fi
 
@@ -7204,12 +7191,13 @@ function unattendedInstall() {
 
 }
 
-function first_steps() {
+function first_steps() { # for new users on the first invocation
 	logEntry
 	local a; a="$(getMessageText $MSG_FIRST_STEPS)"
-	local t; t=$(center $WINDOW_COLS_WIDE "$a")
+	local t; t=$(center $WINDOW_COLS "$a")
 	local tt; tt="$(getMessageText $TITLE_FIRST_STEPS)"
-	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
+	local rows; rows=$(( $(wc -l <<< "$t") + 7 ))	# as high as the text needs: border, blank lines and button
+	whiptail --msgbox "$t" --title "$tt" $rows $WINDOW_COLS 1
 	logExit
 }
 
