@@ -339,7 +339,7 @@ CONFIG_RESIZE_ROOTFS="1"
 # Whiptail box sizes
 
 ROWS_MSGBOX=20
-ROWS_ABOUT=20
+ROWS_ABOUT=21
 ROWS_MENU=20
 WINDOW_COLS=60
 WINDOW_COLS_WIDE=$((WINDOW_COLS * 2))	# windows with a lot of text, calc_wt_size limits it to the terminal
@@ -2356,8 +2356,6 @@ function do_finish() {
 					return
 				fi
 			fi
-
-			#help
 		fi
 
 		reset
@@ -2366,13 +2364,6 @@ function do_finish() {
 	logExit
 
 	exit 0
-}
-
-function help() {
-	local a; a="$(getMessageText $MSG_HELP)"
-	local t; t=$(center $WINDOW_COLS_WIDE "$a")
-	local tt; tt="$(getMessageText $TITLE_HELP)"
-	whiptail --msgbox "$t" --title "$tt" $ROWS_ABOUT $WINDOW_COLS_WIDE 1
 }
 
 function trapWithArg() { # function trap1 trap2 ... trapn
@@ -3745,8 +3736,6 @@ function uninstall_do() {
 		logExit
 		return
 	fi
-
-	#help
 
 	local m; m="$(getMessageText $MSG_QUESTION_UNINSTALL)"
 	local t; t=$(center $WINDOW_COLS "$m")

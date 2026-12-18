@@ -906,15 +906,6 @@ MSG_ZH[$TITLE_FIRST_STEPS]="入门步骤"
 MSG_ES[$TITLE_FIRST_STEPS]="Primeros pasos"
 MSG_IT[$TITLE_FIRST_STEPS]="Primi passi"
 
-TITLE_HELP=$((SCNT++))
-MSG_EN[$TITLE_HELP]="Help"
-MSG_DE[$TITLE_HELP]="Hilfe"
-MSG_FI[$TITLE_HELP]="Ohje"
-MSG_FR[$TITLE_HELP]="Aide"
-MSG_ZH[$TITLE_HELP]="帮助"
-MSG_ES[$TITLE_HELP]="Ayuda"
-MSG_IT[$TITLE_HELP]="Aiuto"
-
 TITLE_WARNING=$((SCNT++))
 MSG_EN[$TITLE_WARNING]="Warning"
 MSG_DE[$TITLE_WARNING]="Warnung"
@@ -1151,25 +1142,67 @@ Tasto Tab: Salta ai pulsanti in basso"
 MSG_ABOUT=$((SCNT++))
 MSG_EN[$MSG_ABOUT]="%1${NL}${NL}\
 This tool provides a straight-forward way of doing installation,${NL} updating and configuration of $RASPIBACKUP_NAME.${NL}${NL}\
-Visit https://framps.github.io/raspiBackupDoc/introduction${NL}for details about $RASPIBACKUP_NAME."
+The documentation page is available on${NL}\
+https://framps.github.io/raspiBackupDoc${NL}${NL}\
+Please report any issue on GitHub, that's my preferred way${NL}\
+https://github.com/framps/raspiBackup/issues${NL}${NL}\
+X: https://x.com/linuxframp${NL}\
+Reddit: https://www.reddit.com/r/raspiBackup${NL}\
+Facebook: https://www.facebook.com/raspiBackup"
 MSG_DE[$MSG_ABOUT]="%1${NL}${NL}\
 Dieses Tool ermöglicht es möglichst einfach $RASPIBACKUP_NAME zu installieren,${NL} zu updaten und die Konfiguration anzupassen.${NL}${NL}\
-Besuche https://framps.github.io/raspiBackupDoc/introduction${NL}um Weiteres zu $RASPIBACKUP_NAME zu erfahren."
+Die Dokumentationsseite ist verfügbar auf${NL}\
+https://framps.github.io/raspiBackupDoc${NL}${NL}\
+Melde Probleme am liebsten auf GitHub, gerne auch auf Deutsch${NL}\
+https://github.com/framps/raspiBackup/issues${NL}${NL}\
+X: https://x.com/linuxframp${NL}\
+Reddit: https://www.reddit.com/r/raspiBackup${NL}\
+Facebook: https://www.facebook.com/raspiBackup"
 MSG_FI[$MSG_ABOUT]="%1${NL}${NL}\
 Tämä työkalu tarjoaa $RASPIBACKUP_NAME:n suoraviivaisen asennuksen,${NL} päivittämisen ja asetusten määrittämisen.${NL}${NL}\
-Löydät lisätietoa $RASPIBACKUP_NAME:sta osoitteesta${NL}https://framps.github.io/raspiBackupDoc/introduction"
+Dokumentaatiosivu on saatavilla osoitteessa${NL}\
+https://framps.github.io/raspiBackupDoc${NL}${NL}\
+Ilmoita ongelmista GitHubissa, se on minulle mieluisin tapa${NL}\
+https://github.com/framps/raspiBackup/issues${NL}${NL}\
+X: https://x.com/linuxframp${NL}\
+Reddit: https://www.reddit.com/r/raspiBackup${NL}\
+Facebook: https://www.facebook.com/raspiBackup"
 MSG_FR[$MSG_ABOUT]="%1${NL}${NL}\
 Cet outil facilite au maximum l'installation,${NL} la mise à jour et la configuration de $RASPIBACKUP_NAME.${NL}${NL}\
-Visitez https://framps.github.io/raspiBackupDoc/introduction${NL}pour plus de détails sur $RASPIBACKUP_NAME."
+La page de documentation est disponible sur${NL}\
+https://framps.github.io/raspiBackupDoc${NL}${NL}\
+Signalez tout problème sur GitHub, c'est ma préférence${NL}\
+https://github.com/framps/raspiBackup/issues${NL}${NL}\
+X: https://x.com/linuxframp${NL}\
+Reddit: https://www.reddit.com/r/raspiBackup${NL}\
+Facebook: https://www.facebook.com/raspiBackup"
 MSG_ZH[$MSG_ABOUT]="%1${NL}${NL}\
 此工具提供了一种简单直接的方式来安装,${NL}更新和配置 $RASPIBACKUP_NAME.${NL}${NL}\
-获取 $RASPIBACKUP_NAME 详情请访问${NL}https://framps.github.io/raspiBackupDoc/introduction"
+文档页面位于${NL}\
+https://framps.github.io/raspiBackupDoc${NL}${NL}\
+请在GitHub上报告问题, 这是我首选的方式${NL}\
+https://github.com/framps/raspiBackup/issues${NL}${NL}\
+X: https://x.com/linuxframp${NL}\
+Reddit: https://www.reddit.com/r/raspiBackup${NL}\
+Facebook: https://www.facebook.com/raspiBackup"
 MSG_ES[$MSG_ABOUT]="%1${NL}${NL}\
 Esta herramienta ofrece una forma sencilla de instalar,${NL} actualizar y configurar $RASPIBACKUP_NAME.${NL}${NL}\
-Visite https://framps.github.io/raspiBackupDoc/introduction${NL}para más detalles sobre $RASPIBACKUP_NAME."
+La página de documentación está disponible en${NL}\
+https://framps.github.io/raspiBackupDoc${NL}${NL}\
+Informe de cualquier problema en GitHub, es la vía que prefiero${NL}\
+https://github.com/framps/raspiBackup/issues${NL}${NL}\
+X: https://x.com/linuxframp${NL}\
+Reddit: https://www.reddit.com/r/raspiBackup${NL}\
+Facebook: https://www.facebook.com/raspiBackup"
 MSG_IT[$MSG_ABOUT]="%1${NL}${NL}\
 Questo strumento offre un modo semplice per installare,${NL} aggiornare e configurare $RASPIBACKUP_NAME.${NL}${NL}\
-Visitare https://framps.github.io/raspiBackupDoc/introduction${NL}per i dettagli su $RASPIBACKUP_NAME."
+La pagina della documentazione è disponibile su${NL}\
+https://framps.github.io/raspiBackupDoc${NL}${NL}\
+Segnalare eventuali problemi su GitHub, è il canale che preferisco${NL}\
+https://github.com/framps/raspiBackup/issues${NL}${NL}\
+X: https://x.com/linuxframp${NL}\
+Reddit: https://www.reddit.com/r/raspiBackup${NL}\
+Facebook: https://www.facebook.com/raspiBackup"
 
 MSG_FIRST_STEPS=$((SCNT++))
 MSG_EN[$MSG_FIRST_STEPS]="Welcome to $RASPIBACKUP_NAME!${NL}${NL}\
@@ -1180,7 +1213,7 @@ First steps:${NL}${NL}\
 4) Many more options can be set in the config file:${NL}\
 $CONFIG_ABS_FILE${NL}${NL}\
 The documentation page is available on${NL}\
-https://framps.github.io/raspiBackupDoc/introduction"
+https://framps.github.io/raspiBackupDoc"
 MSG_DE[$MSG_FIRST_STEPS]="Willkommen bei $RASPIBACKUP_NAME!${NL}${NL}\
 Erste Schritte:${NL}${NL}\
 1) Erzeuge ein Backup${NL}\
@@ -1189,7 +1222,7 @@ Erste Schritte:${NL}${NL}\
 4) Viele weitere Optionen in der Konfigurationsdatei:${NL}\
 $CONFIG_ABS_FILE${NL}${NL}\
 Die Dokumentationsseite ist verfügbar auf${NL}\
-https://framps.github.io/raspiBackupDoc/introduction"
+https://framps.github.io/raspiBackupDoc"
 MSG_FI[$MSG_FIRST_STEPS]="Tervetuloa käyttämään $RASPIBACKUP_NAME-ohjelmaa!${NL}${NL}\
 Ensiaskeleet:${NL}${NL}\
 1) Luo varmuuskopio${NL}\
@@ -1198,7 +1231,7 @@ Ensiaskeleet:${NL}${NL}\
 4) Monia muita asetuksia voi muuttaa asetustiedostossa:${NL}\
 $CONFIG_ABS_FILE${NL}${NL}\
 Dokumentaatiosivu on saatavilla osoitteessa${NL}\
-https://framps.github.io/raspiBackupDoc/introduction"
+https://framps.github.io/raspiBackupDoc"
 MSG_FR[$MSG_FIRST_STEPS]="Bienvenue dans $RASPIBACKUP_NAME !${NL}${NL}\
 Premiers pas :${NL}${NL}\
 1) Créez une sauvegarde${NL}\
@@ -1207,7 +1240,7 @@ Premiers pas :${NL}${NL}\
 4) Plus d'options dans le fichier de configuration :${NL}\
 $CONFIG_ABS_FILE${NL}${NL}\
 La page de documentation est disponible sur${NL}\
-https://framps.github.io/raspiBackupDoc/introduction"
+https://framps.github.io/raspiBackupDoc"
 MSG_ZH[$MSG_FIRST_STEPS]="欢迎使用 $RASPIBACKUP_NAME!${NL}${NL}\
 入门步骤:${NL}${NL}\
 1) 创建一个备份${NL}\
@@ -1216,7 +1249,7 @@ MSG_ZH[$MSG_FIRST_STEPS]="欢迎使用 $RASPIBACKUP_NAME!${NL}${NL}\
 4) 更多选项可以在配置文件中设置:${NL}\
 $CONFIG_ABS_FILE${NL}${NL}\
 文档页面位于${NL}\
-https://framps.github.io/raspiBackupDoc/introduction"
+https://framps.github.io/raspiBackupDoc"
 MSG_ES[$MSG_FIRST_STEPS]="¡Bienvenido a $RASPIBACKUP_NAME!${NL}${NL}\
 Primeros pasos:${NL}${NL}\
 1) Cree una copia de seguridad${NL}\
@@ -1225,7 +1258,7 @@ Primeros pasos:${NL}${NL}\
 4) Muchas más opciones en el archivo de configuración:${NL}\
 $CONFIG_ABS_FILE${NL}${NL}\
 La página de documentación está disponible en${NL}\
-https://framps.github.io/raspiBackupDoc/introduction"
+https://framps.github.io/raspiBackupDoc"
 MSG_IT[$MSG_FIRST_STEPS]="Benvenuti in $RASPIBACKUP_NAME!${NL}${NL}\
 Primi passi:${NL}${NL}\
 1) Creare un backup${NL}\
@@ -1234,44 +1267,7 @@ Primi passi:${NL}${NL}\
 4) Molte altre opzioni nel file di configurazione:${NL}\
 $CONFIG_ABS_FILE${NL}${NL}\
 La pagina della documentazione è disponibile su${NL}\
-https://framps.github.io/raspiBackupDoc/introduction"
-
-MSG_HELP=$((SCNT++))
-MSG_EN[$MSG_HELP]="In case you have any issue or question about $RASPIBACKUP_NAME just use one of the following paths to get help${NL}
-1) Read the FAQ page https://framps.github.io/raspiBackupDoc/faq${NL}\
-2) Visit https://framps.github.io/raspiBackupDoc/introduction for a lot more information about $RASPIBACKUP_NAME${NL}\
-3) Create an issue on github https://github.com/framps/raspiBackup/issues. That's my preference${NL}\
-4) Visit $RASPIBACKUP_NAME on Facebook"
-MSG_DE[$MSG_HELP]="Falls es irgendwelche Fragen oder Probleme zu $RASPIBACKUP_NAME gibt bestehen folgende Möglichkeiten Hilfe zu bekommen${NL}
-1) Lies die FAQ Seite https://framps.github.io/raspiBackupDoc/faq${NL}\
-2) Besuche https://framps.github.io/raspiBackupDoc/introduction um noch wesentlich detailiertere Informationen zu $RASPIBACKUP_NAME zu erhalten${NL}\
-3) Erstelle einen Fehlerbericht auf github https://github.com/framps/raspiBackup/issues. Gerne auch in Deutsch. Das ist meine Präferenz.${NL} \
-4) Besuche $RASPIBACKUP_NAME auf Facebook"
-MSG_FI[$MSG_HELP]="Jos sinulla on kysymyksiä tai ongelmia $RASPIBACKUP_NAME:n kanssa, käytä jotain seuraavista tavoista saadaksesi apua${NL}
-1) Lue FAQ-sivu osoitteessa https://framps.github.io/raspiBackupDoc/faq${NL}\
-2) Käy osoitteessa https://framps.github.io/raspiBackupDoc/introduction ja lue paljon lisää $RASPIBACKUP_NAME-tietoa${NL}\
-3) Luo issue githubissa https://github.com/framps/raspiBackup/issues. Tätä suosin.${NL}\
-4) Käy $RASPIBACKUP_NAME:n Facebook-sivulla"
-MSG_FR[$MSG_HELP]="Si vous avez un problème ou une question concernant $RASPIBACKUP_NAME, utilisez simplement un des liens suivants pour obtenir une aide :${NL}
-1) Lisez la page FAQ https://framps.github.io/raspiBackupDoc/faq${NL}\
-2) Visitez https://framps.github.io/raspiBackupDoc/introduction pour plus d'informations sur $RASPIBACKUP_NAME${NL}\
-3) Exposez le problème sur github https://github.com/framps/raspiBackup/issues. C'est ma préférence${NL}\
-4) Visitez $RASPIBACKUP_NAME sur Facebook"
-MSG_ZH[$MSG_HELP]="如果你有任何关于 $RASPIBACKUP_NAME 的问题, 可以通过以下方式获取帮助${NL}
-1) 阅读FAQ页面 https://framps.github.io/raspiBackupDoc/faq${NL}\
-2) 访问 https://framps.github.io/raspiBackupDoc/introduction 获取更多 $RASPIBACKUP_NAME 信息${NL}\
-3) 在github上创建issue https://github.com/framps/raspiBackup/issues. 这是我首选的方式${NL}\
-4) 访问$RASPIBACKUP_NAME 的Facebook页面"
-MSG_ES[$MSG_HELP]="Si tiene algún problema o pregunta sobre $RASPIBACKUP_NAME, use una de las siguientes vías para obtener ayuda${NL}
-1) Lea la página de preguntas frecuentes https://framps.github.io/raspiBackupDoc/faq${NL}\
-2) Visite https://framps.github.io/raspiBackupDoc/introduction para obtener mucha más información sobre $RASPIBACKUP_NAME${NL}\
-3) Cree una incidencia en github https://github.com/framps/raspiBackup/issues. Es la vía que prefiero${NL}\
-4) Visite $RASPIBACKUP_NAME en Facebook"
-MSG_IT[$MSG_HELP]="In caso di problemi o domande su $RASPIBACKUP_NAME usare uno dei seguenti canali per ottenere aiuto${NL}
-1) Leggere la pagina delle FAQ https://framps.github.io/raspiBackupDoc/faq${NL}\
-2) Visitare https://framps.github.io/raspiBackupDoc/introduction per molte altre informazioni su $RASPIBACKUP_NAME${NL}\
-3) Creare una issue su github https://github.com/framps/raspiBackup/issues. È il canale che preferisco${NL}\
-4) Visitare $RASPIBACKUP_NAME su Facebook"
+https://framps.github.io/raspiBackupDoc"
 
 MSG_FIRST_PARTITIONS_NOT_SELECTED=$((SCNT++))
 MSG_EN[$MSG_FIRST_PARTITIONS_NOT_SELECTED]="At least the first two partitions have to be selected."
