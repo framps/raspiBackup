@@ -1222,7 +1222,6 @@ which should be announced to them:
 
 # 3. Copy published/raspiBackup.sh and published/raspiBackup.properties to the website, for 0.7.0 - 0.7.3.1.
 #    Copy the published files, not the sources: only they have $Sha1$ and $Date$ replaced.
-#    DEPLOYMENT_LOCATION of Makefile.env is the beta directory, not this one.
 ```
 
 The properties file announces a new version with `VERSION`. `DEPRECATED` reaches only one version per
