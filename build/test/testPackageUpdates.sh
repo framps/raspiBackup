@@ -113,6 +113,7 @@ readonly SOURCES="/etc/apt/sources.list.d/${PACKAGE_NAME}.sources"
 readonly KEYRING="/usr/share/keyrings/${PACKAGE_NAME}-archive-keyring.gpg"
 readonly CONFIG="/usr/local/etc/raspiBackup.conf"
 readonly RASPIBACKUP="/usr/local/bin/raspiBackup"
+readonly RASPIBACKUP_MESSAGES="/usr/local/share/$PACKAGE_NAME/raspiBackup.messages"
 readonly RASPIBACKUPCONFIG="/usr/local/bin/raspiBackupConfig"
 # installation without apt, see preinst
 readonly LEGACY_DIR="/var/backups/raspiBackup-legacy"
@@ -529,7 +530,7 @@ news() { # removed [skipDeprecated] - messages of the installed raspiBackup abou
     [[ "$1" == "$REPO_WITHDRAWN" ]] || abort "news(): '$1' isn't removed with withdraw()"
     {
         echo 'logEntry() { :; }; logItem() { :; }; logExit() { :; }; getMessage() { :; }; exitError() { exit "$1"; }'
-        grep -E '^MSG_[A-Z_]+=[0-9]+$' "$RASPIBACKUP" | grep -v '^MSG_LEVEL_'
+        grep -E '^MSG_[A-Z_]+=[0-9]+$' "$RASPIBACKUP_MESSAGES"
         grep -E '^RC_[A-Z_]+=[0-9]+$' "$RASPIBACKUP"
         grep -E '^VERSION_PAGE=' "$RASPIBACKUP"
         echo "ETC_CONFIG_FILE=\"$CONFIG\""
