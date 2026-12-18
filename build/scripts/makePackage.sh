@@ -477,6 +477,9 @@ popd > /dev/null
 # The config isn't a conffile, so dpkg never touches the users config on update.
 install -m644 -D -t "$TGT/$DIR_SHARE/${PACKAGE_NAME}" "$GITSRC/config/raspiBackup_de.conf" "$GITSRC/config/raspiBackup_en.conf"
 
+# copy the messages of raspiBackupConfig, it sources them
+install -m644 -D -t "$TGT/$DIR_SHARE/${PACKAGE_NAME}" "$GITSRC/installation/raspiBackupConfig.messages"
+
 # copy systemd files
 install -m644 -D -t "$TGT/$DIR_LIB/systemd/system" "$GITSRC/installation/raspiBackup.service" "$GITSRC/installation/raspiBackup.timer"
 

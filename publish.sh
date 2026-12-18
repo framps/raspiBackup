@@ -88,6 +88,27 @@ function error() {
 	done
 }
 
+# Installations without apt download raspiBackupConfig.sh only: insert its messages instead of sourcing them
+function insertMessages() { # script messagesFile
+
+	local script="$1" messages="$2" merged
+
+	if ! grep -qx "# BEGIN messages" "$script"; then	# a branch with the messages still in the script
+		return
+	fi
+
+	merged="$(mktemp --tmpdir raspiBackup_messages.XXXXXX)"
+	awk -v messages="$messages" '
+		$0 == "# BEGIN messages" { while ((rc = (getline line < messages)) > 0) print line; if (rc < 0) exit 1; skip = 1; next }
+		$0 == "# END messages" { skip = 0; found = 1; next }
+		! skip { print }
+		END { if (! found) exit 1 }
+	' "$script" >"$merged"
+	cat "$merged" >"$script"	# keeps the mode of the script
+	rm -f "$merged"
+	bash -n "$script"
+}
+
 function main() {
 
 	if (($# > 2)); then
@@ -178,6 +199,7 @@ function main() {
 				case "$file" in
 					installation/raspiBackupConfig.sh)
 						sed -i -E "s/^VERSION=\"[^\"]*\"/VERSION=\"$release_version\"/" "$destination"
+						insertMessages "$destination" "${file%.sh}.messages"
 						;;
 					properties/raspiBackup.properties)
 						# old installers update to raspiBackupInstallUI.sh if VERSION_INSTALLER is newer than their VERSION

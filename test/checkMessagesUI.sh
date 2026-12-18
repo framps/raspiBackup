@@ -27,7 +27,7 @@ echo "Searching for message constants not used..."
 
 messages=0
 
-grep -E '^.*=\$\(\(SCNT\+\+\)\)' ../installation/raspiBackupConfig.sh > messages.dat
+grep -E '^.*=\$\(\(SCNT\+\+\)\)' ../installation/raspiBackupConfig.messages > messages.dat
 echo "" > msg.dat
 
 while read line; do

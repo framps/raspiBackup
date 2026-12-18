@@ -294,7 +294,7 @@ sudo rm /etc/apt/sources.list.d/raspibackup.sources /usr/share/keyrings/raspibac
 | `/usr/local/bin/raspiBackupConfig` | configuration |
 | `/usr/local/bin/raspiBackupInstallUI`, `raspiBackupInstallUI.sh` | links to `raspiBackupConfig`, the former installer |
 | `/usr/local/etc/raspiBackup.conf` | configuration, created on first installation from a template |
-| `/usr/local/share/raspibackup/` | configuration templates |
+| `/usr/local/share/raspibackup/` | configuration templates, messages of `raspiBackupConfig` (`raspiBackupConfig.messages`). `publish.sh` inserts them into the script for installations without apt |
 | `/usr/local/share/raspibackup/extensions/` | sample extensions and their README |
 | `/usr/local/lib/systemd/system/raspiBackup.{service,timer}` | default systemd units |
 | `/etc/systemd/system/raspiBackup.{service,timer}` | units configured by `raspiBackupConfig`, take precedence |
