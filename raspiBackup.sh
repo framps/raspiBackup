@@ -6296,7 +6296,7 @@ function doitBackup() {
 		fi
 
 		if ! fdisk -l $BOOT_DEVICENAME | grep "${BOOT_PARTITION_PREFIX}1" > /dev/null; then
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_NO_BOOT_PARTITION
+			writeToConsole $MSG_LEVEL_MINIMAL $MSG_NO_BOOT_PARTITION "${BOOT_PARTITION_PREFIX}1"
 			exitError "$RC_SDCARD_ERROR"
 		fi
 
