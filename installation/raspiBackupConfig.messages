@@ -1152,7 +1152,7 @@ Facebook: https://www.facebook.com/raspiBackup"
 MSG_DE[$MSG_ABOUT]="%1${NL}${NL}\
 Dieses Tool ermöglicht es möglichst einfach $RASPIBACKUP_NAME zu installieren,${NL} zu updaten und die Konfiguration anzupassen.${NL}${NL}\
 Die Dokumentationsseite ist verfügbar auf${NL}\
-https://framps.github.io/raspiBackupDoc${NL}${NL}\
+https://framps.github.io/raspiBackupDoc/de${NL}${NL}\
 Melde Probleme am liebsten auf GitHub, gerne auch auf Deutsch${NL}\
 https://github.com/framps/raspiBackup/issues${NL}${NL}\
 X: https://x.com/linuxframp${NL}\
@@ -1222,7 +1222,7 @@ Erste Schritte:${NL}${NL}\
 4) Viele weitere Optionen in der Konfigurationsdatei:${NL}\
 $CONFIG_ABS_FILE${NL}${NL}\
 Die Dokumentationsseite ist verfügbar auf${NL}\
-https://framps.github.io/raspiBackupDoc"
+https://framps.github.io/raspiBackupDoc/de"
 MSG_FI[$MSG_FIRST_STEPS]="Tervetuloa käyttämään $RASPIBACKUP_NAME-ohjelmaa!${NL}${NL}\
 Ensiaskeleet:${NL}${NL}\
 1) Luo varmuuskopio${NL}\
