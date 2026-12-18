@@ -133,7 +133,8 @@ TEMP_OUTPUT=$(mktemp)
 echo "[" >> $TEMP_OUTPUT
 first=1
 
-rbkSource="$(which raspiBackup.sh)"
+rbkSource="/usr/local/share/raspibackup/raspiBackup.messages"		# messages of the Debian package
+[[ -f "$rbkSource" ]] || rbkSource="$(which raspiBackup.sh)"		# installed without apt, the script contains the messages
 
 while read sep id message; do
 

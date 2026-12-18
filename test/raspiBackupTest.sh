@@ -98,7 +98,7 @@ if ! isVMUp; then
 	done
 fi
 
-SCRIPTS="$GIT_REPO/raspiBackup.sh $TEST_SCRIPT constants.sh raspiBackupTest.conf"
+SCRIPTS="$GIT_REPO/raspiBackup.sh $GIT_REPO/raspiBackup.messages $TEST_SCRIPT constants.sh raspiBackupTest.conf"
 
 for file in $SCRIPTS; do
 	filename=$(basename -- "$file")

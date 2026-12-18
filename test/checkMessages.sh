@@ -35,7 +35,7 @@ notUsed=0
 notDefined=0
 
 # collect all messageids
-grep -E '^MSG_.*=[[:digit:]]+' ../raspiBackup.sh > $messagesFile
+grep -hE '^MSG_.*=[[:digit:]]+' ../raspiBackup.messages ../raspiBackup.sh > $messagesFile
 echo "" > $msgFile
 
 while read line; do

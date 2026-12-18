@@ -100,6 +100,21 @@ if (( $rc != 0 )); then
 	exit 1
 fi
 
+# messages of raspiBackup.sh and raspiBackupConfig.sh are in a file of their own, older branches have them in the script
+messagesFilename=""
+if grep -qx "# BEGIN messages" "$targetFilename"; then
+	messagesFilename="${targetFilename%.sh}.messages"
+	downloadURL="${downloadURL%.sh}.messages"
+	trap 'rm -f $targetFilename $messagesFilename' SIGINT SIGTERM EXIT
+	echo "--- Downloading $messagesFilename required by $targetFilename ..."
+	wget -q "$downloadURL" -O "$messagesFilename"
+	rc=$?
+	if (( $rc != 0 )); then
+		echo "??? Error occured downloading $downloadURL. RC: $rc"
+		exit 1
+	fi
+fi
+
 echo "--- Download finished successfully"
 
 if (( $updateGitInfo )); then
@@ -107,7 +122,7 @@ if (( $updateGitInfo )); then
 	jsonFile=$(mktemp)
 	#shellcheck disable=SC2064
 	# (warning): Use single quotes, otherwise this expands now rather than when signalled.
-	trap "rm -f $DOWNLOAD_FILE; rm -f $jsonFile" SIGINT SIGTERM EXIT
+	trap "rm -f $targetFilename $messagesFilename; rm -f $jsonFile" SIGINT SIGTERM EXIT
 
 	echo "--- Retrieving commit meta data of $DOWNLOAD_FILE from $branch ..."
 	TOKEN=""															# Personal token to get better rate limits

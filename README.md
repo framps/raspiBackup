@@ -152,7 +152,7 @@ raspiBackup reports a new release at the start of every run. `raspiBackupConfig`
 |------|---------|
 | `/usr/local/bin/raspiBackup`, `/usr/local/bin/raspiBackupConfig` | commands, `raspiBackup.sh`, `raspiBackupInstallUI` and `raspiBackupInstallUI.sh` are links to them |
 | `/usr/local/etc/raspiBackup.conf` | configuration |
-| `/usr/local/share/raspibackup` | configuration templates, messages of `raspiBackupConfig` |
+| `/usr/local/share/raspibackup` | configuration templates, messages of `raspiBackup` and `raspiBackupConfig` |
 | `/usr/local/share/raspibackup/extensions` | sample extensions, `raspiBackupConfig` links the selected ones into `/usr/local/bin` |
 | `/etc/systemd/system/raspiBackup.{service,timer}` | backup timer created by `raspiBackupConfig` |
 | `man raspiBackup`, `man raspiBackupConfig`, `man raspiBackup.conf` | manual pages |

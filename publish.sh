@@ -88,7 +88,7 @@ function error() {
 	done
 }
 
-# Installations without apt download raspiBackupConfig.sh only: insert its messages instead of sourcing them
+# Installations without apt download the scripts only: insert their messages instead of sourcing them
 function insertMessages() { # script messagesFile
 
 	local script="$1" messages="$2" merged
@@ -197,6 +197,9 @@ function main() {
 					-e "s/\\\$Date\\\$/$release_date/g" \
 					"$file" >"$destination"
 				case "$file" in
+					raspiBackup.sh)
+						insertMessages "$destination" "${file%.sh}.messages"
+						;;
 					installation/raspiBackupConfig.sh)
 						sed -i -E "s/^VERSION=\"[^\"]*\"/VERSION=\"$release_version\"/" "$destination"
 						insertMessages "$destination" "${file%.sh}.messages"
