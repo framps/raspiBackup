@@ -56,7 +56,6 @@ FILES=(
 	"raspiBackup.sh"
 	"installation/raspiBackupConfig.sh"
 	"installation/raspiBackupConfig.sh:raspiBackupInstallUI.sh"
-	"installation/install.sh"
 	"config/raspiBackup_de.conf"
 	"config/raspiBackup_en.conf"
 	"config/raspiBackup_sample_notify.conf"
