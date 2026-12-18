@@ -107,7 +107,7 @@ if [[ "${1:-}" != "-y" ]]; then
 fi
 
 # remove, not purge: purge deletes the configuration. postrm deletes the timers and the links of the extensions
-if dpkg-query -W -f '${Status}' ${PACKAGE_NAME} 2> /dev/null | grep -q " installed$"; then
+if grep -q " installed$" < <(dpkg-query -W -f '${Status}' ${PACKAGE_NAME} 2> /dev/null); then
     echo "--- Removing package ${PACKAGE_NAME}"
     wait_for_apt_locks || exit 1
     apt-mark -o DPkg::Lock::Timeout=60 unhold ${PACKAGE_NAME} > /dev/null 2>&1
