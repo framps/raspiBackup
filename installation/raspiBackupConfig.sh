@@ -42,8 +42,11 @@ fi
 
 declare -r PS4='|${LINENO}> \011${FUNCNAME[0]:+${FUNCNAME[0]}(): }'
 
-[[ "$(ps --no-headers -o comm 1)" != "systemd" ]]
-: "${SYSTEMD_DETECTED:=$?}" # just disable some code for debugging
+if [[ "$(ps --no-headers -o comm 1)" == "systemd" ]]; then
+	: "${SYSTEMD_DETECTED:=1}" # just disable some code for debugging
+else
+	: "${SYSTEMD_DETECTED:=0}"
+fi
 
 : "${RASPIBACKUP_INSTALL_DEBUG:=0}" # just disable some code for debugging
 
@@ -2120,7 +2123,7 @@ function misc_uninstall_execute() {
 	# reminder status file
 	if ls $VAR_LIB_DIRECTORY/* &>/dev/null; then
 		writeToConsole $MSG_DELETE_FILE "$VAR_LIB_DIRECTORY/*"
-		if ! rm -f $VAR_LIB_DIRECTORY/* &>>"$LOG_FILE"; then
+		if ! rm -f "${VAR_LIB_DIRECTORY:?}"/* &>>"$LOG_FILE"; then
 			unrecoverableError $MSG_UNINSTALL_FAILED "$VAR_LIB_DIRECTORY/*"
 			return
 		fi
