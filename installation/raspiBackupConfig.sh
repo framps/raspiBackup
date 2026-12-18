@@ -500,13 +500,13 @@ MSG_ES[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Creando el archivo cron 
 MSG_IT[$MSG_INSTALLING_CRON_TEMPLATE]="${MSG_PRF}0020I: Creazione del file cron %1..."
 
 MSG_NO_INTERNET_CONNECTION_FOUND=$((SCNT++))
-MSG_EN[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Unable to connect to $MYHOMEDOMAIN. wget RC: %1"
-MSG_DE[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Es kann nicht auf $MYHOMEDOMAIN zugegriffen werden. wget RC: %1"
-MSG_FI[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Yhdistäminen kohteeseen $MYHOMEDOMAIN epäonnistui. wget RC: %1"
-MSG_FR[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossible de se connecter à $MYHOMEDOMAIN. Code erreur wget : %1"
-MSG_ZH[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: 连接 $MYHOMEDOMAIN 失败. wget RC: %1"
-MSG_ES[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: No se puede conectar con $MYHOMEDOMAIN. wget RC: %1"
-MSG_IT[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossibile connettersi a $MYHOMEDOMAIN. wget RC: %1"
+MSG_EN[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Unable to connect to $GITHUB_URL. wget RC: %1"
+MSG_DE[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Es kann nicht auf $GITHUB_URL zugegriffen werden. wget RC: %1"
+MSG_FI[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Yhdistäminen kohteeseen $GITHUB_URL epäonnistui. wget RC: %1"
+MSG_FR[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossible de se connecter à $GITHUB_URL. Code erreur wget : %1"
+MSG_ZH[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: 连接 $GITHUB_URL 失败. wget RC: %1"
+MSG_ES[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: No se puede conectar con $GITHUB_URL. wget RC: %1"
+MSG_IT[$MSG_NO_INTERNET_CONNECTION_FOUND]="${MSG_PRF}0021E: Impossibile connettersi a $GITHUB_URL. wget RC: %1"
 
 MSG_CHECK_INTERNET_CONNECTION=$((SCNT++))
 MSG_EN[$MSG_CHECK_INTERNET_CONNECTION]="${MSG_PRF}0022I: Checking internet connection..."
@@ -1596,26 +1596,22 @@ MSG_FR[$MSG_HELP]="Si vous avez un problème ou une question concernant $RASPIBA
 1) Lisez la page FAQ https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) Visitez https://framps.github.io/raspiBackupDoc/introduction pour plus d'informations sur $RASPIBACKUP_NAME${NL}\
 3) Exposez le problème sur github https://github.com/framps/raspiBackup/issues. C'est ma préférence${NL}\
-4) Ajoutez des commentaires sur toute page Web traitant de $RASPIBACKUP_NAME sur $MYHOMEDOMAIN${NL}\
-5) Visitez $RASPIBACKUP_NAME sur Facebook"
+4) Visitez $RASPIBACKUP_NAME sur Facebook"
 MSG_ZH[$MSG_HELP]="如果你有任何关于 $RASPIBACKUP_NAME 的问题, 可以通过以下方式获取帮助${NL}
 1) 阅读FAQ页面 https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) 访问 https://framps.github.io/raspiBackupDoc/introduction 获取更多 $RASPIBACKUP_NAME 信息${NL}\
 3) 在github上创建issue https://github.com/framps/raspiBackup/issues. 这是我首选的方式${NL}\
-4) 在 $MYHOMEDOMAIN 上任何关于 $RASPIBACKUP_NAME 的页面留言评论${NL}\
-5) 访问$RASPIBACKUP_NAME 的Facebook页面"
+4) 访问$RASPIBACKUP_NAME 的Facebook页面"
 MSG_ES[$MSG_HELP]="Si tiene algún problema o pregunta sobre $RASPIBACKUP_NAME, use una de las siguientes vías para obtener ayuda${NL}
 1) Lea la página de preguntas frecuentes https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) Visite https://framps.github.io/raspiBackupDoc/introduction para obtener mucha más información sobre $RASPIBACKUP_NAME${NL}\
 3) Cree una incidencia en github https://github.com/framps/raspiBackup/issues. Es la vía que prefiero${NL}\
-4) Añada comentarios en cualquier página web sobre $RASPIBACKUP_NAME en $MYHOMEDOMAIN${NL}\
-5) Visite $RASPIBACKUP_NAME en Facebook"
+4) Visite $RASPIBACKUP_NAME en Facebook"
 MSG_IT[$MSG_HELP]="In caso di problemi o domande su $RASPIBACKUP_NAME usare uno dei seguenti canali per ottenere aiuto${NL}
 1) Leggere la pagina delle FAQ https://framps.github.io/raspiBackupDoc/faq${NL}\
 2) Visitare https://framps.github.io/raspiBackupDoc/introduction per molte altre informazioni su $RASPIBACKUP_NAME${NL}\
 3) Creare una issue su github https://github.com/framps/raspiBackup/issues. È il canale che preferisco${NL}\
-4) Aggiungere commenti su qualsiasi pagina web dedicata a $RASPIBACKUP_NAME su $MYHOMEDOMAIN${NL}\
-5) Visitare $RASPIBACKUP_NAME su Facebook"
+4) Visitare $RASPIBACKUP_NAME su Facebook"
 
 MSG_FIRST_PARTITIONS_NOT_SELECTED=$((SCNT++))
 MSG_EN[$MSG_FIRST_PARTITIONS_NOT_SELECTED]="At least the first two partitions have to be selected."
@@ -2848,8 +2844,9 @@ function check4InternetAvailable() {
 	if (( ! RASPIBACKUP_INSTALL_DEBUG )); then
 		writeToConsole $MSG_LEVEL_MINIMAL $MSG_CHECK_INTERNET_CONNECTION
 		isInternetAvailable
-		if (( $? != 0 )); then
-			writeToConsole $MSG_LEVEL_MINIMAL $MSG_NO_INTERNET_CONNECTION_FOUND
+		local rc=$?
+		if (( rc != 0 )); then
+			writeToConsole $MSG_LEVEL_MINIMAL $MSG_NO_INTERNET_CONNECTION_FOUND $rc
 			exit
 		fi
 	fi
