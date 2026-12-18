@@ -85,7 +85,7 @@ if [[ "$SOURCE_REF" == HEAD && -n "$(git status --porcelain --untracked-files=no
     echo "Note: uncommitted changes aren't tested"
 fi
 git fetch -q "$REMOTE"
-if ! git branch -r --contains "$source_commit" | grep -q .; then
+if ! grep -q . < <(git branch -r --contains "$source_commit"); then
     echo "Note: $source_name (${source_commit:0:12}) isn't pushed yet, it's pushed with the test commit only"
 fi
 

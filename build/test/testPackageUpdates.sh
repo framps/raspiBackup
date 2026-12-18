@@ -164,7 +164,7 @@ if [[ -e "$LEGACY_DIR" ]] || [[ -f "$LEGACY_SCRIPT" && ! -L "$LEGACY_SCRIPT" ]];
     exit 1
 fi
 
-if dpkg-query -W -f '${Status}' "$PACKAGE_NAME" 2>/dev/null | grep -q "installed" || [[ -e "$SOURCES" || -e "$KEYRING" ]]; then
+if grep -q "installed" < <(dpkg-query -W -f '${Status}' "$PACKAGE_NAME" 2>/dev/null) || [[ -e "$SOURCES" || -e "$KEYRING" ]]; then
     if (( ! FORCE )); then
         echo "$PACKAGE_NAME is installed or its repository is configured ($SOURCES, $KEYRING)."
         echo "Run this test on a test system only. Use --force to purge it and remove the repository."
@@ -437,7 +437,7 @@ report() { # rc - summary report of the test run
 installedVersion() { # empty if not installed, also if removed but not purged (status config-files)
     dpkg-query -W -f '${db:Status-Status} ${Version}' "$PACKAGE_NAME" 2>/dev/null | awk '$1 == "installed" { print $2 }'
 }
-isHeld() { apt-mark showhold "$PACKAGE_NAME" 2>/dev/null | grep -qx "$PACKAGE_NAME"; }
+isHeld() { grep -qx "$PACKAGE_NAME" < <(apt-mark showhold "$PACKAGE_NAME" 2>/dev/null); }
 
 declare -A SCRIPT_VERSION=()   # Debian version -> VERSION inserted into raspiBackup
 
@@ -703,7 +703,7 @@ aptUpgrade() { # what 'apt-get upgrade' does to raspibackup, other packages aren
     step "user: apt-get upgrade"
     aptUpdate
     run apt-get -s upgrade
-    if apt-get -s upgrade 2>/dev/null | grep -q "^Inst $PACKAGE_NAME "; then
+    if grep -q "^Inst $PACKAGE_NAME " < <(apt-get -s upgrade 2>/dev/null); then
         run apt-get install -y --only-upgrade "$PACKAGE_NAME" || fail "apt-get upgrade of $PACKAGE_NAME failed"
     fi
 }
@@ -1288,7 +1288,7 @@ assertReverted() { # version - package removed, installation without apt restore
     local version="$1" file actual
     noteInstalled "$(installedVersion)"
     [[ -z "$(installedVersion)" ]] && pass "$PACKAGE_NAME removed" || fail "$PACKAGE_NAME still installed: $(installedVersion)"
-    dpkg-query -W -f '${Status}' "$PACKAGE_NAME" 2>/dev/null | grep -q "config-files" \
+    grep -q "config-files" < <(dpkg-query -W -f '${Status}' "$PACKAGE_NAME" 2>/dev/null) \
         && pass "$PACKAGE_NAME removed, not purged" || fail "$PACKAGE_NAME purged or still installed"
     [[ ! -e "$SOURCES" && ! -e "$KEYRING" ]] && pass "apt repository removed" || fail "$SOURCES or $KEYRING still exists"
 

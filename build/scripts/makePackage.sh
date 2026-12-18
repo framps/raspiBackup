@@ -102,7 +102,8 @@ highest_published_releases_list() { # all published releases without pre-release
 # a new version. Only the Pages branch counts, a version only in the local repository wasn't published yet
 published_on_pages() { # version - 0: published, 1: not published, 2: the Pages branch can't be fetched
     git -C "$GITSRC" fetch -q "${PAGES_REMOTE:-origin}" "${PAGES_BRANCH:-gh-pages}" 2>/dev/null || return 2
-    git -C "$GITSRC" ls-tree -r --name-only --full-tree FETCH_HEAD pool 2>/dev/null | grep -q -F "/${PACKAGE_NAME}_${1}_"
+    # no pipe: grep -q ends at the first match, with pipefail git ended by SIGPIPE would mean not published
+    grep -q -F "/${PACKAGE_NAME}_${1}_" < <(git -C "$GITSRC" ls-tree -r --name-only --full-tree FETCH_HEAD pool 2>/dev/null)
 }
 
 
