@@ -178,7 +178,6 @@ TEMP_LOG_FILE="/tmp/$LOGFILE_NAME"
 TEMP_MSG_FILE="/tmp/$MSGFILE_NAME"
 FINISH_LOG_FILE="/tmp/${MYNAME}.logf"
 MODIFIED_SFDISK="/tmp/$$.sfdisk"
-PARTITION_ORIENTED_PARTITIONDIRECTORYNAME="PartitionNo_"
 
 # timeouts
 
@@ -7648,14 +7647,14 @@ function backupRsync() { # partition number (for partition based backup)
 	logCommand "ls $BACKUPTARGET_ROOT"
 
 	if (( $PARTITIONBASED_BACKUP )); then
-		partition_v1="$PARTITION_ORIENTED_PARTITIONDIRECTORYNAME$1"								# see issue 1029
+		partition_v1="$1"								# see issue 1029
 		partition_v2="${BOOT_PARTITION_PREFIX}$1"
 		target="${BACKUPTARGET_DIR}/$partition"
 		source="$TEMPORARY_MOUNTPOINT_ROOT/$partition/"
 	else
 		target="\"${BACKUPTARGET_DIR}\""
 		source="/"
-		bootPartitionBackup$
+		bootPartitionBackup
 		excludeMeta="--exclude=/$BACKUPFILES_PARTITION_DATE.img --exclude=/$BACKUPFILES_PARTITION_DATE.tmg --exclude=/$BACKUPFILES_PARTITION_DATE.sfdisk --exclude=/$BACKUPFILES_PARTITION_DATE.blkid --exclude=/$BACKUPFILES_PARTITION_DATE.fdisk --exclude=/$BACKUPFILES_PARTITION_DATE.parted --exclude=/$BACKUPFILES_PARTITION_DATE.mbr --exclude=/$MYNAME.log --exclude=/$MYNAME.msg"
 	fi
 
@@ -8598,13 +8597,13 @@ function mountPartitions() { # sourcePath
 		#shellcheck disable=SC2068
 		for partition in ${PARTITIONS_TO_BACKUP[@]}; do
 			partitionName="$BOOT_PARTITION_PREFIX$partition"
-			logItem "mkdir $1/$PARTITION_ORIENTED_PARTITIONDIRECTORYNAME$partition"
-			if ! mkdir -p "$1/$PARTITION_ORIENTED_PARTITIONDIRECTORYNAME$partition" &>>"$LOG_FILE"; then
+			logItem "mkdir $1/$partition"
+			if ! mkdir -p "$1/$partition" &>>"$LOG_FILE"; then
 				writeToConsole $MSG_LEVEL_MINIMAL $MSG_UNABLE_TO_CREATE_DIRECTORY "$1/$partition"
 				exitError $RC_CREATE_ERROR
 			fi
-			logItem "mount /dev/$partitionName to $PARTITION_ORIENTED_PARTITIONDIRECTORYNAME$1/$partitionName"
-			mountAndCheck "/dev/$partitionName" "$PARTITION_ORIENTED_PARTITIONDIRECTORYNAME$1/$partitionName"
+			logItem "mount /dev/$partitionName to $1/$partition"
+			mountAndCheck "/dev/$partitionName" "$1/$partition"
 		done
 		logItem "AFTER: mount $(mount)"
 	fi
