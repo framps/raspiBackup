@@ -49,7 +49,7 @@ fi
 MYSELF="$(basename "$(test -L "$0" && readlink "$0" || echo "$0")")"					# use linked script name if the link is used
 MYNAME=${MYSELF%.*}
 RASPIBACKUP_ABS_LOCATION="$0"								# to invoke myself for clone
-VERSION="0.7.4.2"  									# -beta, -hotfix or -dev suffixes possible
+VERSION="0.7.4.2-m_1029"  									# -beta, -hotfix or -dev suffixes possible
 VERSION_SCRIPT_CONFIG="0.1.11"           					# required config version for script
 
 VERSION_VARNAME="VERSION"									# has to match above var names
@@ -7630,7 +7630,7 @@ function checkIfAllPreviousPartitionsAreIncludedInBackup() { # lastBackupDir
 
 function backupRsync() { # partition number (for partition based backup)
 
-	local verbose partition target source cmd cmdParms excludeMeta journalExclude
+	local verbose partition_v1 partition_v2 target source cmd cmdParms excludeMeta journalExclude
 
 	logEntry
 
@@ -7647,7 +7647,8 @@ function backupRsync() { # partition number (for partition based backup)
 	logCommand "ls $BACKUPTARGET_ROOT"
 
 	if (( $PARTITIONBASED_BACKUP )); then
-		partition="${BOOT_PARTITION_PREFIX}$1"
+		partition_v1="$1"								# see issue 1029
+		partition_v2="${BOOT_PARTITION_PREFIX}$1"
 		target="${BACKUPTARGET_DIR}/$partition"
 		source="$TEMPORARY_MOUNTPOINT_ROOT/$partition/"
 	else
@@ -7662,8 +7663,10 @@ function backupRsync() { # partition number (for partition based backup)
 	logItem "lastBackupDir: $lastBackupDir"
 
 	if [[ -n "$lastBackupDir" ]]; then
-		if [[ -d "$lastBackupDir/$partition" ]]; then
-			lastBackupDir="$lastBackupDir/${partition}"
+		if [[ -d "$lastBackupDir/$partition_v1" ]]; then
+			lastBackupDir="$lastBackupDir/${partition_v1}"
+		elif [[ -d "$lastBackupDir/$partition_v2" ]]; then
+			lastBackupDir="$lastBackupDir/${partition_v2}"
 		else
 			lastBackupDir=""
 		fi
@@ -8594,13 +8597,13 @@ function mountPartitions() { # sourcePath
 		#shellcheck disable=SC2068
 		for partition in ${PARTITIONS_TO_BACKUP[@]}; do
 			partitionName="$BOOT_PARTITION_PREFIX$partition"
-			logItem "mkdir $1/$partitionName"
-			if ! mkdir -p "$1/$partitionName" &>>"$LOG_FILE"; then
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_UNABLE_TO_CREATE_DIRECTORY "$1/$partitionName"
+			logItem "mkdir $1/$partition"
+			if ! mkdir -p "$1/$partition" &>>"$LOG_FILE"; then
+				writeToConsole $MSG_LEVEL_MINIMAL $MSG_UNABLE_TO_CREATE_DIRECTORY "$1/$partition"
 				exitError $RC_CREATE_ERROR
 			fi
-			logItem "mount /dev/$partitionName to $1/$partitionName"
-			mountAndCheck "/dev/$partitionName" "$1/$partitionName"
+			logItem "mount /dev/$partitionName to $1/$partition"
+			mountAndCheck "/dev/$partitionName" "$1/$partition"
 		done
 		logItem "AFTER: mount $(mount)"
 	fi
