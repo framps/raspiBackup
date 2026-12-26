@@ -10353,6 +10353,11 @@ function restorePartitionBasedPartition() { # restorefile
 	restoreFile="$1"
 	restorePartition="$(basename "$restoreFile")"
 
+	local restoreDevice
+	restoreDevice=${RESTORE_DEVICE%dev%%}
+	restoreDevice="$(createPartitionName "$restoreDevice")"
+	logItem "RestoreDevice: $restoreDevice"
+
 	restorePartition="$(sed -E 's%(\.tar)?\..+$%%' <<< ${restorePartition})"		# remove backup extension and optional .tar
 	logItem "RestorePartition: $restorePartition"
 
@@ -10360,15 +10365,10 @@ function restorePartitionBasedPartition() { # restorefile
 	partitionNumber="$(sed -E 's%.+([0-9]+)$%\1%' <<< "$restorePartition")"			# extract partition number
 	logItem "Partitionnumber: $partitionNumber"
 
-	partitionLabel=$(getBackupPartitionLabel "$restorePartition")
+	partitionLabel=$(getBackupPartitionLabel "$restoreDevice$restorePartition")
 	partitionFilesystem=$(getBackupPartitionFilesystem "$restorePartition")
 
 	logItem "Label: $partitionLabel - Filesystem: $partitionFilesystem"
-
-	local restoreDevice
-	restoreDevice=${RESTORE_DEVICE%dev%%}
-	restoreDevice="$(createPartitionName "$restoreDevice")"
-	logItem "RestoreDevice: $restoreDevice"
 
 	local mappedRestorePartition
 	
@@ -10377,7 +10377,7 @@ function restorePartitionBasedPartition() { # restorefile
 		#shellcheck disable=SC2001
 		mappedRestorePartition=$(sed "s%${BACKUP_BOOT_PARTITION_PREFIX}%${restoreDevice}%" <<< "$restorePartition")
 	else
-		mappedRestorePartition="${RESTORE_DEVICE}$restorePartition"
+		mappedRestorePartition="${restoreDevice}${restorePartition}"
 	fi
 
 	if [[ ! "$partitionFilesystem" =~ $SUPPORTED_PARTITIONBACKUP_PARTITIONTYPE_REGEX ]]; then
