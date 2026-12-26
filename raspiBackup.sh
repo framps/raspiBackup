@@ -7647,8 +7647,13 @@ function backupRsync() { # partition number (for partition based backup)
 	logCommand "ls $BACKUPTARGET_ROOT"
 
 	if (( $PARTITIONBASED_BACKUP )); then
-		partition_v1="$1"								# see issue 1029
-		partition_v2="${BOOT_PARTITION_PREFIX}$1"
+		partition_v1="$1"						# see issue 1029, new name
+		partition_v2="${BOOT_PARTITION_PREFIX}$1"			# old name
+
+		if [[ -n $DEFAULT_PARTITIONPREFIX ]]; then			# just in case for backward compatibilty
+			partition="$partition_v2"
+		fi
+
 		target="${BACKUPTARGET_DIR}/$partition"
 		source="$TEMPORARY_MOUNTPOINT_ROOT/$partition/"
 	else
@@ -7663,9 +7668,9 @@ function backupRsync() { # partition number (for partition based backup)
 	logItem "lastBackupDir: $lastBackupDir"
 
 	if [[ -n "$lastBackupDir" ]]; then
-		if [[ -d "$lastBackupDir/$partition_v1" ]]; then
+		if [[ -d "$lastBackupDir/$partition_v1" ]]; then		# check whether just partition name exists
 			lastBackupDir="$lastBackupDir/${partition_v1}"
-		elif [[ -d "$lastBackupDir/$partition_v2" ]]; then
+		elif [[ -d "$lastBackupDir/$partition_v2" ]]; then		# otherwise use old parition name with bootpartition prefix
 			lastBackupDir="$lastBackupDir/${partition_v2}"
 		else
 			lastBackupDir=""
@@ -9920,7 +9925,7 @@ function restorePartitionBasedBackup() {
 
 	logEntry
 
-	local partition sourceSDSize targetSDSize
+	local partition sourceSDSize targetSDSize partitionPrefix
 
 	if [[ "${RESTOREFILE: -1}" != "/" ]]; then
 		RESTOREFILE="$RESTOREFILE/"
@@ -10014,8 +10019,14 @@ function restorePartitionBasedBackup() {
 		local partitionsToRestore=(${PARTITIONS_TO_RESTORE[@]})
 		local partitionsRestored=()
 
-		logItem "RESTOREFILE_BACKUP_BOOT_PARTITION_PREFIX: ${RESTOREFILE}${BACKUP_BOOT_PARTITION_PREFIX}"
-		for partitionBackupFile in "${RESTOREFILE}${BACKUP_BOOT_PARTITION_PREFIX}"*; do
+		partitionPrefix=""
+		if [[ -n $DEFAULT_PARTITIONPREFIX ]]; then
+			partitionPrefix="${BACKUP_BOOT_PARTITION_PREFIX}"
+		fi
+		
+		logItem "RESTOREFILE_BACKUP_BOOT_PARTITION_PREFIX: ${RESTOREFILE}$partitionPrefix"
+		
+		for partitionBackupFile in "${RESTOREFILE}$partitionPrefix"*; do
 			logItem "partitionBackupFile: $partitionBackupFile"
 			local partitionNo
 			partitionNo="$(grep -Eo "[0-9]+(\.($BACKUPTYPE_TAR|$BACKUPTYPE_TGZ|$TAR_COMPRESSION_EXTENSIONS_SUPPORTED_GREP))?$" <<< "$partitionBackupFile" | sed -E 's/(\.tar)?\..+$//' )"  # delete trailing extension and optional .tar
@@ -10360,9 +10371,14 @@ function restorePartitionBasedPartition() { # restorefile
 	logItem "RestoreDevice: $restoreDevice"
 
 	local mappedRestorePartition
-	# See if you can use ${variable//search/replace} instead
-	#shellcheck disable=SC2001
-	mappedRestorePartition=$(sed "s%${BACKUP_BOOT_PARTITION_PREFIX}%${restoreDevice}%" <<< "$restorePartition")
+	
+	if [[ -n $DEFAULT_PARTITIONPREFIX ]]; then
+		# See if you can use ${variable//search/replace} instead
+		#shellcheck disable=SC2001
+		mappedRestorePartition=$(sed "s%${BACKUP_BOOT_PARTITION_PREFIX}%${restoreDevice}%" <<< "$restorePartition")
+	else
+		mappedRestorePartition="${RESTORE_DEVICE}$restorePartition"
+	fi
 
 	if [[ ! "$partitionFilesystem" =~ $SUPPORTED_PARTITIONBACKUP_PARTITIONTYPE_REGEX ]]; then
 		writeToConsole $MSG_LEVEL_MINIMAL $MSG_UNSUPPORTED_FILESYSTEM_FORMAT "$partitionFilesystem" "$mappedRestorePartition"
