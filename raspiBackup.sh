@@ -8593,7 +8593,7 @@ function backup() {
 
 function mountPartitions() { # sourcePath
 
-	local partition partitionName
+	local partition partitionName partitionBackupDir
 	logEntry "${PARTITIONS_TO_BACKUP[@]}"
 
 	if (( ! $FAKE )); then
@@ -8601,14 +8601,19 @@ function mountPartitions() { # sourcePath
 		# Double quote array expansions to avoid re-splitting elements.
 		#shellcheck disable=SC2068
 		for partition in ${PARTITIONS_TO_BACKUP[@]}; do
+			if [[ -n $DEFAULT_PARTITIONPREFIX ]]; then			# just in case for backward compatibilty
+				partitionBackupDir="$BOOT_PARTITION_PREFIX$partition"
+			else
+				partitionBackupDir="$partition"
+			fi
 			partitionName="$BOOT_PARTITION_PREFIX$partition"
-			logItem "mkdir $1/$partition"
-			if ! mkdir -p "$1/$partition" &>>"$LOG_FILE"; then
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_UNABLE_TO_CREATE_DIRECTORY "$1/$partition"
+			logItem "mkdir $1/$partitionBackupDir"
+			if ! mkdir -p "$1/$partitionBackupDir" &>>"$LOG_FILE"; then
+				writeToConsole $MSG_LEVEL_MINIMAL $MSG_UNABLE_TO_CREATE_DIRECTORY "$1/$partitionBackupDir"
 				exitError $RC_CREATE_ERROR
 			fi
-			logItem "mount /dev/$partitionName to $1/$partition"
-			mountAndCheck "/dev/$partitionName" "$1/$partition"
+			logItem "mount /dev/$partitionName to $1/$partitionBackupDir"
+			mountAndCheck "/dev/$partitionName" "$1/$partitionBackupDir"
 		done
 		logItem "AFTER: mount $(mount)"
 	fi
@@ -8671,7 +8676,7 @@ function backupPartitions() {
 
 	logEntry
 
-	local partition
+	local partition partitionPrefix
 
 	logItem "PARTITIONS_TO_BACKUP: $(echo "${PARTITIONS_TO_BACKUP[@]}")"
 
@@ -8736,11 +8741,17 @@ function backupPartitions() {
 					;;
 			esac
 
+			if [[ -n $DEFAULT_PARTITIONPREFIX ]]; then
+				partitionPrefix=""
+			else
+				partitionPrefix="${BACKUP_BOOT_PARTITION_PREFIX}"
+			fi
+
 			if (( $rc != 0 )); then
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_BACKUP_PARTITION_FAILED "${BOOT_PARTITION_PREFIX}$partition" $rc
+				writeToConsole $MSG_LEVEL_MINIMAL $MSG_BACKUP_PARTITION_FAILED "${partitionPrefix}$partition" $rc
 				exitError "$RC_NATIVE_RESTORE_FAILED"
 			else
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_PROCESSED_PARTITION "${BOOT_PARTITION_PREFIX}$partition"
+				writeToConsole $MSG_LEVEL_MINIMAL $MSG_PROCESSED_PARTITION "${partitionPrefix}$partition"
 			fi
 		fi
 
