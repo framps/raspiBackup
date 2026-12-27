@@ -10924,6 +10924,59 @@ function remount() { # device mountpoint
 
 }
 
+# Join escaped physical newlines without evaluating configuration values.
+function readConfigLines() {
+	local line value="" quote="" character
+	local escaped wordStart=1 i
+
+	while IFS= read -r line || [[ -n $line ]]; do
+		value+="$line"
+		escaped=0
+		for (( i=0; i<${#line}; i++ )); do
+			character="${line:i:1}"
+			if [[ $quote == "'" ]]; then
+				[[ $character != "'" ]] || quote=""
+			elif (( escaped )); then
+				escaped=0
+				wordStart=0
+			elif [[ $character == \\ ]]; then
+				escaped=1
+			elif [[ $character == '"' ]]; then
+				if [[ $quote == '"' ]]; then
+					quote=""
+				else
+					quote='"'
+				fi
+				wordStart=0
+			elif [[ -z $quote ]]; then
+				if [[ $character == '#' ]] && (( wordStart )); then
+					# Backslashes inside comments do not continue a line.
+					break
+				elif [[ $character == "'" ]]; then
+					quote="'"
+				fi
+				if [[ $character == [[:space:]] ]]; then
+					wordStart=1
+				else
+					wordStart=0
+				fi
+			fi
+		done
+
+		if (( escaped )); then
+			# Remove only the escaped newline, preserving other backslashes.
+			value="${value%\\}"
+		else
+			printf '%s\n' "$value"
+			value=""
+			quote=""
+			wordStart=1
+		fi
+	done
+	[[ -z $value ]] || printf '%s\n' "$value"
+	return 0
+}
+
 function updateConfig() {
 
 	logEntry "$CUSTOM_CONFIG_FILE"
@@ -11031,6 +11084,8 @@ function updateConfig() {
 	# process new config file and merge old options
 
 	logItem "Merging $NEW_CONFIG and $ORIG_CONFIG"
+	local oldConfigLines
+	oldConfigLines="$(readConfigLines < "$ORIG_CONFIG")"
 	while read -r line; do
 		if [[ -n "$line" && ! "$line" =~ ^[[:space:]]*# ]]; then			# skip comment or empty lines
 			local KW VAL CONFIG_VERSION
@@ -11045,7 +11100,7 @@ function updateConfig() {
 			fi
 
 			local OC_line r
-			OC_line="$(grep "^$KW=" "$ORIG_CONFIG")"					# retrieve old option line
+			OC_line="$(grep "^$KW=" <<< "$oldConfigLines")"		# retrieve complete old option
 			r=$?
 			logItem "grep old file rc:$s - contents: $OC_line"
 			if (( ! $r )); then											# new option found
@@ -11061,7 +11116,7 @@ function updateConfig() {
 		else
 			echo "$line" >> "$MERGED_CONFIG"							# copy comment  or empty line
 		fi
-	done < "$NEW_CONFIG"
+	done < <(readConfigLines < "$NEW_CONFIG")
 
 	# check in old config file which options were deleted in new config file
 
@@ -11090,7 +11145,7 @@ function updateConfig() {
 				writeToConsole $MSG_LEVEL_MINIMAL $MSG_DELETED_CONFIG_OPTION "$KW" "$VAL"
 			fi
 		fi
-	done < "$ORIG_CONFIG"
+	done <<< "$oldConfigLines"
 
 	writeToConsole $MSG_LEVEL_MINIMAL $MSG_MERGE_SUCCESSFULL
 
