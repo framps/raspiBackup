@@ -8622,7 +8622,11 @@ function umountPartitions() { # sourcePath
 	if (( ! $FAKE )); then
 		logItem "BEFORE: mount $(mount)"
 		for partition in "${PARTITIONS_TO_BACKUP[@]}"; do
-			partitionName="$BOOT_PARTITION_PREFIX$partition"
+			if [[ -n $DEFAULT_PARTITIONPREFIX ]]; then			# just in case for backward compatibilty
+				partitionName="$BOOT_PARTITION_PREFIX$partition"
+			else
+				partitionName="$partition"
+			fi
 			umountPartition "$1/$partitionName"
 			if [[ -d "$1/$partitionName" ]]; then
 				logItem "rmdir $1/$partitionName"
@@ -9925,7 +9929,7 @@ function restorePartitionBasedBackup() {
 
 	logEntry
 
-	local partition sourceSDSize targetSDSize partitionPrefix
+	local partition sourceSDSize targetSDSize partitionPrefix 
 
 	if [[ "${RESTOREFILE: -1}" != "/" ]]; then
 		RESTOREFILE="$RESTOREFILE/"
@@ -10026,7 +10030,7 @@ function restorePartitionBasedBackup() {
 		
 		logItem "RESTOREFILE_BACKUP_BOOT_PARTITION_PREFIX: ${RESTOREFILE}$partitionPrefix"
 		
-		for partitionBackupFile in "${RESTOREFILE}$partitionPrefix"*; do
+		for partitionBackupFile in "${RESTOREFILE}$partitionPrefix"[0-9]*; do
 			logItem "partitionBackupFile: $partitionBackupFile"
 			local partitionNo
 			partitionNo="$(grep -Eo "[0-9]+(\.($BACKUPTYPE_TAR|$BACKUPTYPE_TGZ|$TAR_COMPRESSION_EXTENSIONS_SUPPORTED_GREP))?$" <<< "$partitionBackupFile" | sed -E 's/(\.tar)?\..+$//' )"  # delete trailing extension and optional .tar
