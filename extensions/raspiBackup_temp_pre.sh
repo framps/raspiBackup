@@ -27,14 +27,19 @@
 #
 #######################################################################################################################
 
-GIT_DATE="$Date$"
-GIT_COMMIT="$Sha1$"
+GIT_DATE="$Date: 2026-08-13 20:34:20 +0200$"
+GIT_COMMIT="$Sha1: 2f5493d$"
 
 # define functions needed
 # use local for all variables so the script namespace is not polluted
 
 function getCPUTemp() {
+
+	DEC_POINT=$(locale decimal_point 2>/dev/null)
+	DEC_POINT=${DEC_POINT:-.}
+
 	local temp=$(vcgencmd measure_temp | cut -d '=' -f 2)
+	temp="${temp/./$DEC_POINT}"
 	echo "$(echo $temp)"
 }
 

@@ -3952,7 +3952,11 @@ function createBackupVersion() { # file
 # Borrowed from http://unix.stackexchange.com/questions/44040/a-standard-tool-to-convert-a-byte-count-into-human-kib-mib-etc-like-du-ls1
 
 function bytesToHuman() {
-	local b d s S
+	local b d s S DEC_POINT
+	
+	DEC_POINT=$(locale decimal_point 2>/dev/null)
+	DEC_POINT=${DEC_POINT:-.}
+
 	local sign=1
 	b=${1:-0}; d=''; s=0; S=(Bytes {K,M,G,T,E,P,Y,Z}iB)
 	if (( b < 0 )); then
@@ -3967,6 +3971,7 @@ function bytesToHuman() {
 	if (( sign < 0 )); then
 		(( b=-b ))
 	fi
+	d="${d/./$DEC_POINT}"
 	echo "$b$d ${S[$s]}"
 }
 

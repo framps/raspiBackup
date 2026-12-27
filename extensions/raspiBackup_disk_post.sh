@@ -27,8 +27,8 @@
 #
 #######################################################################################################################
 
-GIT_DATE="$Date$"
-GIT_COMMIT="$Sha1$"
+GIT_DATE="$Date: 2026-08-13 20:34:20 +0200$"
+GIT_COMMIT="$Sha1: 2f5493d$"
 
 # set any variables and prefix all names with ext_ and some unique prefix to use a different namespace than the script
 ext_diskUsage_post=( $(getDiskUsage) )
@@ -56,6 +56,9 @@ if ! which bc &>/dev/null; then
 	writeToConsole $MSG_LEVEL_MINIMAL $MSG_EXT_DISK_USAGE4
 else
 
+	DEC_POINT=$(locale decimal_point 2>/dev/null)
+	DEC_POINT=${DEC_POINT:-.}
+
 #	Filesystem     	1K-blocks    	Used 	Available 	Use% 	Mounted on
 #	/dev/root 		15122316 		6400128 7930972 	45% 	/
 
@@ -73,7 +76,8 @@ else
 	writeToConsole $MSG_LEVEL_MINIMAL $MSG_EXT_DISK_USAGE2 "$(bytesToHuman $usagePost)" "$(bytesToHuman $freePost)"
 
 	if (( $freePre != 0 )); then
-		freeChangePercent=$( printf "%3.2f" $(bc <<<"scale=2; $freeChange * 100 / $freePre" ) )
+		result=$(bc <<<"scale=2; $freeChange * 100 / $freePre")
+		freeChangePercent=$(printf "%3.2f" "${result/./$DEC_POINT}")
 		writeToConsole $MSG_LEVEL_MINIMAL $MSG_EXT_DISK_USAGE3 "$(bytesToHuman $freeChange)" "$freeChangePercent"
 	fi
 fi
