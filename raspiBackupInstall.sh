@@ -578,7 +578,7 @@ latest_pre_release() {
 install_from_repository() {
     local version pre_release installed
     local -a apt_options=()
-    version="$(apt-cache policy "${PACKAGE_NAME}" | awk '$1 == "Candidate:" { print $2 }')"
+    version="$(LC_ALL=C apt-cache policy "${PACKAGE_NAME}" | awk '$1 == "Candidate:" { print $2 }')"
     if (( PRE_RELEASE )) ; then
         pre_release="$(latest_pre_release)"
         # without a pre-release newer than the latest release the current version is installed
