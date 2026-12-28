@@ -5,7 +5,7 @@ Acquire-By-Hash: yes
 Architectures: armhf arm64 amd64 i386
 Codename: stable
 Components: main
-Date: Mon, 28 Dec 2026 21:08:19 +0000
+Date: Mon, 28 Dec 2026 21:27:18 +0000
 Description: raspiBackup - Backup your Raspberry Pi systems
 Label: raspiBackup
 Origin: raspiBackup
@@ -48,15 +48,15 @@ SHA512:
  c4f9b3d2a1ce048a77fc94889719222ba0c5d6721f087797ca4b28695a3b8fe0cc6b8c9b4790352fedd43505d4cd8b53b28df4edbaaae592d527a89765f40ed4             1498 main/binary-i386/Packages.gz
 -----BEGIN PGP SIGNATURE-----
 
-iQGzBAEBCgAdFiEEI6Lpd/N3/DHORNycS54C26yk3SQFAmsyz8MACgkQS54C26yk
-3SSwSwv+MZBqGSGb4nKe7Mh9z2b2ON4yBFG46Ca54C/awZ7AWXTaP+TITykbcLXZ
-OzYPWInJAbDKJw7TSSroYka1RARyna7Ij6+EeyTlIVMycUUWouHzy0UdJlNMnUX9
-vFG5WAZDx5iW/LPsb//I8b7krs3szSyIJb42c1Tajo3M2VEmP4/5Swv6whW2D/aR
-4vloiXtKJ4o8UWi2dPfZwd99hAzktl61kyvEmWQTl/0e9qzFpgYbwK3Ru58L2pSz
-rGJ1pq26vAEkO1g9+MDWqvGDiWtHzt79k37t0CYCyn+8MzQALyM1AWkHfQNWBX0L
-n/5DKOfUUxuHJ+sx4I9Qj8FQOG2TQ8kz35osbYFa8HKuSnXheq7cgNSuGkzIyZ62
-sDuwxDw0mgyKgO1wOH69DxL4xA059ZslZmEM7610OB2Ma9PUXyb71EEgzDYMZRJE
-r1vQikEsBMH0zyZ67UBYv9riJ+1UfSm596Pg7cuE+dvboWi+Zvves+6t8sfS7bwj
-pk8n8tAq
-=le8b
+iQGzBAEBCgAdFiEEI6Lpd/N3/DHORNycS54C26yk3SQFAmsy1DYACgkQS54C26yk
+3SSYwQv/cq7y7OmPRoNqKUoGwszo2622arg6Y4D9wCkeb6MMr7uFCFIxPvoV4aOt
+W+2uxZ3A3BBL+Yevgsar0mtrACOADCDcLDwHgghOjYNuoQV5EhGmM8AKKTDG8vKt
+8fyPajwbx6Sw38OaR8vqTd31buN+sqmRpnmQ874UF5+peliwwiSTKH/BdXKuFjMd
+L+Xd+zrilD09bG9yTEZWl3ZAsU4jHgClAA5q1n+7kzfHmTmMPIx+rmwUlK0oPH/G
+FTOBbObJP0AXVWgbnDKkJrl4Yb/M97Oq94stSiwpPyIPi1pI6d9wGO9sXEtpRwhc
+y09gOfGIs2DFucRCHPhSsnh1GEr2c1DSQYh9g6p4zBLL6uUkrC7FPaE+xM2YLALT
+EHOHUfvat/sL1o9EWtBW5xOGs8aYAVmhuXW0dgFbSvpMwBt87J93RfR/ZEIJlT95
+iz+gCeaZqdKRcPKRkDH4NfsZYk7Z7MbLGw55na2xpzPQlAI8S20Bt/jKDvytum9x
+K9VNqfkE
+=78uU
 -----END PGP SIGNATURE-----
