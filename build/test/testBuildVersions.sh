@@ -302,8 +302,8 @@ echo ""
 echo "Warnings of the dry run (local repository)"
 conf;                                                   script_version 0.7.6;         makepackage
 expect_build E1 "0.7.6 is in the local repository" 0.7.6 0.7.6 "suite stable" "^Warning: 0.7.6 is already in"
-conf;                                                   script_version 0.7.5-2;       makepackage
-expect_build E2 "0.7.5-2 is lower than 0.7.6" 0.7.5-2 0.7.5-2 "suite stable" "^Warning: 0.7.5-2 is lower than 0.7.6 in suite stable"
+conf;                                                   script_version 0.7.5.2;       makepackage
+expect_build E2 "0.7.5.2 is lower than 0.7.6" 0.7.5.2 0.7.5.2 "suite stable" "^Warning: 0.7.5.2 is lower than 0.7.6 in suite stable"
 conf;                                                   script_version 5.8.1-rc2;     makepackage
 expect_build E3 "5.8.1-rc2 is lower than 5.9~beta1" 5.8.1~rc2 5.8.1-rc2 "suite prerelease" "^Warning: 5.8.1~rc2 is lower than 5.9~beta1 in suite prerelease"
 conf;                                                   script_version 0.7.7;         makepackage
@@ -321,6 +321,29 @@ conf;                                                   script_version 0.7.5;   
 expect_build G4 "0.7.5 with --no-repo: not added, not refused" 0.7.5 0.7.5 "not added"
 conf;                                                   script_version 5.8.1-rc1;     makepackage
 expect_error G5 "pre-release 5.8.1~rc1 is published" "Error: 5.8.1~rc1 is already published"
+conf DEB_REVISION=11;                                   script_version 5.8;           makepackage
+expect_error G6 "5.8-11 is lower than the published 5.8-12" "Error: 5.8-11 is lower than 5.8-12, which is already published"
+conf;                                                   script_version 0.7.5;         makepackage 0.7.5
+expect_error G7 "0.7.5 itself is published" "Error: 0.7.5 is already published"
+conf DEB_REVISION=2;                                    script_version 0.7.5;         makepackage
+expect_error G8 "0.7.5-2 is lower than the published hotfix 0.7.5-m1" "Error: 0.7.5-2 is lower than 0.7.5-m1, which is already published"
+conf;                                                   script_version 0.7.4-m1;      makepackage
+expect_build G9 "hotfix 0.7.4-m1 of the published 0.7.4, not refused" 0.7.4-m1 0.7.4-m1 "suite stable" "^Warning: 0.7.4-m1 is lower than 0.7.6"
+
+echo ""
+echo "Next free DEB_REVISION (release.sh release -n)"
+next_revision() { # id description version current expected
+    local next
+    next="$(cd "$SRC/build" && source ./scripts/common.sh && next_deb_revision . "$3" "$4")"
+    OUT="$next"
+    if [[ "$next" == "$5" ]]; then ok "$1" "$2 -> $next"; else fail "$1" "$2" "$next, expected $5"; fi
+}
+next_revision N1 "5.8, current 3, 5.8-12 is published" 5.8 3 13
+next_revision N2 "5.8, current 13, higher than the published ones" 5.8 13 14
+next_revision N3 "5.8, current empty" 5.8 "" 13
+next_revision N4 "0.7.5, the hotfix 0.7.5-m1 is no revision" 0.7.5 0 2
+next_revision N5 "5.9, nothing published" 5.9 4 5
+next_revision N6 "0.7.50 isn't a revision of 0.7.5" 0.7.5 1 2
 
 echo ""
 echo "Order of fixes (dpkg --compare-versions)"

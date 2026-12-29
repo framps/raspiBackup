@@ -378,6 +378,16 @@ if [[ -z "$fix_branch" ]] && (( UPDATE_REPO )); then
     elif (( published_rc == 2 )); then
         echo "Warning: The Pages branch can't be fetched, it's not checked whether $VERSION is already published."
     fi
+    # a lower revision or a revision lower than a hotfix of the same release: apt never installs it on systems which
+    # installed the higher one, e.g. 0.8.0-2 after 0.8.0-4 was published
+    if (( published_rc == 1 )) && ! is_fix_branch_build "$VERSION"; then
+        higher="$(highest_published_of_release "$GITSRC" "${VERSION%%-*}" || true)"
+        if [[ -n "$higher" ]] && dpkg --compare-versions "$higher" gt "$VERSION"; then
+            echo "Error: $VERSION is lower than $higher, which is already published. Systems which installed $higher would never get it." >&2
+            echo "       Increase DEB_REVISION in settings.conf (release.sh release -n finds the next free one) or the version." >&2
+            exit 1
+        fi
+    fi
 fi
 
 VERSION_FILES="_$(sed -E 's/_/./g' <<< "$VERSION")"

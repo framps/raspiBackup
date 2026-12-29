@@ -99,6 +99,40 @@ function highest_debian_version() {
     echo "$highest"
 }
 
+# versions of the packages published on the Pages branch, one per line. False if the Pages branch can't be fetched
+function published_versions() { # git directory
+    local files
+    git -C "$1" fetch -q "${PAGES_REMOTE:-origin}" "${PAGES_BRANCH:-gh-pages}" 2>/dev/null || return 1
+    files="$(git -C "$1" ls-tree -r --name-only --full-tree FETCH_HEAD pool 2>/dev/null)" || return 1
+    sed -n -E 's|^.*/[^_/]+_([^_/]+)_[^/]*\.deb$|\1|p' <<< "$files"
+}
+
+# highest published version of a release: the release, its revisions and hotfixes, e.g. of 0.7.5: 0.7.5, 0.7.5-1 or
+# 0.7.5-m1, not 0.7.50, 0.7.5.1 or a fix for a tester. Empty if none, false if the Pages branch can't be fetched
+function highest_published_of_release() { # git directory release
+    local versions v
+    versions="$(published_versions "$1")" || return 1
+    while read -r v; do
+        [[ "$v" == "$2" || "$v" == "$2"-* ]] || continue
+        is_fix_version "$v" || is_fix_branch_build "$v" || echo "$v"
+    done <<< "$versions" | highest_debian_version
+}
+
+# next DEB_REVISION: higher than the current one and than every published revision of the version, e.g. 0.8.0-4.
+# Prints one more than the current one and is false if the Pages branch can't be fetched
+function next_deb_revision() { # git directory version current
+    local versions v revision next=$(( ${3:-0} + 1 ))
+    versions="$(published_versions "$1")" || { echo "$next"; return 1; }
+    while read -r v; do
+        [[ "$v" == "$2"-* ]] || continue
+        revision="${v#"$2"-}"
+        if [[ "$revision" =~ ^[0-9]+$ ]] && (( revision >= next )); then
+            next=$(( revision + 1 ))
+        fi
+    done <<< "$versions"
+    echo "$next"
+}
+
 # writes the file name of the newest fix of a fix directory into its file 'latest', raspiBackupConfig -F reads it
 function update_fix_index() { # directory of a fix branch, e.g. repo/fixes/m_972
     local latest

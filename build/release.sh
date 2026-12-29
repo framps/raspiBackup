@@ -235,7 +235,7 @@ released_version() { # prints the version of the package makePackage.sh built, i
 }
 
 cmd_release() { # options of 'release.sh release'
-    local next_revision=0 verbose=0 dry_run=0 push=1 version_arg="" current next
+    local next_revision=0 verbose=0 dry_run=0 push=1 version_arg="" current next base branch skipped
     local build_options=() publish_options=()
     FIX_TRY=""
     while (( $# > 0 )); do
@@ -268,12 +268,27 @@ cmd_release() { # options of 'release.sh release'
             echo "Error: no DEB_REVISION in settings.conf"
             exit 1
         fi
-        next=$(( ${current:-0} + 1 ))
+        # the version makePackage.sh builds: VERSION_RASPIBACKUP, if empty VERSION of raspiBackup.sh of the branch
+        # shellcheck disable=SC1091
+        base="$(source ./settings.conf > /dev/null 2>&1; echo "${VERSION_RASPIBACKUP:-}")"
+        if [[ -z "$base" ]]; then
+            # shellcheck disable=SC1091
+            branch="$(source ./settings.conf > /dev/null 2>&1; echo "${BRANCH_TO_DEB:-}")"
+            branch="${branch:-$(git branch --show-current)}"
+            base="$(git show "${branch}:raspiBackup.sh" 2> /dev/null | sed -n -E 's/^VERSION="([^"]*)".*/\1/p' | head -n 1)"
+        fi
+        base="$(debian_version "$base")"
+        # a published revision is never built again, also not after settings.conf was reset to a lower one
+        if ! next="$(next_deb_revision . "$base" "$current")"; then
+            echo "Warning: The Pages branch can't be fetched, DEB_REVISION is increased by one without checking the published revisions"
+        fi
+        skipped=""
+        (( next > ${current:-0} + 1 )) && skipped=", ${base}-$(( next - 1 )) is already published"
         if (( dry_run )); then
-            echo "DEB_REVISION would be increased from '${current}' to '$next', the dry run of the build shows the current one"
+            echo "DEB_REVISION would be increased from '${current}' to '$next'${skipped}, the dry run of the build shows the current one"
         else
             sed -i -E "s/^DEB_REVISION=.*/DEB_REVISION=\"$next\"/" settings.conf
-            echo "DEB_REVISION increased from '${current}' to '$next' in settings.conf"
+            echo "DEB_REVISION increased from '${current}' to '$next' in settings.conf${skipped}"
         fi
     fi
 
