@@ -331,7 +331,7 @@ conf;                                                   script_version 0.7.4-m1;
 expect_build G9 "hotfix 0.7.4-m1 of the published 0.7.4, not refused" 0.7.4-m1 0.7.4-m1 "suite stable" "^Warning: 0.7.4-m1 is lower than 0.7.6"
 
 echo ""
-echo "Next free DEB_REVISION (release.sh release -n)"
+echo "Next free DEB_REVISION (build.sh release -n)"
 next_revision() { # id description version current expected
     local next
     next="$(cd "$SRC/build" && source ./scripts/common.sh && next_deb_revision . "$3" "$4")"

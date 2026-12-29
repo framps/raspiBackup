@@ -4,7 +4,7 @@ raspiBackup is distributed as Debian package `raspibackup` in a signed apt repos
 hosted on GitHub Pages:
 
 ```
-https://framps.github.io/raspiBackup        <- branch gh-pages, created by release.sh publish
+https://framps.github.io/raspiBackup        <- branch gh-pages, created by build.sh publish
 ```
 
 Contents of this file:
@@ -168,7 +168,7 @@ The configuration before the last installation is saved as `raspiBackup.conf~`.
 #### Available versions
 
 Every published version stays in the repository until it is removed with
-`build/release.sh remove <version>`, so any older release can be installed again.
+`build/build.sh remove <version>`, so any older release can be installed again.
 Stable versions are listed in the suite `stable`, pre-releases in the suite `prerelease`.
 
 ```
@@ -779,7 +779,7 @@ sudo apt-get install git gnupg dpkg-dev apt-utils lintian gettext-base
 gpg --list-secret-keys 23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24
 ```
 
-`settings.conf` is committed with the settings of the maintainer. `build/release.sh package` creates a template if it's missing.
+`settings.conf` is committed with the settings of the maintainer. `build/build.sh package` creates a template if it's missing.
 Check these settings:
 
 | Setting         | Meaning                                                              |
@@ -806,38 +806,38 @@ git commit -am "Release 0.7.5"
 git push
 
 # 2. Build, sign and add the package to the local repository build/repo
-build/release.sh package --dry-run     # optional: check version, suite and fix branches first
-build/release.sh package
+build/build.sh package --dry-run       # optional: check version, suite and fix branches first
+build/build.sh package
 
 # 3. Publish the repository on GitHub Pages (branch gh-pages).
 #    raspiBackupInstall.sh is published from the committed code of BRANCH_TO_DEB too
-build/release.sh publish --dry-run     # optional: check what is published first
-build/release.sh publish
+build/build.sh publish --dry-run       # optional: check what is published first
+build/build.sh publish
 
 # 4. Check after one or two minutes that the new version is online
 curl -fsS https://framps.github.io/raspiBackup/dists/stable/main/binary-armhf/Packages | grep -E '^(Version|Fixes):'
 
 # 5. Check that everything published is signed with your key and unchanged
-build/release.sh verify
+build/build.sh verify
 ```
 
-`release.sh` is the one script for all build activities. It can be called from any directory, e.g.
+`build.sh` is the one script for all build activities. It can be called from any directory, e.g.
 from the top directory of the repository as above, it changes into `build/` itself.
-`build/release.sh -h` lists its commands, `build/release.sh <command> -h` explains a command.
+`build/build.sh -h` lists its commands, `build/build.sh <command> -h` explains a command.
 The commands run the scripts in `build/scripts/`: `package` runs `makePackage.sh`, `publish`,
-`remove` and `list` run `publishRepo.sh`, `verify` runs `verifyPublished.sh`.
+`remove` and `list` run `publishRepo.sh`, `verify` is part of `build.sh` itself.
 
 `gpg` asks for the passphrase of the signing key during steps 2 and 3.
 
-`release.sh release` runs steps 2 and 3 in one go, the publish only if the build succeeded. Its
+`build.sh release` runs steps 2 and 3 in one go, the publish only if the build succeeded. Its
 options are passed on (`--dry-run` to both, `--no-check` and `--fix <try>` to the build,
 `--no-push` to the publish):
 
 ```
-build/release.sh release --dry-run
-build/release.sh release
-build/release.sh release -n       # while testing: DEB_REVISION + 1 first, e.g. 1.0-2 -> 1.0-3
-build/release.sh list             # list the published versions, nothing is changed
+build/build.sh release --dry-run
+build/build.sh release
+build/build.sh release -n         # while testing: DEB_REVISION + 1 first, e.g. 1.0-2 -> 1.0-3
+build/build.sh list               # list the published versions, nothing is changed
 ```
 
 apt installs only a new version, so a rebuild of the same version isn't installed on a test system.
@@ -855,14 +855,14 @@ touch `build/deb/` and `build/repo/` and doesn't commit or push. Only `logs/make
 
 | Command | Shows | Warns if |
 |---------|-------|----------|
-| `build/release.sh package --dry-run [--no-repo] [<version>]`, `build/release.sh package --dry-run --fix <try>` | branch and commit, package version, versions of raspiBackup and raspiBackupConfig, fix branches (`Fixes`), last tag, target suite or for `--fix` the fix directory | the version is a build of a fix branch (`-m_972`) which would go into a suite, the version is already in `build/repo/`, or it's lower than the highest version of its suite in `build/repo/` (apt wouldn't install it as update) |
-| `build/release.sh publish --dry-run`, `build/release.sh remove --dry-run [<version>] [--pattern <pattern>] [--fix-branch <branch>]` | versions which would be published, marked `(new)`, removed versions, fixes for testers per branch, removed fixes, the commit `raspiBackupInstall.sh` is published from | the local `raspiBackupInstall.sh` differs from the committed one, `BRANCH_TO_DEB` has no `raspiBackupInstall.sh` |
+| `build/build.sh package --dry-run [--no-repo] [<version>]`, `build/build.sh package --dry-run --fix <try>` | branch and commit, package version, versions of raspiBackup and raspiBackupConfig, fix branches (`Fixes`), last tag, target suite or for `--fix` the fix directory | the version is a build of a fix branch (`-m_972`) which would go into a suite, the version is already in `build/repo/`, or it's lower than the highest version of its suite in `build/repo/` (apt wouldn't install it as update) |
+| `build/build.sh publish --dry-run`, `build/build.sh remove --dry-run [<version>] [--pattern <pattern>] [--fix-branch <branch>]` | versions which would be published, marked `(new)`, removed versions, fixes for testers per branch, removed fixes, the commit `raspiBackupInstall.sh` is published from | the local `raspiBackupInstall.sh` differs from the committed one, `BRANCH_TO_DEB` has no `raspiBackupInstall.sh` |
 
-`build/release.sh publish --no-push` is no dry run: it signs and updates `build/repo/` and creates the
+`build/build.sh publish --no-push` is no dry run: it signs and updates `build/repo/` and creates the
 commit locally, only pushing is skipped.
 
-`release.sh package --dry-run` only knows the versions in the local `build/repo/`. The published ones are
-shown by `build/release.sh publish --dry-run` or `build/release.sh list`.
+`build.sh package --dry-run` only knows the versions in the local `build/repo/`. The published ones are
+shown by `build/build.sh publish --dry-run` or `build/build.sh list`.
 
 A fix branch build like `5.8.1-m-972` is dangerous in suite `stable`: apt reads it as release
 `5.8.1-m` plus revision `972`, so it sorts above every hotfix `5.8.1-m1`, `5.8.1-m2`, ... Users who
@@ -921,7 +921,7 @@ They sort in this order, so every version is replaced by the next public one:
   installations get it with `apt upgrade`, but raspiBackup doesn't tell users of the same version
   about it (`0.7.5` -> `0.7.5-1`). Users of an older version are told about the latest one
   (`0.7.4` -> `0.7.5-1`). If the version before the minor fix has a severe bug, remove it from
-  the repository (see [Deprecate a version](#27-deprecate-a-version)): `release.sh remove 0.7.5`
+  the repository (see [Deprecate a version](#27-deprecate-a-version)): `build.sh remove 0.7.5`
   reports `0.7.5-1` to the users of `0.7.5` at every run, together with the warning.
 
 - Use `~` only for versions which have to sort **before** the version in front of it:
@@ -1005,10 +1005,10 @@ git commit -am "Beta 0.7.5-beta1"
 git push
 
 # 2. Build, sign and add the package to the local repository. It goes into the suite prerelease.
-build/release.sh package
+build/build.sh package
 
 # 3. Publish the repository on GitHub Pages
-build/release.sh publish
+build/build.sh publish
 
 # 4. Check after one or two minutes that the pre-release is online
 curl -fsS https://framps.github.io/raspiBackup/dists/prerelease/main/binary-armhf/Packages | grep ^Version
@@ -1067,25 +1067,25 @@ and lists the published releases.
 ```
 # 1. On the fix branch: VERSION="0.7.5-m_972" in raspiBackup.sh, the fix committed
 git switch m_972
-build/release.sh package --dry-run --fix 1  # shows the version of the fix
-build/release.sh package --fix 1            # -> repo/fixes/m_972/raspibackup_0.7.5-m1+m972.1_all.deb and .sig
-build/release.sh publish                    # publishes fixes/m_972 on gh-pages
+build/build.sh package --dry-run --fix 1    # shows the version of the fix
+build/build.sh package --fix 1              # -> repo/fixes/m_972/raspibackup_0.7.5-m1+m972.1_all.deb and .sig
+build/build.sh publish                      # publishes fixes/m_972 on gh-pages
 
 # 2. Tell the tester: sudo raspiBackupConfig -F m_972, see 1.12 Test a fix of a branch
 
 # 3. The fix isn't sufficient: next try, every try needs a new, higher number
-build/release.sh release --fix 2            # build and publish in one go
+build/build.sh release --fix 2              # build and publish in one go
 
 # 4. The fix works: merge it and release it as hotfix or with the next release
 git switch master && git merge m_972        # VERSION="0.7.5-m2" or "0.7.6"
-build/release.sh release                    # Fixes: m_972
+build/build.sh release                      # Fixes: m_972
 
 # 5. Tell the tester: sudo raspiBackupConfig -U
 #    After the tester updated, remove the fix
-build/release.sh remove --fix-branch m_972
+build/build.sh remove --fix-branch m_972
 ```
 
-`build/release.sh list` and `build/release.sh publish --dry-run` show the published fixes per branch. The build with `--fix`
+`build/build.sh list` and `build/build.sh publish --dry-run` show the published fixes per branch. The build with `--fix`
 notes if the fix is based on an older release than the newest one. The branch should contain the code of
 the release in `VERSION`, the fix replaces it for the tester.
 
@@ -1108,9 +1108,9 @@ contains the fix.
 Useful commands:
 
 ```
-build/release.sh --help                     # commands: release, package, publish, remove, list, verify
-build/release.sh package --help             # options: --dry-run, --fix <try>, --no-check (no lintian), --no-repo
-build/release.sh remove --help              # <version>, --pattern <pattern>, --fix-branch <branch>, --dry-run, --no-push
+build/build.sh --help                       # commands: release, package, publish, remove, list, verify
+build/build.sh package --help               # options: --dry-run, --fix <try>, --no-check (no lintian), --no-repo
+build/build.sh remove --help                # <version>, --pattern <pattern>, --fix-branch <branch>, --dry-run, --no-push
 build/scripts/buildRepo.sh                  # re-create and re-sign the repository index only
 git fetch origin gh-pages && git ls-tree -r --name-only FETCH_HEAD pool   # published versions
 ```
@@ -1121,12 +1121,12 @@ A published version with a severe bug is removed from the repository. Publish th
 first, then remove the faulty one:
 
 ```
-build/release.sh remove --dry-run 0.7.5     # check, --pattern removes several versions
-build/release.sh remove 0.7.5
+build/build.sh remove --dry-run 0.7.5       # check, --pattern removes several versions
+build/build.sh remove 0.7.5
 ```
 
-- The removal is exact: `release.sh remove 0.7.5` removes neither `0.7.5-1` nor `0.7.5-m1`. Remove every
-  faulty version: `release.sh remove 0.7.5 --pattern '0.7.5-*'` also removes its minor fixes and
+- The removal is exact: `build.sh remove 0.7.5` removes neither `0.7.5-1` nor `0.7.5-m1`. Remove every
+  faulty version: `build.sh remove 0.7.5 --pattern '0.7.5-*'` also removes its minor fixes and
   hotfixes, but not `0.7.50`. Check it with `--dry-run`.
 - apt never installs a removed version again, `apt upgrade` installs the newest version of the
   repository. `raspiBackupConfig` doesn't offer it (menu `P1`-`P6`, `-U`, `-R`, `-p`, `-S`, `-V`).
@@ -1170,17 +1170,17 @@ downgrades installed packages by itself. It stops new installations and upgrades
 and raspiBackup stops for its users at every run (see [Deprecate a version](#27-deprecate-a-version)):
 
 ```
-build/release.sh remove 0.7.5                # or 0.7.5-beta1, several versions can be given
+build/build.sh remove 0.7.5                  # or 0.7.5-beta1, several versions can be given
 ```
 
 Several versions at once with a pattern like for file names in the shell: `*` any text, `?` one
 character, `[0-9]` one of the characters, the dot is literal. It has to match the whole Debian
-version as listed by `release.sh list`, so check it with `--dry-run` first. Removing all versions is refused:
+version as listed by `build.sh list`, so check it with `--dry-run` first. Removing all versions is refused:
 
 ```
-build/release.sh remove --dry-run --pattern '*beta*'     # all betas
-build/release.sh remove --pattern '5.8-*'                # 5.8-1, 5.8-2, ... but not 5.8 and 5.8.1
-build/release.sh remove --pattern '5.8.1~*'              # all pre-releases of 5.8.1
+build/build.sh remove --dry-run --pattern '*beta*'       # all betas
+build/build.sh remove --pattern '5.8-*'                  # 5.8-1, 5.8-2, ... but not 5.8 and 5.8.1
+build/build.sh remove --pattern '5.8.1~*'                # all pre-releases of 5.8.1
 ```
 
 The packages are removed and the indices re-signed in the same commit on `gh-pages`, so the
@@ -1190,7 +1190,7 @@ work, the next publish restores it from `gh-pages`.
 Versions published on `gh-pages` with their suite, and the ones in `build/repo/` not yet published:
 
 ```
-build/release.sh list
+build/build.sh list
 git log --format='%cd %b' FETCH_HEAD    # afterwards: "Versions:" and "Removed:" of each publish
 ```
 
@@ -1247,7 +1247,7 @@ Publish the fingerprint on the website too, users take it from at least two plac
 23A2 E977 F377 FC31 CE44  DC9C 4B9E 02DB ACA4 DD24
 ```
 
-`build/release.sh verify` downloads what users get and checks it against `GPG_KEYID` of `settings.conf`.
+`build/build.sh verify` downloads what users get and checks it against `GPG_KEYID` of `settings.conf`.
 It changes nothing and needs no secret key, so it can run anytime, e.g. after every publish
 or regularly to notice changes on GitHub:
 
@@ -1408,7 +1408,7 @@ on the test system. Two scripts in `build/test` do all steps:
 
 - `testRepo.sh` on the build machine builds the test versions in a separate build directory
   (a git worktree, default `~/raspiBackup-testRepo`) and serves its repository. **Don't build test
-  versions in `build/`**: `release.sh publish` publishes everything in `build/repo`.
+  versions in `build/`**: `build.sh publish` publishes everything in `build/repo`.
 - `useTestRepo.sh` on the test system switches between the test repository and the real one.
   `testRepo.sh serve` offers it for download with the URL of the test repository.
 
@@ -1476,14 +1476,13 @@ to get the real key and repository back.
                                                                               common.sh    settings.conf makePackage.sh
 ├── settings.conf       # configuration for package build
 ├── logs                # logs of the build scripts (not committed)           $LOG_DIR
-│   ├── makePackage.log     # build log
+│   ├── makePackage.log     # log of makePackage.sh
 │   ├── makePackage-debug.log  # build debug log, only while makePackage.sh runs
-│   └── release.log     # log of release.sh
-├── release.sh          # the one script for all build activities: release, package, publish, remove, list, verify
-├── scripts             # the steps, called by release.sh, and helpers
-│   ├── makePackage.sh  # build script (release.sh package), calls buildRepo.sh at the end
-│   ├── publishRepo.sh  # publishes repo/ and raspiBackupInstall.sh on GitHub Pages, branch gh-pages (release.sh publish, remove, list)
-│   ├── verifyPublished.sh # checks the published repository: signatures, hashes, signed gh-pages commits (release.sh verify)
+│   └── build.log       # log of build.sh
+├── build.sh            # the one script for all build activities: release, package, publish, remove, list, verify (checks the published repository: signatures, hashes, signed gh-pages commits)
+├── scripts             # the steps, called by build.sh, and helpers
+│   ├── makePackage.sh  # build script (build.sh package), calls buildRepo.sh at the end
+│   ├── publishRepo.sh  # publishes repo/ and raspiBackupInstall.sh on GitHub Pages, branch gh-pages (build.sh publish, remove, list)
 │   ├── buildRepo.sh    # adds packages to the signed apt repository in repo/
 │   └── common.sh       # common definitions for build and install
 ├── compareVersions.sh  # to test version up- and downgrade recognition
@@ -1519,8 +1518,8 @@ to get the real key and repository back.
 │               ├── lib                                                                    $DIR_LIB        <--|
 │               └── share                                                                  $DIR_SHARE      <--|
 │                                                                                                             |
-├── ../installation/raspiBackupInstall.sh  # public installation script, release.sh publishes it               |
-├── repo                    # signed apt repository (not committed), published by release.sh     $REPO         |
+├── ../installation/raspiBackupInstall.sh  # public installation script, build.sh publishes it                 |
+├── repo                    # signed apt repository (not committed), published by build.sh       $REPO         |
 │   ├── dists/stable/{InRelease,Release,Release.gpg,main/binary-*/Packages*}                                    |
 │   ├── pool/main/r/raspibackup/raspibackup_<version>_all.deb                                                   |
 │   └── raspibackup-archive-keyring.{gpg,asc}   # public signing key                                            |

@@ -3753,7 +3753,7 @@ function withoutDebianRevision() { # version - version without the Debian revisi
 	sed -E 's/-[0-9]+$//' <<< "$1"
 }
 
-# A version with a severe bug is removed from the signed apt repository (build/release.sh remove), so the installed
+# A version with a severe bug is removed from the signed apt repository (build/build.sh remove), so the installed
 # version is deprecated if the package index doesn't list it any more. Never deprecated: a fix of a branch for one tester
 # (-F, e.g. 0.7.5-m1+m972.1), it's in no suite, a pre-release older than a release, it's outdated and the release is
 # reported at every run, and any version if the index lists no version at all, e.g. it was never updated.

@@ -31,8 +31,8 @@ Usage:
 
         scripts/publishRepo.sh [options]
 
-Called by release.sh: 'release.sh publish' and 'release.sh release' (--dry-run, --no-push),
-'release.sh remove' (--remove, --remove-pattern, --remove-fix) and 'release.sh list' (--list).
+Called by build.sh: 'build.sh publish' and 'build.sh release' (--dry-run, --no-push),
+'build.sh remove' (--remove, --remove-pattern, --remove-fix) and 'build.sh list' (--list).
 
 Publishes the apt repository in 'repo' together with raspiBackupInstall.sh
 on the GitHub Pages branch, i.e. https://<owner>.github.io/raspiBackup
@@ -167,7 +167,7 @@ resolve_remove_patterns() {
             branches="$(fix_branches_matching "$pattern")"
             if [[ -n "$branches" ]] ; then
                 echo "Error: '$pattern' matches only fixes for one tester of $branches, which are in no suite."
-                echo "       Remove the fixes of a branch with 'release.sh remove --fix-branch <branch>', e.g. --fix-branch ${branches%% *}"
+                echo "       Remove the fixes of a branch with 'build.sh remove --fix-branch <branch>', e.g. --fix-branch ${branches%% *}"
                 exit 1
             fi
             echo "Error: No version matches '$pattern'. Available versions:"
@@ -328,7 +328,7 @@ while (( $# > 0 )); do
                   if is_fix_version "$version" ; then
                       branch="m_$(sed -E 's/.*\+m([0-9]+)\.[0-9]+$/\1/' <<< "$version")"
                       echo "Error: $version is a fix of branch $branch for one tester, which is in no suite."
-                      echo "       Remove the fixes of the branch with 'release.sh remove --fix-branch $branch'"
+                      echo "       Remove the fixes of the branch with 'build.sh remove --fix-branch $branch'"
                       exit 1
                   fi
                   REMOVE+=("$version")
