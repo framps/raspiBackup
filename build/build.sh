@@ -760,7 +760,7 @@ cmd_verify() { # options of 'build.sh verify' - downloads what users get from Gi
 }
 
 wait_until_published() { # after 'build.sh release': waits until GitHub Pages serves the published files, then shows the result of verify
-    local minutes=15 interval=30 deadline try=0 rc out
+    local minutes=15 interval=5 deadline try=0 rc out
     deadline=$(( SECONDS + minutes * 60 ))
     echo "Waiting until GitHub Pages serves the new version and verifying it (build.sh verify, at most $minutes minutes)"
     while true; do
