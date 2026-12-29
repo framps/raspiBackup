@@ -58,6 +58,31 @@ LANGUAGE_SYSTEM="${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}"
 LANGUAGE_SYSTEM="${LANGUAGE_SYSTEM:0:2}"
 readonly LANGUAGE_SYSTEM="${LANGUAGE_SYSTEM^^}"
 declare -A MESSAGES=(
+    # letters of the answers, the same as raspiBackup uses, y is accepted in every language
+    [EN:answer_yes]="y"
+    [DE:answer_yes]="j"
+    [FI:answer_yes]="k"
+    [FR:answer_yes]="o"
+    [ZH:answer_yes]="y"
+    [ES:answer_yes]="s"
+    [IT:answer_yes]="s"
+
+    [EN:answer_no]="n"
+    [DE:answer_no]="n"
+    [FI:answer_no]="e"
+    [FR:answer_no]="n"
+    [ZH:answer_no]="n"
+    [ES:answer_no]="n"
+    [IT:answer_no]="n"
+
+    [EN:install_tool]="The required command '%s' is missing. Install package '%s' now?"
+    [DE:install_tool]="Der benötigte Befehl '%s' fehlt. Soll das Paket '%s' jetzt installiert werden?"
+    [FI:install_tool]="Tarvittava komento '%s' puuttuu. Asennetaanko paketti '%s' nyt?"
+    [FR:install_tool]="La commande requise '%s' est absente. Installer le paquet '%s' maintenant ?"
+    [ZH:install_tool]="缺少所需的命令 '%s'. 现在安装软件包 '%s' 吗?"
+    [ES:install_tool]="Falta el comando necesario '%s'. ¿Instalar el paquete '%s' ahora?"
+    [IT:install_tool]="Manca il comando necessario '%s'. Installare il pacchetto '%s' adesso?"
+
     [EN:confirm]="Installing %s %s. Are you sure?"
     [DE:confirm]="%s %s wird installiert. Bist du sicher?"
     [FI:confirm]="Asennetaan %s %s. Oletko varma?"
@@ -293,17 +318,20 @@ err() {
 ask_yes_no() {
     # $1 -n  set "no" as default, else it's "yes"
     # $2.. prompt
-    local default choices answer
+    # the letters of the answers are the ones of the system language, y is accepted in every language
+    local default yes no choices answer
+    yes="$(msg answer_yes)"
+    no="$(msg answer_no)"
     default=y
-    choices="Yn"
+    choices="${yes^^}/${no}"
     if [[ "$1" == -n ]] ; then
         shift
         default=n
-        choices="yN"
+        choices="${yes}/${no^^}"
     fi
 
     if (( ASSUME_YES )) ; then
-        echo "$* [${choices}] y"
+        echo "$* [${choices}] ${yes}"
         return 0
     fi
 
@@ -314,7 +342,8 @@ ask_yes_no() {
     #   - a single 'Enter' keystroke with its newline
     #   - compared to the missing newline otherwise
     echo "${answer}"
-    if [[ "${answer}" =~ [yYjJ] ]] || [[ "${answer}${default}" == "y" ]]; then
+    answer="${answer,,}"
+    if [[ -n "${answer}" && ( "${answer}" == "${yes}" || "${answer}" == y ) ]] || [[ -z "${answer}" && "${default}" == y ]]; then
         true
     else
         false
@@ -381,8 +410,7 @@ check_required_tools() {
         pkg="${req_cmd#*@}"
         if ! command -v "${cmd}" > /dev/null ; then
             echo ""
-            echo "Problem: Required command '${cmd}' is not installed!"
-            ask_yes_no -n "Should '${cmd}' from package '${pkg}' being installed now (otherwise you have to do it manually)?" || return 42
+            ask_yes_no -n "--- $(msg install_tool "${cmd}" "${pkg}")" || return 42
             echo "--- Installing '${pkg}'"
             apt_run apt-get install -y "${pkg}"
         fi
