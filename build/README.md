@@ -829,9 +829,10 @@ The commands run the scripts in `build/scripts/`: `package` runs `makePackage.sh
 
 `gpg` asks for the passphrase of the signing key during steps 2 and 3.
 
-`build.sh release` runs steps 2 and 3 in one go, the publish only if the build succeeded. Its
-options are passed on (`--dry-run` to both, `--no-check` and `--fix <try>` to the build,
-`--no-push` to the publish):
+`build.sh release` runs steps 2 to 4 in one go, the publish only if the build succeeded. After the
+publish it waits until GitHub Pages serves the new version, usually some minutes and at most 15,
+and checks it with `build.sh verify` (`--no-wait` skips both). Its options are passed on
+(`--dry-run` to both, `--no-check` and `--fix <try>` to the build, `--no-push` to the publish):
 
 ```
 build/build.sh release --dry-run

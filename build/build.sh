@@ -45,6 +45,7 @@ Commands and their options:
         --no-check                 don't check the package with lintian
         --fix <try>                build and publish try <try> of the fix of the current fix branch
         --no-push                  create the commit of the Pages branch but don't push it
+        --no-wait                  don't wait until GitHub Pages serves the new version and don't verify it
         <version>                  build this version instead of VERSION of raspiBackup.sh
 
     package [options] [<version>]  only build and sign the package and add it to the repository in 'repo'.
@@ -103,7 +104,8 @@ Usage:
 
 Builds, signs and publishes the package: 'build.sh package' and, if it succeeded, 'build.sh publish'.
 The package is built, signed, added to the repository in 'repo' and published on GitHub Pages.
-<version> and the fix are explained in 'build.sh package -h'.
+Then it waits until GitHub Pages serves the new version, usually some minutes, and checks it
+with 'build.sh verify'. <version> and the fix are explained in 'build.sh package -h'.
 
 Only the main steps are displayed, the complete output is written to logs/build.log.
 If a step fails, the end of its output is displayed.
@@ -119,6 +121,7 @@ Options:
     --no-check            don't check the package with lintian
     --fix <try>           build try <try> of the fix of the current fix branch
     --no-push             create the commit of the Pages branch but don't push it
+    --no-wait             don't wait until GitHub Pages serves the new version and don't verify it
     -h | --help           display this help
 
 EOF_USAGE
@@ -283,7 +286,7 @@ released_version() { # prints the version of the package makePackage.sh built, i
 }
 
 cmd_release() { # options of 'build.sh release'
-    local next_revision=0 verbose=0 dry_run=0 push=1 version_arg="" current next base branch skipped
+    local next_revision=0 verbose=0 dry_run=0 push=1 wait=1 version_arg="" current next base branch skipped
     local build_options=() publish_options=()
     FIX_TRY=""
     while (( $# > 0 )); do
@@ -295,6 +298,7 @@ cmd_release() { # options of 'build.sh release'
             --no-check) build_options+=(--no-check); shift ;;
             --fix) FIX_TRY="${2:?missing try of --fix}"; build_options+=(--fix "$FIX_TRY"); shift 2 ;;
             --no-push) push=0; publish_options+=(--no-push); shift ;;
+            --no-wait) wait=0; shift ;;
             -*) echo "Unknown option $1 of release"; usage_release; exit 1 ;;
             *) version_arg="$1"; shift ;;
         esac
@@ -358,9 +362,13 @@ cmd_release() { # options of 'build.sh release'
     fi
 
     if (( ! dry_run && push )); then
+        if (( wait )); then
+            wait_until_published || exit 1
+        else
+            echo "Published. GitHub Pages needs a few minutes until the new version is online, check it with 'build.sh verify'"
+        fi
         cat <<EOF_NEXT
 
-Published. GitHub Pages needs a few minutes until the new version is online.
 Install it on a test system with
 
     sudo raspiBackupConfig -U          # or menu M3 -> P1
@@ -745,7 +753,40 @@ cmd_verify() { # options of 'build.sh verify' - downloads what users get from Gi
     fi
 
     show "Errors: $ERRORS, warnings: $WARNINGS"
+    if [[ -n "${VERIFY_PENDING_RC:-}" && -n "$PAGES" ]] && (( ${#PAGES_DIFFER[@]} > 0 )); then
+        return 3    # GitHub Pages doesn't serve the files of gh-pages yet, wait_until_published checks again
+    fi
     (( ERRORS == 0 ))
+}
+
+wait_until_published() { # after 'build.sh release': waits until GitHub Pages serves the published files, then shows the result of verify
+    local minutes=15 interval=30 deadline try=0 rc out
+    deadline=$(( SECONDS + minutes * 60 ))
+    echo "Waiting until GitHub Pages serves the new version and verifying it (build.sh verify, at most $minutes minutes)"
+    while true; do
+        try=$(( try + 1 ))
+        rc=0
+        # every check runs in a new process, exit code 3: the downloaded files aren't the ones of gh-pages yet
+        out="$(VERIFY_PENDING_RC=1 ./build.sh verify 2>&1)" || rc=$?
+        { echo "=== build.sh verify, check $try"; echo "$out"; } >> "$LOG"
+        (( rc == 3 )) || break
+        if (( SECONDS + interval > deadline )); then
+            echo "Error: GitHub Pages doesn't serve the new version after $minutes minutes, check it later with 'build.sh verify'"
+            return 1
+        fi
+        echo "    not online yet, next check in $interval seconds"
+        sleep "$interval"
+    done
+    if (( VERBOSE )); then
+        echo "$out"
+    else
+        grep -E '^(Warning|Error)' <<< "$out" | sed 's/^/    /' || true
+    fi
+    if (( rc )); then
+        echo "Error: the new version is online, but 'build.sh verify' found errors, see $(readlink -f "$LOG")"
+        return 1
+    fi
+    echo "Published: the new version is online and verified"
 }
 
 (( $# > 0 )) || { usage; exit 1; }
