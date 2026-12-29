@@ -304,7 +304,6 @@ EOF_USAGE
 
 err() {
     local rc="$1"
-    echo ""
     echo "??? Unexpected error occured with RC $rc"
     local i=0
     local FRAMES=${#BASH_LINENO[@]}
@@ -356,7 +355,6 @@ cleanup() {
         # a cancel by the user was already reported, it's no failure
         : rm -f "$LOG_FILE"
     else
-        echo ""
         echo "??? $(msg failed)"
         echo "!!! $(msg check_log "$LOG_FILE")"
     fi
@@ -409,7 +407,6 @@ check_required_tools() {
         cmd="${req_cmd%@*}"
         pkg="${req_cmd#*@}"
         if ! command -v "${cmd}" > /dev/null ; then
-            echo ""
             ask_yes_no -n "--- $(msg install_tool "${cmd}" "${pkg}")" || return 42
             echo "--- Installing '${pkg}'"
             apt_run apt-get install -y "${pkg}"
@@ -423,7 +420,6 @@ get_gpg_key() {
     local keyfile="${TMP_DIR}/${PACKAGE_NAME}-archive-keyring.gpg"
     local validity
 
-    echo ""
     echo "--- Retrieving ${REPO_OWNER}'s GPG key from ${REPO_URL}"
     if (( VERBOSE )) ; then
         echo "    > using command:"
@@ -441,11 +437,9 @@ get_gpg_key() {
     if ! gpg --batch --with-colons --list-keys "${REPO_OWNER_GPG_FINGERPRINT}" 2>/dev/null \
             | awk -F: -v fpr="${REPO_OWNER_GPG_FINGERPRINT}" '$1 == "pub" { keys++; primary = 1; next }
                 $1 == "fpr" && primary && $10 == fpr { found = 1 } { primary = 0 } END { exit !(keys == 1 && found) }' ; then
-        echo ""
         echo "??? The downloaded key doesn't have the expected fingerprint ${REPO_OWNER_GPG_FINGERPRINT}"
         echo "??? Somebody might have tampered with the key. Installation aborted!"
-        echo ""
-        gpg --show-keys --list-options no-show-uid-validity "${keyfile}" || true
+        gpg --show-keys --list-options no-show-uid-validity "${keyfile}" | sed -e '/^$/d' || true
         return 42
     fi
 
@@ -464,7 +458,7 @@ get_gpg_key() {
     gpg --batch --export "${REPO_OWNER_GPG_FINGERPRINT}" > "${TMP_DIR}/keyring.gpg"
 
     echo "--- Key accepted:"
-    gpg --batch --list-keys --keyid-format long --list-options no-show-uid-validity "${REPO_OWNER_GPG_FINGERPRINT}" | sed -e 's/^/    /'
+    gpg --batch --list-keys --keyid-format long --list-options no-show-uid-validity "${REPO_OWNER_GPG_FINGERPRINT}" | sed -e '/^$/d' -e 's/^/    /'
 }
 
 add_repository() {
@@ -486,7 +480,6 @@ EOF_SOURCES
         echo "    >            and that key isn't trusted for any other repository."
     fi
 
-    echo ""
     echo "--- Updating package lists (verifies the repository signature)"
     # Only refresh the raspiBackup repository, the system ones don't matter here
     mkdir -p "${TMP_DIR}/empty"
@@ -506,7 +499,6 @@ release_hold() {
         return 0
     fi
 
-    echo ""
     echo "!!! $(msg hold "${PACKAGE_NAME}")"
     if ! ask_yes_no -n "--- $(msg hold_release "${PACKAGE_NAME}")" ; then
         echo "!!! $(msg hold_cancelled "sudo apt-mark unhold ${PACKAGE_NAME}")"
@@ -584,7 +576,6 @@ install_from_repository() {
     installed="$(installed_version)"
     if [[ -n "${installed}" && "${version}" == "${installed}" ]] ; then
         if awk -v v="${installed}" '$2 == v { found = 1 } END { exit !found }' < <(repository_versions) ; then
-            echo ""
             echo "--- $(msg already_installed "${RASPIBACKUP}" "${installed}")"
             ALREADY_INSTALLED=1
             return 0
@@ -592,7 +583,6 @@ install_from_repository() {
         version="$(latest_release)"
         (( PRE_RELEASE )) && [[ -n "${pre_release}" ]] && version="${pre_release}"
         if [[ -n "${version}" ]] ; then
-            echo ""
             echo "!!! $(msg not_in_repository "${RASPIBACKUP}" "${installed}" "${version}")"
             apt_options+=(--allow-downgrades)
         fi
@@ -603,7 +593,6 @@ install_from_repository() {
         return 42
     fi
 
-    echo ""
     if ! ask_yes_no -n "--- $(msg confirm "${RASPIBACKUP}" "${version}")" ; then
         echo "!!! $(msg cancelled "${RASPIBACKUP}" "${version}")"
         CANCELLED=1
@@ -612,7 +601,6 @@ install_from_repository() {
 
     release_hold || return $?
 
-    echo ""
     echo "--- Installing ${RASPIBACKUP} package and all dependencies"
     if (( VERBOSE )) ; then
         echo "    > using command:"
@@ -626,7 +614,6 @@ install_from_repository() {
 verify_local_package() {
     # $1 deb file, signature in $1.sig
     local deb="$1" signer
-    echo ""
     echo "--- Verifying $(basename "${deb}") was created by framp"
 
     if [[ ! -f "${deb}.sig" ]] ; then
@@ -659,7 +646,6 @@ install_local_package() {
     deb="$(realpath "$1")"
     version="$(dpkg-deb -f "${deb}" Version)"
 
-    echo ""
     if ! ask_yes_no -n "--- $(msg confirm "${RASPIBACKUP}" "${version}")" ; then
         echo "!!! $(msg cancelled "${RASPIBACKUP}" "${version}")"
         CANCELLED=1
@@ -668,7 +654,6 @@ install_local_package() {
 
     release_hold || return $?
 
-    echo ""
     echo "--- Installing ${RASPIBACKUP} package and all dependencies"
     if (( VERBOSE )) ; then
         echo "    > using command:"
@@ -688,7 +673,6 @@ report_legacy_installation() {
         return 0
     fi
 
-    echo ""
     echo "--- $(msg legacy_found "${RASPIBACKUP}" "$(grep -m1 -oP '^VERSION="\K[^"]*' "${LEGACY_SCRIPT}" 2>/dev/null || true)" "${LEGACY_SCRIPT}")"
     echo "--- $(msg legacy_migrated "${PACKAGE_NAME}")"
     [[ -f "${LEGACY_CONFIG}" ]] && echo "    - $(msg legacy_config "${LEGACY_CONFIG}")"
@@ -798,13 +782,10 @@ finish
 
 if (( ASSUME_YES )) ; then
     cat <<EOF_RBC
-
 $(msg configure_later "${RASPIBACKUP}")
-
     sudo raspiBackupConfig
 EOF_RBC
 else
-    echo ""
     echo "--- $(msg configure_now "${RASPIBACKUP}")"
     # use the terminal directly, stdout and stderr are piped into the log.
     # Use the real terminal device and not /dev/tty: sudo with use_pty doesn't
