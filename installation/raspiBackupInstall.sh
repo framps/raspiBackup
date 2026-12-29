@@ -27,9 +27,6 @@
 
 set -eo pipefail
 
-LOG_FILE=$(cut -d'.' -f1 <<< "$(basename "$0")").log
-readonly LOG_FILE
-
 readonly REPO_OWNER="${REPO_OWNER:-framps}"
 # The trust anchor: Only a repository signed with this key is accepted
 readonly REPO_OWNER_GPG_FINGERPRINT="${REPO_OWNER_GPG_FINGERPRINT:-23A2E977F377FC31CE44DC9C4B9E02DBACA4DD24}"
@@ -750,6 +747,9 @@ if (( EUID != 0 )) ; then
 fi
 
 TMP_DIR="$(mktemp -d)"
+# named after the installer, also with curl ... | bash where $0 is bash. In /tmp, nothing is left in the current directory
+LOG_FILE="$(mktemp --tmpdir raspiBackupInstall.XXXXXX.log)"
+readonly LOG_FILE
 # set when the user answers no, cleanup doesn't report a failure then
 CANCELLED=0
 
@@ -757,7 +757,6 @@ trap 'err $?' ERR
 trap 'cleanup $?' SIGINT SIGTERM SIGHUP EXIT
 
 # enable logging
-rm -f "$LOG_FILE"
 exec 1> >(stdbuf -i0 -o0 -e0 tee -ia "$LOG_FILE")
 exec 2> >(stdbuf -i0 -o0 -e0 tee -ia "$LOG_FILE" >&2)
 
