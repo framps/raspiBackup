@@ -334,13 +334,13 @@ ask_yes_no() {
         return 0
     fi
 
-    # read from terminal, stdin might be the script itself (curl ... | bash)
-    read -r -s -n 1 -p "$* [${choices}] " answer < /dev/tty
-
-    # The -s above and the following echo "..." handle
-    #   - a single 'Enter' keystroke with its newline
-    #   - compared to the missing newline otherwise
-    echo "${answer}"
+    # The question goes to stdout like the other output, read -p would write it to stderr, which can overtake stdout.
+    # The whole line is read from the terminal, stdin might be the script itself (curl ... | bash): a key read
+    # alone leaves the Enter typed after it, it would be echoed as empty line and read by the next program
+    printf '%s [%s] ' "$*" "${choices}"
+    read -r answer < /dev/tty || answer=""
+    echo "${answer}" >> "${LOG_FILE}"    # the terminal echoed it, the log gets it too
+    answer="${answer:0:1}"
     answer="${answer,,}"
     if [[ -n "${answer}" && ( "${answer}" == "${yes}" || "${answer}" == y ) ]] || [[ -z "${answer}" && "${default}" == y ]]; then
         true
