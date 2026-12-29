@@ -56,6 +56,8 @@ Options:
     --no-check     don't check anything with `lintian`
     --no-repo      don't add the package to the apt repository
     --fix <try>    build try <try> (1, 2, ...) of the fix of the current fix branch, see above
+    -v | --verbose display the complete output (build.sh), otherwise only the main steps, warnings
+                   and errors. The complete output is always written to logs/build.log
     -h | --help    display this short help
 
 In file 'settings.conf' you can configure some aspects of the build process.
@@ -170,11 +172,6 @@ LINTIAN_CHECK=reduced
 #   - "--info" : display more details on failed checks
 LINTIAN_OPTIONS="--verbose --info --color always --fail-on error"
 
-# VERBOSITY
-#   - normal
-#   - debug
-VERBOSITY=normal
-
 # GPG_KEYID
 # The full GPG key fingerprint used for signing the built package and the repository. Required!
 GPG_KEYID=
@@ -202,8 +199,6 @@ source ./settings.conf
 
 [[ -v LINTIAN_CHECK ]] || LINTIAN_CHECK=reduced
 [[ -v LINTIAN_OPTIONS ]] || LINTIAN_OPTIONS="--verbose --info --color always"
-
-VERBOSITY="${VERBOSITY:-debug}"
 
 if [[ -z "$GPG_KEYID" ]] ; then
     echo ""
@@ -255,19 +250,6 @@ while (( $# > 0 )); do
            ;;
     esac
 done
-
-mkdir -p "$LOG_DIR"
-LOG_FILE="$LOG_DIR/$(cut -d'.' -f1 <<< "$(basename "$0")").log"
-readonly LOG_FILE
-
-DEBUG_FILE="$LOG_DIR/$(cut -d'.' -f1 <<< "$(basename "$0")")-debug.log"
-readonly DEBUG_FILE
-
-exec 1> >(stdbuf -i0 -o0 -e0 tee -ia "$LOG_FILE")
-exec 2> >(stdbuf -i0 -o0 -e0 tee -ia "$LOG_FILE" >&2)
-
-rm -f "$LOG_FILE" || true
-rm -f "$DEBUG_FILE" || true
 
 trap 'err $?' ERR
 
@@ -592,16 +574,7 @@ show "Build (and sign) package"
 LC_ALL=C dpkg-deb --root-owner-group --build "$TGT" "$DEB_TGT/${PACKAGE_NAME}${VERSION_FILES}.deb"
 echo "${VERSION_FILES}" > "$DEB_TGT/VERSION"
 
-## Start of special debug block ##
-
-# With non-debug output the details of the following commands
-# are collected in a debug log and later added to logs/makePackage.log.
-# They are displayed on the terminal only when in debug mode.
-
-if [[ "$VERBOSITY" != debug ]] ; then
-    exec 3> "$DEBUG_FILE" 4>&1 5>&2 1>&3 2>&1
-fi
-
+# details of the package: build.sh writes them to logs/build.log and displays them with --verbose
 show "Resulting DEBIAN package files ..."
 
 for f in "$TGT"/DEBIAN/* ; do
@@ -626,16 +599,6 @@ dpkg-deb -c "$DEB_TGT/${PACKAGE_NAME}${VERSION_FILES}.deb"
 
 show "Sign package"
 gpg --verbose --yes --detach-sign -u "$GPG_KEYID" "$DEB_TGT/${PACKAGE_NAME}${VERSION_FILES}.deb" || exit $?
-
-if [[ "$VERBOSITY" != debug ]] ; then
-    if [[ -f "$DEBUG_FILE" ]] ; then
-        cat "$DEBUG_FILE" >> "$LOG_FILE"
-        rm "$DEBUG_FILE"
-    fi
-    exec 3>&- 1>&4- 2>&5-
-fi
-
-## End of special debug block ##
 
 
 if [[ -n "$LINTIAN_CHECK" ]] ; then

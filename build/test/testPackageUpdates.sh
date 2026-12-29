@@ -787,7 +787,6 @@ BRANCH_TO_DEB="HEAD"
 GPG_KEYID="$GPG_FPR"
 GPG_KEY_UID=""                    # the test key has only its own user ID
 REPO_ARCHITECTURES="$(dpkg --print-architecture)"
-VERBOSITY=normal
 EOF_CONF
 
 # versions used, sorted as dpkg sorts them

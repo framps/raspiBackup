@@ -47,14 +47,17 @@ Commands and their options:
         --no-push                  create the commit of the Pages branch but don't push it
         <version>                  build this version instead of VERSION of raspiBackup.sh
 
-    package [options] [<version>]  only build and sign the package and add it to the repository in 'repo'
+    package [options] [<version>]  only build and sign the package and add it to the repository in 'repo'.
+                                   Only the main steps are displayed, all output goes to logs/build.log
+        -v | --verbose             display the complete output
         --dry-run                  show version, suite and fix branches, nothing is built or signed
         --no-check                 don't check the package with lintian
         --no-repo                  don't add the package to the repository
         --fix <try>                build try <try> of the fix of the current fix branch
         <version>                  build this version instead of VERSION of raspiBackup.sh
 
-    publish [options]              only publish the repository in 'repo' and raspiBackupInstall.sh on GitHub Pages
+    publish [options]              only publish the repository in 'repo' and raspiBackupInstall.sh on GitHub Pages.
+                                   The output is displayed and written to logs/build.log, also of remove
         --dry-run                  show what would be published, nothing is signed, changed or pushed
         --no-push                  create the commit of the Pages branch but don't push it
 
@@ -228,12 +231,19 @@ Exit code 0 if no error was found, 1 otherwise. Warnings don't change the exit c
 EOF_USAGE
 }
 
-step() { # description command... - runs a step, without --verbose its output goes to the log only
+start_log() { # every command which changes something starts a new logs/build.log
+    mkdir -p "$LOG_DIR"
+    LOG="$LOG_DIR/build.log"
+    : > "$LOG"
+}
+
+step() { # description command... - runs a step, its output goes to the log, with --verbose also to the terminal
     local description="$1" rc start
     shift
     if (( VERBOSE )); then
-        "$@"
-        return
+        { echo "=== $*"; } >> "$LOG"
+        "$@" 2>&1 | tee -a "$LOG"
+        return "${PIPESTATUS[0]}"
     fi
     echo "$description"
     { echo "=== $*"; } >> "$LOG"
@@ -335,9 +345,7 @@ cmd_release() { # options of 'build.sh release'
     # the output of a dry run is what it's used for
     (( dry_run )) && verbose=1
     VERBOSE=$verbose
-    mkdir -p "$LOG_DIR"
-    LOG="$LOG_DIR/build.log"
-    (( VERBOSE )) || : > "$LOG"
+    start_log
 
     if ! step "Building and signing the package (makePackage.sh)" ./scripts/makePackage.sh "${build_options[@]}"; then
         echo "Error: the build failed, nothing is published"
@@ -368,6 +376,34 @@ EOF_NEXT
     fi
 }
 
+cmd_package() { # options of 'build.sh package', they are passed to makePackage.sh
+    local options=() verbose=0 arg
+    for arg in "$@"; do
+        case "$arg" in
+            -h|--help) exec ./scripts/makePackage.sh --help ;;
+        esac
+    done
+    FIX_TRY=""
+    while (( $# > 0 )); do
+        case "$1" in
+            -v|--verbose) verbose=1; shift ;;
+            --dry-run) verbose=1; options+=("$1"); shift ;;     # the output of a dry run is what it's used for
+            --fix) FIX_TRY="${2:-}"; options+=("$1" "${2:-}"); shift; (( $# > 0 )) && shift ;;
+            *) options+=("$1"); shift ;;
+        esac
+    done
+    VERBOSE=$verbose
+    start_log
+    if ! step "Building and signing the package (makePackage.sh)" ./scripts/makePackage.sh "${options[@]}"; then
+        echo "Error: the build failed"
+        exit 1
+    fi
+    if (( ! verbose )); then
+        echo ""
+        released_version
+    fi
+}
+
 cmd_publish() { # options of 'build.sh publish'
     local options=()
     while (( $# > 0 )); do
@@ -377,7 +413,9 @@ cmd_publish() { # options of 'build.sh publish'
             *) echo "Unknown option $1 of publish"; usage_publish; exit 1 ;;
         esac
     done
-    exec ./scripts/publishRepo.sh "${options[@]}"
+    VERBOSE=1
+    start_log
+    step "Publishing the repository on GitHub Pages (publishRepo.sh)" ./scripts/publishRepo.sh "${options[@]}"
 }
 
 cmd_remove() { # options and versions of 'build.sh remove'
@@ -401,7 +439,9 @@ cmd_remove() { # options and versions of 'build.sh remove'
         usage_remove
         exit 1
     fi
-    exec ./scripts/publishRepo.sh "${options[@]}"
+    VERBOSE=1
+    start_log
+    step "Removing versions and publishing the repository again (publishRepo.sh)" ./scripts/publishRepo.sh "${options[@]}"
 }
 
 # helpers of 'build.sh verify'
@@ -719,7 +759,7 @@ source ./scripts/common.sh
 case "$COMMAND" in
     -h|--help|help) usage ;;
     release) cmd_release "$@" ;;
-    package) exec ./scripts/makePackage.sh "$@" ;;
+    package) cmd_package "$@" ;;
     publish) cmd_publish "$@" ;;
     remove) cmd_remove "$@" ;;
     list)

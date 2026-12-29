@@ -123,7 +123,6 @@ export DIR_ETC="/usr/local/etc"
 export DIR_LIB="/usr/local/lib"
 export DIR_SHARE="/usr/local/share"
 LINTIAN_CHECK=""
-VERBOSITY=normal
 GPG_KEYID="0000000000000000000000000000000000000000"
 GPG_KEY_UID=
 REPO_SUITE=stable

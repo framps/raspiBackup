@@ -851,7 +851,7 @@ in a dry run: systems which installed it would never get the rebuild. A version 
 #### Check before building and publishing
 
 `release`, `package`, `publish` and `remove` have a `--dry-run` which changes nothing. It doesn't sign (no passphrase), doesn't
-touch `build/deb/` and `build/repo/` and doesn't commit or push. Only `logs/makePackage.log` is rewritten.
+touch `build/deb/` and `build/repo/` and doesn't commit or push. Only `logs/build.log` is rewritten.
 
 | Command | Shows | Warns if |
 |---------|-------|----------|
@@ -1476,9 +1476,7 @@ to get the real key and repository back.
                                                                               common.sh    settings.conf makePackage.sh
 ├── settings.conf       # configuration for package build
 ├── logs                # logs of the build scripts (not committed)           $LOG_DIR
-│   ├── makePackage.log     # log of makePackage.sh
-│   ├── makePackage-debug.log  # build debug log, only while makePackage.sh runs
-│   └── build.log       # log of build.sh
+│   └── build.log       # log of the last command of build.sh which changes something: release, package, publish, remove
 ├── build.sh            # the one script for all build activities: release, package, publish, remove, list, verify (checks the published repository: signatures, hashes, signed gh-pages commits)
 ├── scripts             # the steps, called by build.sh, and helpers
 │   ├── makePackage.sh  # build script (build.sh package), calls buildRepo.sh at the end
