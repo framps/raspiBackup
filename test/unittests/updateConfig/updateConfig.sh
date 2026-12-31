@@ -80,6 +80,8 @@ DEFAULT_RESTORE_DEVICE=""
 CONFIG
 
 expected="--exclude='*.LOCK' --exclude='/var/log' --exclude='/var/www/example.mp3'"
+check test "$(sed -n '/^DEFAULT_EXCLUDE_LIST=/,/^DEFAULT_EXTENSIONS=/p' "$MERGED_CONFIG")" = \
+	"$(sed -n '/^DEFAULT_EXCLUDE_LIST=/,/^DEFAULT_EXTENSIONS=/p' "$ORIG_CONFIG")"
 loaded=$(bash -c '. "$1" || exit; printf "%s\n%s\n%s\n%s" "$VERSION_CONFIG" "$DEFAULT_EXCLUDE_LIST" "$DEFAULT_EXTENSIONS" "$DEFAULT_PATH"' bash "$MERGED_CONFIG")
 check test "$loaded" = "$(printf '0.1.11\n%s\nmem temp disk healthcheck time\n%s' "$expected" 'C:\backups\new')"
 check grep -q '^# DEFAULT_RESTORE_DEVICE=' "$MERGED_CONFIG"
@@ -88,6 +90,35 @@ if grep -q '^# --exclude=' "$MERGED_CONFIG"; then
 	echo 'FAIL: continuation lines reported as deleted options' >&2
 	error=1
 fi
+
+# Keep indentation and inline comments. A continuation that looks like an
+# assignment is part of the value, and removed options must be fully commented.
+merge formatting <<'CONFIG'
+VERSION_CONFIG="0.1.10"
+DEFAULT_EXCLUDE_LIST="\
+  --exclude='/var/log' \
+	--exclude='a=b'" # local exclusions
+DEFAULT_EXTENSIONS="\
+DEFAULT_PATH=inside"
+DEFAULT_PATH="/backup"
+DEFAULT_RESTORE_DEVICE="\
+  /dev/old"
+CONFIG
+check diff -u - "$MERGED_CONFIG" <<'CONFIG'
+VERSION_CONFIG="0.1.11"
+DEFAULT_EXCLUDE_LIST="\
+  --exclude='/var/log' \
+	--exclude='a=b'" # local exclusions
+DEFAULT_EXTENSIONS="\
+DEFAULT_PATH=inside"
+DEFAULT_PATH="/backup"
+# NEW OPTION "0.1.11"
+DEFAULT_CLONE_DEVICE=""
+
+# DELETED OPTION "0.1.11"
+# DEFAULT_RESTORE_DEVICE="\
+#   /dev/old"
+CONFIG
 
 merge singleline <<'CONFIG'
 VERSION_CONFIG="0.1.10"
@@ -144,12 +175,14 @@ DEFAULT_PATH=""
 CONFIG
 loaded=$(bash -c '. "$1" || exit; printf "%s" "$DEFAULT_NEW_LIST"' bash "$MERGED_CONFIG")
 check test "$loaded" = 'first second'
+check test "$(sed -n '/^DEFAULT_NEW_LIST=/,$p' "$MERGED_CONFIG")" = \
+	"$(sed -n '/^DEFAULT_NEW_LIST=/,$p' "$TEMPLATE_SOURCE")"
 TEMPLATE_SOURCE=""
 
 # Reading and merging a value must not execute its command substitution.
 merge unevaluated <<CONFIG
 VERSION_CONFIG="0.1.10"
-DEFAULT_EXCLUDE_LIST="\
+DEFAULT_EXCLUDE_LIST="\\
 \$(touch '$TEST_WORKDIR/executed')"
 DEFAULT_EXTENSIONS="mem temp"
 DEFAULT_PATH=""
