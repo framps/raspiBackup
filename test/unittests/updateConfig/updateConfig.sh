@@ -8,9 +8,9 @@ RASPIBACKUP_SCRIPT=${RASPIBACKUP_SCRIPT:-"$SCRIPT_DIR/../../../raspiBackup.sh"}
 # shellcheck disable=SC1090
 source <(sed -n '/^function readConfigLines()/,/^}/p; /^function compareVersions()/,/^}/p; /^function updateConfig()/,/^}/p' "$RASPIBACKUP_SCRIPT")
 
-logEntry() { :; }
-logExit() { :; }
-logItem() { :; }
+logEntry() { logItem "--> ${FUNCNAME[1]}"; }
+logExit() { logItem "<-- ${FUNCNAME[1]}"; }
+logItem() { printf '%s\n' "$*" >> "$LOG_FILE"; }
 writeToConsole() { :; }
 extractVersionFromFile() { echo 0.1.11; }
 downloadFile() { cp "$TEMPLATE_CONFIG" "$2" && echo 200; }
@@ -40,7 +40,8 @@ merge() {
 	NEW_CONFIG="$caseDirectory/new.conf"
 	MERGED_CONFIG="$caseDirectory/merged.conf"
 	BACKUP_CONFIG="$caseDirectory/current.conf.bak"
-	LOG_FILE=/dev/null
+	LOG_FILE="$caseDirectory/merge.log"
+	: > "$LOG_FILE" || exit 1
 	CUSTOM_CONFIG_FILE=""
 	ETC_CONFIG_FILE_VERSION=0.1.10
 	VERSION_SCRIPT_CONFIG=0.1.11
@@ -104,6 +105,15 @@ DEFAULT_PATH="/backup"
 DEFAULT_RESTORE_DEVICE="\
   /dev/old"
 CONFIG
+# Both readers must log separately from their NUL-delimited output.
+check test "$(grep -c '^--> readConfigLines$' "$LOG_FILE")" = 2
+check test "$(grep -c '^<-- readConfigLines$' "$LOG_FILE")" = 2
+check test "$(grep -A2 '^Using old option: DEFAULT_EXCLUDE_LIST=' "$LOG_FILE")" = \
+	"Using old option: $(sed -n '/^DEFAULT_EXCLUDE_LIST=/,/# local exclusions$/p' "$ORIG_CONFIG")"
+check grep -Fxq 'Adding new option: DEFAULT_CLONE_DEVICE' "$LOG_FILE"
+check test "$(grep -A1 '^Commenting out old option: DEFAULT_RESTORE_DEVICE=' "$LOG_FILE")" = \
+	"Commenting out old option: $(sed -n '/^DEFAULT_RESTORE_DEVICE=/,$p' "$ORIG_CONFIG")"
+
 check diff -u - "$MERGED_CONFIG" <<'CONFIG'
 VERSION_CONFIG="0.1.11"
 DEFAULT_EXCLUDE_LIST="\

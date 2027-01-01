@@ -10927,6 +10927,9 @@ function remount() { # device mountpoint
 # Emit NUL-delimited records so continued assignments keep their original
 # backslashes, newlines and indentation without evaluating the configuration.
 function readConfigLines() {
+
+	logEntry
+
 	local line value="" quote="" character
 	local escaped wordStart=1 i
 
@@ -10974,6 +10977,8 @@ function readConfigLines() {
 		fi
 	done
 	[[ -z $value ]] || printf '%s\0' "$value"
+
+	logExit
 	return 0
 }
 
@@ -11113,7 +11118,9 @@ function updateConfig() {
 				CONFIG_VERSION="$VAL"
 			elif [[ -n ${oldOptions[$KW]} ]]; then
 				line="${oldOptions[$KW]}"
+				logItem "Using old option: $line"
 			else
+				logItem "Adding new option: $KW"
 				printf "$NEW_OPTION_TRAILER\n" "$CONFIG_VERSION" >> "$MERGED_CONFIG"
 				writeToConsole $MSG_LEVEL_MINIMAL $MSG_ADDED_CONFIG_OPTION "$KW" "$VAL"
 				(( merged ++ ))
@@ -11131,6 +11138,7 @@ function updateConfig() {
 		fi
 
 		line="${oldOptions[$KW]}"
+		logItem "Commenting out old option: $line"
 		{
 			echo ""
 			printf "$DELETED_OPTION_TRAILER\n" "$CONFIG_VERSION"
