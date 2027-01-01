@@ -10924,6 +10924,64 @@ function remount() { # device mountpoint
 
 }
 
+# Emit NUL-delimited records so continued assignments keep their original
+# backslashes, newlines and indentation without evaluating the configuration.
+function readConfigLines() {
+
+	logEntry
+
+	local line value="" quote="" character
+	local escaped wordStart=1 i
+
+	while IFS= read -r line || [[ -n $line ]]; do
+		value+="$line"
+		escaped=0
+		for (( i=0; i<${#line}; i++ )); do
+			character="${line:i:1}"
+			if [[ $quote == "'" ]]; then
+				[[ $character != "'" ]] || quote=""
+			elif (( escaped )); then
+				escaped=0
+				wordStart=0
+			elif [[ $character == \\ ]]; then
+				escaped=1
+			elif [[ $character == '"' ]]; then
+				if [[ $quote == '"' ]]; then
+					quote=""
+				else
+					quote='"'
+				fi
+				wordStart=0
+			elif [[ -z $quote ]]; then
+				if [[ $character == '#' ]] && (( wordStart )); then
+					# Backslashes inside comments do not continue a line.
+					break
+				elif [[ $character == "'" ]]; then
+					quote="'"
+				fi
+				if [[ $character == [[:space:]] ]]; then
+					wordStart=1
+				else
+					wordStart=0
+				fi
+			fi
+		done
+
+		if (( escaped )); then
+			value+=$'\n'
+		else
+			printf '%s\0' "$value"
+			value=""
+			quote=""
+			wordStart=1
+		fi
+	done
+	[[ -z $value ]] || printf '%s\0' "$value"
+
+	logExit
+	return 0
+}
+
 function updateConfig() {
 
 	logEntry "$CUSTOM_CONFIG_FILE"
@@ -11031,66 +11089,65 @@ function updateConfig() {
 	# process new config file and merge old options
 
 	logItem "Merging $NEW_CONFIG and $ORIG_CONFIG"
-	while read -r line; do
-		if [[ -n "$line" && ! "$line" =~ ^[[:space:]]*# ]]; then			# skip comment or empty lines
-			local KW VAL CONFIG_VERSION
-			KW="$(cut -d= -f1 <<< "$line")"					# retrieve keyword
-			VAL="$(cut -d= -f2 <<< "$line" )"	# retrieve value
+	# Index whole assignments by name. Continuation lines can themselves
+	# look like options, so only match the start of each record.
+	local assignment='^[[:blank:]]*([a-zA-Z_][a-zA-Z0-9_]*)='
+	local -A oldOptions=() newOptions=()
+	local -a oldKeys=()
+	local line KW VAL CONFIG_VERSION
+	while IFS= read -r -d '' line; do
+		[[ $line =~ $assignment ]] || continue
+		KW="${BASH_REMATCH[1]}"
+		if [[ -n ${oldOptions[$KW]} ]]; then
+			# Preserve repeated assignments in their original order.
+			oldOptions[$KW]+=$'\n'
+		else
+			oldKeys+=("$KW")
+		fi
+		oldOptions[$KW]+="$line"
+	done < <(readConfigLines < "$ORIG_CONFIG")
 
+	while IFS= read -r -d '' line; do
+		if [[ $line =~ $assignment ]]; then
+			KW="${BASH_REMATCH[1]}"
+			VAL="${line#*=}"
+			newOptions[$KW]=1
 			logItem "KW: $KW - VAL: $VAL"
-			if [[ "$KW" =~ VERSION_.*CONF ]]; then					# add new version number
-				echo "$line" >> "$MERGED_CONFIG"
-				CONFIG_VERSION="$VAL"
-				continue
-			fi
 
-			local OC_line r
-			OC_line="$(grep "^$KW=" "$ORIG_CONFIG")"					# retrieve old option line
-			r=$?
-			logItem "grep old file rc:$s - contents: $OC_line"
-			if (( ! $r )); then											# new option found
-				local OW
-				OW="$(cut -d= -f2- <<< "$OC_line" )"				# retrieve old option value
-				echo "$KW=$OW" >> "$MERGED_CONFIG"						# use old option value
+			if [[ "$KW" =~ VERSION_.*CONF ]]; then
+				CONFIG_VERSION="$VAL"
+			elif [[ -n ${oldOptions[$KW]} ]]; then
+				line="${oldOptions[$KW]}"
+				logItem "Using old option: $line"
 			else
-				printf "$NEW_OPTION_TRAILER\n" "$CONFIG_VERSION" >> $MERGED_CONFIG
-				echo "$line" >> "$MERGED_CONFIG"						# add new option
+				logItem "Adding new option: $KW"
+				printf "$NEW_OPTION_TRAILER\n" "$CONFIG_VERSION" >> "$MERGED_CONFIG"
 				writeToConsole $MSG_LEVEL_MINIMAL $MSG_ADDED_CONFIG_OPTION "$KW" "$VAL"
 				(( merged ++ ))
 			fi
-		else
-			echo "$line" >> "$MERGED_CONFIG"							# copy comment  or empty line
 		fi
-	done < "$NEW_CONFIG"
+		printf '%s\n' "$line" >> "$MERGED_CONFIG"
+	done < <(readConfigLines < "$NEW_CONFIG")
 
 	# check in old config file which options were deleted in new config file
 
 	logItem "Checking for deleted options"
-	while read -r line; do
-		if [[ -n "$line" && ! "$line" =~ ^.*# ]]; then			# skip comment or empty lines
-			local KW VAL
-			KW="$(cut -d= -f1 <<< "$line")"							# retrieve keyword
-			VAL="$(cut -d= -f2 <<< "$line" )"	# retrieve value
-
-			if [[ "$KW" =~ VERSION_.*CONF ]]; then					# skip version number
-				continue
-			fi
-
-			local r
-			grep -q "^$KW=" "$NEW_CONFIG"					# check if it's still the new config file
-			r=$?
-			logItem "grep old file for deleted $KW rc:$r - contents: $OC_line"
-			if (( $r )) && [[ $KW != "UUID" ]]; then				# option not found, it was deleted
-				{
-					echo ""
-					printf "$DELETED_OPTION_TRAILER\n" "$CONFIG_VERSION"
-					echo "# $line" 										# insert deleted config line as comment
-				}  >> "$MERGED_CONFIG"
-				(( deleted ++ ))
-				writeToConsole $MSG_LEVEL_MINIMAL $MSG_DELETED_CONFIG_OPTION "$KW" "$VAL"
-			fi
+	for KW in "${oldKeys[@]}"; do
+		if [[ "$KW" =~ VERSION_.*CONF || $KW == UUID || -n ${newOptions[$KW]} ]]; then
+			continue
 		fi
-	done < "$ORIG_CONFIG"
+
+		line="${oldOptions[$KW]}"
+		logItem "Commenting out old option: $line"
+		{
+			echo ""
+			printf "$DELETED_OPTION_TRAILER\n" "$CONFIG_VERSION"
+			# Comment every physical line so no continuation remains active.
+			printf '# %s\n' "${line//$'\n'/$'\n# '}"
+		} >> "$MERGED_CONFIG"
+		(( deleted ++ ))
+		writeToConsole $MSG_LEVEL_MINIMAL $MSG_DELETED_CONFIG_OPTION "$KW" "${line#*=}"
+	done
 
 	writeToConsole $MSG_LEVEL_MINIMAL $MSG_MERGE_SUCCESSFULL
 
